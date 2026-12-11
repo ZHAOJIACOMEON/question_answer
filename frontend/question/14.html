@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>偏导与梯度</title>
+<style>
+  :root{
+    --ink:#1f1f1c; --ink-2:#6b6b64; --line:#e6e5df;
+    --card:#ffffff; --blue:#185fa5; --green:#0f6e56;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);line-height:1.6}
+  main{max-width:1080px;margin:0 auto;padding:20px 18px 28px}
+  .lead{font-size:13.5px;color:var(--ink-2);margin:0 0 14px}
+  .lead b{color:var(--ink)}
+
+  .row{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);
+    gap:14px;align-items:stretch;margin-bottom:12px}
+  .txt{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:12px 16px;display:flex;flex-direction:column;justify-content:center}
+  .txt h3{font-size:14px;font-weight:600;margin:0 0 8px;color:var(--blue)}
+  .txt p{font-size:12.5px;color:var(--ink-2);margin:0 0 9px}
+  .txt p:last-child{margin-bottom:0}
+  .txt b{color:var(--ink)}
+  .sub{font-size:13px;font-weight:600;color:var(--green);margin:12px 0 4px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;
+    display:flex;align-items:center;justify-content:center}
+  .panel svg{width:100%;max-width:600px;height:auto;display:block}
+
+  @media(max-width:820px){.row{grid-template-columns:1fr}.panel svg{max-width:none}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead"><b>用具体数字看懂梯度</b>:假设损失 L 只依赖两个参数 w₁、w₂,已算出 ∂L/∂w₁ = +3、∂L/∂w₂ = −2。下面看这两个数字怎么变成一次参数更新。</p>
+
+  <div class="row">
+    <div class="txt">
+      <h3>① 每个参数各管一个方向</h3>
+      <p>w₁ 的偏导只管 w₁ 那根轴:<b>+3 &gt; 0</b>,沿 w₁ 正方向走损失变大,想降损失 w₁ 要<b>往小调</b>。</p>
+      <p>w₂ 的偏导只管 w₂ 那根轴:<b>−2 &lt; 0</b>,沿 w₂ 正方向走损失变小,想降损失 w₂ 要<b>往大调</b>。</p>
+      <p>每个偏导<b>各管各的坐标轴,互不干涉</b>。</p>
+    </div>
+    <div class="panel">
+      <svg viewBox="0 0 680 314" role="img" aria-label="偏导各管一个方向">
+        <defs>
+          <marker id="arR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <g font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif">
+          <path d="M70 144 L610 144" fill="none" stroke="#444441" stroke-width="1.3"/>
+          <path d="M330 238 L330 20" fill="none" stroke="#444441" stroke-width="1.3"/>
+          <text x="612" y="160" font-size="12" fill="#6b6b64">w₁</text>
+          <text x="312" y="16" font-size="12" fill="#6b6b64">w₂</text>
+          <circle cx="330" cy="144" r="7" fill="#1f1f1c"/>
+          <text x="340" y="162" font-size="12" fill="#1f1f1c">P</text>
+
+          <path d="M330 144 L180 144" fill="none" stroke="#a32d2d" stroke-width="2.5" marker-end="url(#arR)"/>
+          <text x="186" y="132" font-size="12" font-weight="500" fill="#a32d2d">w₁ 该减小 ←</text>
+          <path d="M330 144 L330 48" fill="none" stroke="#185fa5" stroke-width="2.5" marker-end="url(#arR)"/>
+          <text x="340" y="66" font-size="12" font-weight="500" fill="#185fa5">↑ w₂ 该增大</text>
+
+          <rect x="40" y="252" width="600" height="52" rx="9" fill="#fcebeb" stroke="#a32d2d" stroke-width="0.5"/>
+          <text x="56" y="271" font-size="12.5" font-weight="500" fill="#791f1f">∂L/∂w₁ = +3 &gt; 0:沿 w₁ 正方向走损失变大 → 想降损失,w₁ 要往小调(向左)</text>
+          <text x="56" y="292" font-size="12.5" font-weight="500" fill="#185fa5">∂L/∂w₂ = −2 &lt; 0:沿 w₂ 正方向走损失变小 → 想降损失,w₂ 要往大调(向上)</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="txt">
+      <h3>② 偏导们组成梯度,同时告诉所有 w 各往哪调</h3>
+      <p>把 +3 和 −2 这两个偏导<b>装进一个括号</b> (+3, −2),这个括号就是梯度。看一眼括号,w₁ 往哪、w₂ 往哪全都有了,取反 (−3, +2) 就是下降方向。</p>
+      <p class="sub">③ 偏导是零件,梯度是拼好的向量</p>
+      <p>大白话:每个偏导就是<b>一个数字</b>(管一根轴),把所有数字按顺序排进一个括号 (+3, −2),这个"数字列表"就是梯度。</p>
+    </div>
+    <div class="panel">
+      <svg viewBox="0 0 680 314" role="img" aria-label="偏导打包成梯度">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <g font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif">
+          <rect x="40" y="10" width="600" height="58" rx="9" fill="#eeedfe" stroke="#7f77dd" stroke-width="0.5"/>
+          <text x="58" y="32" font-size="12.5" font-weight="500" fill="#3c3489">偏导打包:梯度 ∇L = (+3, −2)　　下降方向 = −∇L = (−3, +2)</text>
+          <text x="58" y="52" font-size="12" fill="#534ab7">一个括号里两个数,同时给出:w₁ 减 3 步、w₂ 加 2 步</text>
+
+          <path d="M70 208 L610 208" fill="none" stroke="#444441" stroke-width="1.3"/>
+          <path d="M330 260 L330 84" fill="none" stroke="#444441" stroke-width="1.3"/>
+          <text x="612" y="224" font-size="12" fill="#6b6b64">w₁</text>
+          <text x="312" y="80" font-size="12" fill="#6b6b64">w₂</text>
+          <circle cx="330" cy="208" r="7" fill="#1f1f1c"/>
+          <text x="340" y="226" font-size="12" fill="#1f1f1c">P</text>
+
+          <path d="M330 208 L210 208" fill="none" stroke="#888780" stroke-width="2" stroke-dasharray="5 4"/>
+          <path d="M330 208 L330 128" fill="none" stroke="#888780" stroke-width="2" stroke-dasharray="5 4"/>
+          <path d="M330 208 L210 128" fill="none" stroke="#0f6e56" stroke-width="3" marker-end="url(#ar)"/>
+          <text x="218" y="114" font-size="12.5" font-weight="500" fill="#0f6e56">梯度下降方向(一次走)</text>
+
+          <rect x="40" y="274" width="600" height="32" rx="8" fill="#e1f5ee" stroke="#1d9e75" stroke-width="0.5"/>
+          <text x="56" y="290" dominant-baseline="central" font-size="12" fill="#0f6e56">"同时告诉所有 w 各往哪调" = 梯度这一个向量里,装好了每个参数各自的调整方向</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>特征工程 · 五步汇总</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --card:#ffffff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df; --red:#b03434; --red-s:#faeeee; --gray:#5f5e5a; --gray-s:#f1efe8;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:24px 20px 40px;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.5;
+  }
+  main{max-width:980px;margin:0 auto}
+
+  .flow{display:flex;align-items:stretch;gap:6px}
+  .step{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 12px;display:flex;flex-direction:column;gap:6px}
+  .step:nth-child(odd){border-top:3px solid var(--red)}
+  .step:nth-child(even){border-top:3px solid var(--gray)}
+  .hd{font-size:14px;font-weight:600}
+  .step:nth-child(odd) .hd{color:var(--red)}
+  .step:nth-child(even) .hd{color:var(--gray)}
+  .en{font-size:11px;color:var(--ink-3);margin-top:-4px}
+  .ana{font-size:16px;font-weight:600}
+  .step:nth-child(odd) .ana{color:var(--red)}
+  .step:nth-child(even) .ana{color:var(--gray)}
+  .desc{font-size:12px;color:var(--ink-2);flex:1}
+  .tech{font-size:11px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:6px}
+  .arr{display:flex;align-items:center;color:var(--ink-3);font-size:15px;flex:none}
+
+  @media(max-width:760px){
+    .flow{flex-direction:column}
+    .arr{display:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="flow">
+    <div class="step">
+      <div class="hd">1 特征提取</div>
+      <div class="en">feature extraction</div>
+      <div class="ana">备料</div>
+      <div class="desc">从原始数据中提取与任务相关的特征</div>
+      <div class="tech">One-Hot / TF-IDF</div>
+    </div>
+    <span class="arr">→</span>
+    <div class="step">
+      <div class="hd">2 特征预处理</div>
+      <div class="en">feature preprocessing</div>
+      <div class="ana">统一规格</div>
+      <div class="desc">因量纲问题,有些特征对模型影响大、有些影响小</div>
+      <div class="tech">归一化 / 标准化</div>
+    </div>
+    <span class="arr">→</span>
+    <div class="step">
+      <div class="hd">3 特征降维</div>
+      <div class="en">Feature decomposition</div>
+      <div class="ana">压缩提炼</div>
+      <div class="desc">将原始数据的维度降低,叫做特征降维</div>
+      <div class="tech">PCA(造新特征)</div>
+    </div>
+    <span class="arr">→</span>
+    <div class="step">
+      <div class="hd">4 特征选择</div>
+      <div class="en">feature selection</div>
+      <div class="ana">挑料</div>
+      <div class="desc">从原始特征中挑出与模型训练相关的特征子集</div>
+      <div class="tech">过滤 / 嵌入 / 包装</div>
+    </div>
+    <span class="arr">→</span>
+    <div class="step">
+      <div class="hd">5 特征组合</div>
+      <div class="en">feature crosses</div>
+      <div class="ana">搭配新品</div>
+      <div class="desc">把多个特征合并成一个特征,一般用乘法或加法</div>
+      <div class="tech">多项式 / 交叉</div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

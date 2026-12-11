@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梯度下降法分类</title>
+<style>
+  :root{
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92; --line:#e6e5df;
+    --card:#ffffff; --info:#e6f1fb; --info-b:#185fa5;
+    --red:#a32d2d; --red-s:#fcebeb; --green:#0f6e56; --green-s:#e1f5ee;
+    --amber:#854f0b; --amber-s:#faeeda; --purple:#534ab7; --purple-s:#eeedfe;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);line-height:1.5}
+  main{max-width:960px;margin:0 auto;padding:16px 18px 24px}
+  .lead{font-size:13px;color:var(--ink-2);margin:0 0 10px}
+  .lead b{color:var(--ink)}
+
+  .bone{background:var(--info);border:1px solid var(--info-b);border-radius:10px;
+    padding:10px 14px;margin-bottom:10px}
+  .bone .def{font-size:12.5px;color:var(--info-b);margin-bottom:5px}
+  .bone .core{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13.5px;font-weight:600;color:var(--ink)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:11px 14px;border-top:3px solid}
+  .card.f{border-top-color:var(--red)} .card.s{border-top-color:var(--amber)}
+  .card.m{border-top-color:var(--green)} .card.g{border-top-color:var(--purple)}
+  .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px}
+  .hd h2{font-size:14px;font-weight:600;margin:0}
+  .card.f .hd h2{color:var(--red)} .card.s .hd h2{color:var(--amber)}
+  .card.m .hd h2{color:var(--green)} .card.g .hd h2{color:var(--purple)}
+  .hd .use{font-size:11.5px;font-weight:600;white-space:nowrap}
+  .card.f .use{color:var(--red)} .card.s .use{color:var(--amber)}
+  .card.m .use{color:var(--green)} .card.g .use{color:var(--purple)}
+  .fml{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px;color:var(--ink);background:#f6f6f3;border-radius:6px;
+    padding:5px 8px;margin-bottom:6px}
+  .pros{font-size:12px;color:var(--ink-2);margin:0 0 5px}
+  .pros b{color:var(--ink)}
+  .like{font-size:11.5px;color:var(--ink-2);border-top:1px dashed var(--line);padding-top:5px}
+  .like b{color:var(--ink-3)}
+
+  .memo{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:9px 14px;margin-top:10px;font-size:12px;color:var(--ink-2)}
+  .memo b{color:var(--ink)}
+  .memo .hl{color:var(--green)}
+
+  @media(max-width:680px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead"><b>梯度下降法分类</b>:四种方法其实只差一件事——<b>每次迭代用「多少样本」算梯度</b>。先把复杂公式压成一个骨架,四种就全通了。</p>
+
+  <div class="bone">
+    <div class="def">先记一个符号:g<sub>j</sub> = (h<sub>θ</sub>(x<sup>(j)</sup>) − y<sub>j</sub>) · x<sup>(j)</sup>,即「第 j 个样本贡献的梯度」</div>
+    <div class="core">统一骨架:　θ ← θ − α × (对不同范围的 g<sub>j</sub> 求和)</div>
+  </div>
+
+  <div class="grid">
+    <div class="card f">
+      <div class="hd"><h2>全梯度下降 FGD</h2><span class="use">全部 m 个样本</span></div>
+      <div class="fml">θ ← θ − α Σ<sub>j=1..m</sub> g<sub>j</sub></div>
+      <p class="pros"><b>特点:</b>每步用全部数据,方向最准,但训练速度慢、成本高。</p>
+      <div class="like"><b>类比:</b>把整张地图看全了再迈一步——稳,但太慢。</div>
+    </div>
+    <div class="card s">
+      <div class="hd"><h2>随机梯度下降 SGD</h2><span class="use">随机 1 个样本</span></div>
+      <div class="fml">θ ← θ − α g<sub>j</sub></div>
+      <p class="pros"><b>特点:</b>简单高效,但波动大、不稳定;遇噪声易陷局部最优。</p>
+      <div class="like"><b>类比:</b>随便瞅一眼脚下就迈步——快,但晃。</div>
+    </div>
+    <div class="card m">
+      <div class="hd"><h2>小批量梯度下降 mini-batch</h2><span class="use">一小批 x 个样本</span></div>
+      <div class="fml">θ ← θ − α Σ<sub>j∈B</sub> g<sub>j</sub></div>
+      <p class="pros"><b>特点:</b>兼具 SG 的快与 FG 的稳,避开两者缺点,<b>目前最常用</b>。</p>
+      <div class="like"><b>类比:</b>抓一小把样本看平均再迈步——又快又稳。</div>
+    </div>
+    <div class="card g">
+      <div class="hd"><h2>随机平均梯度下降 SAG</h2><span class="use">1 个新梯度 + 历史均值</span></div>
+      <div class="fml">θ ← θ − α · (1/n) Σ<sub>j=1..n</sub> g<sub>j</sub></div>
+      <p class="pros"><b>特点:</b>存历史梯度取平均;初期表现不佳(初始梯度常设 0),优化较慢。</p>
+      <div class="like"><b>类比:</b>边走边记账,用旧账平均——起步慢,后程稳。</div>
+    </div>
+  </div>
+
+  <div class="memo">
+    <b>batch_size 是那根旋钮:</b> = 1 就是 SGD,= m(全部) 就是 FGD,介于两者之间是 mini-batch。<span class="hl">常用 32 / 64 / 128</span>(2 的幂,便于硬件并行)。<b>一句话记:</b>全量最准最慢、单个最快最晃、小批折中最常用。
+  </div>
+</main>
+</body>
+</html>

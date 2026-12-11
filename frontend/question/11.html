@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>线性回归 API · 预测体重示例</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --card:#ffffff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df; --red:#a32d2d; --red-s:#fcebeb; --gray:#5f5e5a; --gray-s:#f1efe8;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:0px;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:1000px;margin:0 auto}
+
+  .flow{display:flex;gap:6px;margin-bottom:14px}
+  .step{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:9px 8px;display:flex;align-items:center;justify-content:center;gap:6px}
+  .step:nth-child(odd){border-top:3px solid var(--red)}
+  .step:nth-child(even){border-top:3px solid var(--gray)}
+  .n{font-size:12px;font-weight:600;white-space:nowrap}
+  .step:nth-child(odd) .n{color:var(--red)}
+  .step:nth-child(even) .n{color:var(--gray)}
+  .t{font-size:13px;font-weight:600;white-space:nowrap}
+  .arr{display:flex;align-items:center;color:var(--ink-3);font-size:15px;flex:none}
+
+  .cols{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .col{border-right:1px solid var(--line);padding-right:12px}
+  .col:last-child{border-right:none;padding-right:0}
+  .lb{font-size:12px;color:var(--ink-3);margin-bottom:4px}
+  .code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;color:var(--red);word-break:break-all}
+  .plain{font-size:12.5px;color:var(--ink-2)}
+  .k{font-size:12.5px;color:var(--ink)}
+
+  .code-block{margin-top:14px;background:#1f1f1c;color:#e8e8e4;border-radius:12px;
+    padding:16px 18px;overflow-x:auto}
+  .code-block pre{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12.5px;line-height:1.7;color:#e6e6e2}
+  .cm{color:#9b9b92}
+  .kw{color:#f0997b}
+  .fn{color:#85b7eb}
+  .st{color:#c0dd97}
+
+  @media(max-width:820px){
+    .flow{flex-direction:column}.arr{display:none}
+    .cols{grid-template-columns:1fr}
+    .col{border-right:none;border-bottom:1px solid var(--line);padding:0 0 12px}
+    .col:last-child{border-bottom:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="flow">
+    <div class="step"><div class="n">1</div><div class="t">导入线性回归包</div></div>
+    <span class="arr">→</span>
+    <div class="step"><div class="n">2</div><div class="t">准备数据</div></div>
+    <span class="arr">→</span>
+    <div class="step"><div class="n">3</div><div class="t">实例化模型</div></div>
+    <span class="arr">→</span>
+    <div class="step"><div class="n">4</div><div class="t">训练模型</div></div>
+    <span class="arr">→</span>
+    <div class="step"><div class="n">5</div><div class="t">模型预测</div></div>
+  </div>
+
+  <div class="cols">
+    <div class="col">
+      <div class="lb">导包</div>
+      <div class="code">from sklearn.linear_model import LinearRegression</div>
+    </div>
+    <div class="col">
+      <div class="lb">X: 身高数据</div>
+      <div class="code">x = [[160], [166], ...]</div>
+      <div class="lb" style="margin-top:8px">Y: 体重数据</div>
+      <div class="code">y = [56.3, 60.6, ...]</div>
+    </div>
+    <div class="col">
+      <div class="lb">使用类</div>
+      <div class="code">LinearRegression</div>
+      <div class="lb" style="margin-top:8px">实例化对象</div>
+      <div class="code">estimator</div>
+    </div>
+    <div class="col">
+      <div class="lb">训练</div>
+      <div class="code">estimator.fit(x, y)</div>
+      <div class="plain" style="margin-top:6px">从数据中获取规律</div>
+      <div class="k" style="margin-top:6px">斜率 <span class="code">coef_</span></div>
+      <div class="k">截距 <span class="code">intercept_</span></div>
+    </div>
+    <div class="col">
+      <div class="lb">预测</div>
+      <div class="code">estimator.predict([[176]])</div>
+    </div>
+  </div>
+
+  <div class="code-block" style="margin-top:16px">
+<pre><span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> <span class="fn">LinearRegression</span>
+
+<span class="kw">def</span> <span class="fn">dm_weight</span>():
+    <span class="cm"># 1 准备数据身高和体重</span>
+    x = [[<span class="st">160</span>],[<span class="st">166</span>],[<span class="st">172</span>],[<span class="st">174</span>],[180]]
+    y = [<span class="st">56.3</span>, <span class="st">60.6</span>, <span class="st">65.1</span>, <span class="st">68.5</span>, <span class="st">75</span>]
+
+    <span class="cm"># 2 实例化 线性回归模型 estimator</span>
+    estimator = LinearRegression()
+    <span class="cm"># 3 训练 线性回归模型 fit() h(w) = w1x1 + w2x2 + b</span>
+    estimator.fit(x, y)
+
+    <span class="cm"># 4 打印 线性回归模型参数 coef_intercept_</span>
+    print('estimator.coef_-->', estimator.coef_)
+    print('estimator.intercept_-->', estimator.intercept_)
+    
+    <span class="cm"># 5 模型预测 predit()</span>
+    myres = estimator.predict([[176]])
+    print('myres-->', myres)
+
+dm_weight()</pre>
+  </div>
+</main>
+</body>
+</html>

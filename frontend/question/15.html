@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梯度下降公式与学习率</title>
+<style>
+  :root{
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92; --line:#e6e5df;
+    --card:#ffffff; --info:#e6f1fb; --info-b:#185fa5; --info-t:#0c447c;
+    --green:#0f6e56; --green-s:#e1f5ee; --amber:#854f0b; --amber-s:#faeeda; --red:#a32d2d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);line-height:1.5}
+  main{max-width:900px;margin:0 auto;padding:14px 16px 20px}
+  .lead{font-size:13.5px;color:var(--ink-2);margin:0 0 10px}
+  .lead b{color:var(--ink)}
+
+  .formula{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    background:var(--info);border:1px solid var(--info-b);border-radius:10px;
+    padding:10px 16px;margin-bottom:8px}
+  .formula .eq{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:18px;font-weight:600;color:var(--ink);white-space:nowrap}
+  .formula .why{font-size:12.5px;color:var(--info-t);margin:0;text-align:right}
+
+  .demo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  input[type=range]{display:block;width:100%;margin:5px 0 1px}
+  .ahead{display:flex;justify-content:space-between;align-items:baseline}
+  .ahead .lb{font-size:13px;color:var(--ink-2)}
+  .ahead .val{font-family:ui-monospace,Menlo,monospace;font-size:14px;font-weight:600}
+  .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-bottom:7px}
+  .btns{display:flex;gap:8px;margin-bottom:3px;align-items:center}
+  .btns button{font-size:12px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;
+    background:var(--card);color:var(--ink);cursor:pointer}
+  #verdict{font-size:12px;font-weight:600;align-self:center;margin-left:auto}
+  .demo svg{width:100%;height:auto;display:block}
+  .stat{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+  .stat b{font-family:ui-monospace,Menlo,monospace;color:var(--ink)}
+
+  .states{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:7px}
+  .st{border-radius:10px;padding:7px 12px;border:1px solid}
+  .st h3{font-size:13px;font-weight:600;margin:0 0 3px}
+  .st p{font-size:12px;margin:0}
+  .st.small{background:var(--amber-s);border-color:#efc775}
+  .st.small h3,.st.small p{color:var(--amber)}
+  .st.good{background:var(--green-s);border-color:#9fe1cb}
+  .st.good h3,.st.good p{color:var(--green)}
+  .st.big{background:#fcebeb;border-color:#f09595}
+  .st.big h3,.st.big p{color:var(--red)}
+
+  @media(max-width:720px){.states{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead"><b>梯度下降</b>是让模型自己找到损失最小参数的算法。α(学习率)由人来定,是决定成败的关键旋钮。</p>
+
+  <div class="formula">
+    <div class="eq">w<sub>new</sub> = w<sub>old</sub> − α × ∂L/∂w</div>
+    <div class="why">新位置 = 旧位置 − 学习率 × 坡度。</div>
+  </div>
+
+  <div class="demo">
+    <div class="ahead"><span class="lb">学习率 α</span><span class="val"><span id="av">0.10</span></span></div>
+    <input id="alpha" type="range" min="0.01" max="1.20" step="0.01" value="0.10">
+    <div class="scale"><span>0.01 太小</span><span>1.20 太大</span></div>
+    <div class="btns">
+      <button id="go" type="button">▶ 开始下降</button>
+      <button id="rst" type="button">重置</button>
+      <span id="verdict"></span>
+    </div>
+    <svg viewBox="0 0 680 160" role="img" aria-label="不同学习率下梯度下降的动态轨迹">
+      <path d="M60 140 L640 140" fill="none" stroke="#b4b2a9" stroke-width="1"/>
+      <path d="M60 140 L60 10" fill="none" stroke="#b4b2a9" stroke-width="1"/>
+      <path id="curve" fill="none" stroke="#9b9b92" stroke-width="2"/>
+      <path id="trail" fill="none" stroke="#d85a30" stroke-width="2" stroke-dasharray="3 3"/>
+      <circle id="ball" r="6" fill="#a32d2d"/>
+      <line x1="360" y1="18" x2="360" y2="126" stroke="#1d9e75" stroke-width="1" stroke-dasharray="3 3"/>
+      <text x="368" y="26" font-size="11" fill="#0f6e56">极小值 w=2</text>
+      <text x="638" y="156" font-size="12" fill="#9b9b92">w</text>
+      <text x="46" y="18" font-size="12" fill="#9b9b92">损失</text>
+    </svg>
+    <div class="stat">
+      <span>w = <b id="wv">—</b></span>
+      <span>损失 = <b id="lv">—</b></span>
+      <span>步数 = <b id="st">0</b></span>
+    </div>
+  </div>
+
+  <div class="states">
+    <div class="st small"><h3>α 太小</h3><p>小碎步磨蹭,30 步还在半山腰 —— 收敛极慢,损失降不动。</p></div>
+    <div class="st good"><h3>α 合适</h3><p>不紧不慢一步步到谷底 —— 损失持续下降,稳定收敛。</p></div>
+    <div class="st big"><h3>α 太大</h3><p>一步跨过谷底来回震荡,更大直接发散 —— 损失不降反升。</p></div>
+  </div>
+</main>
+<script>
+(function(){
+var WMIN=-1,WMAX=5,LMAX=11;
+function X(w){return 60+(w-WMIN)/(WMAX-WMIN)*580}
+function Y(l){return 140-l/LMAX*130}
+function L(w){return (w-2)*(w-2)+1}
+var curve=document.getElementById('curve'),trail=document.getElementById('trail'),ball=document.getElementById('ball');
+var s=document.getElementById('alpha'),av=document.getElementById('av'),go=document.getElementById('go'),
+rst=document.getElementById('rst'),verdict=document.getElementById('verdict'),
+wv=document.getElementById('wv'),lv=document.getElementById('lv'),st=document.getElementById('st');
+var d='';for(var w=WMIN;w<=WMAX+0.001;w+=0.05){d+=(d?' L':'M')+X(w).toFixed(1)+' '+Y(L(w)).toFixed(1)}
+curve.setAttribute('d',d);
+var w0=-0.6,w=w0,n=0,pts=[],timer=null;
+function judge(a){if(a<0.08)return['太小 · 走不动','#854f0b'];if(a<=0.45)return['合适 · 到谷底','#0f6e56'];if(a<=0.75)return['偏大 · 来回震荡','#854f0b'];return['太大 · 发散','#a32d2d']}
+function draw(){
+ball.setAttribute('cx',X(w));ball.setAttribute('cy',Y(L(w)));
+wv.textContent=w.toFixed(3);lv.textContent=L(w).toFixed(3);st.textContent=n;
+trail.setAttribute('d',pts.map(function(p,i){return (i?' L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)}).join(''));
+var j=judge(+s.value);verdict.textContent=j[0];verdict.style.color=j[1];
+}
+function stepOnce(){
+pts.push([w,L(w)]);
+var next=w-(+s.value)*2*(w-2);
+if(Math.abs(next)>WMAX||L(next)>LMAX){w=WMIN+0.001;pts=[[w,L(w)]];n=0;clearInterval(timer);timer=null;go.textContent='▶ 重新下降';draw();return}
+w=next;n++;draw();
+if(n>=30){clearInterval(timer);timer=null;go.textContent='▶ 再演示一次'}
+}
+go.addEventListener('click',function(){if(timer)return;w=w0;n=0;pts=[];go.textContent='下降中…';timer=setInterval(stepOnce,180)});
+rst.addEventListener('click',function(){if(timer){clearInterval(timer);timer=null}w=w0;n=0;pts=[];go.textContent='▶ 开始下降';draw()});
+s.addEventListener('input',function(){av.textContent=(+s.value).toFixed(2);if(timer){clearInterval(timer);timer=null;go.textContent='▶ 开始下降'}w=w0;n=0;pts=[];draw()});
+draw();
+})();
+</script>
+</body>
+</html>

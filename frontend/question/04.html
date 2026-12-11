@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 发展三要素</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --line:#e6e5df;
+    --data:#185fa5; --data-s:#e6f1fb;
+    --algo:#ba7517; --algo-s:#faeeda;
+    --power:#7f77dd; --power-s:#eeedfe;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:0!important;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:880px;margin:0 auto}
+  
+  .eq{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;
+    padding:20px;margin-bottom:24px}
+  .chip{border-radius:999px;padding:8px 22px;font-size:17px;font-weight:600}
+  .chip.data{background:var(--data-s);color:var(--data)}
+  .chip.algo{background:var(--algo-s);color:var(--algo)}
+  .chip.power{background:var(--power-s);color:var(--power)}
+  .op,.eqarr{font-size:18px;color:var(--ink-2)}
+  .eqarr{margin-left:4px}
+  .res{font-size:18px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <div class="eq">
+    <span class="chip data">数据</span><span class="op">×</span>
+    <span class="chip algo">算法</span><span class="op">×</span>
+    <span class="chip power">算力</span>
+    <span class="eqarr">→</span><span class="res">AI</span>
+  </div>
+</main>
+</body>
+</html>

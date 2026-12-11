@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>回归 vs 分类 · 输出类型的区别</title>
+<style>
+  /* 所有颜色都是具体值,不依赖任何外部主题,复制即用 */
+  :root{
+    --bg:#f6f6f3;
+    --card:#ffffff;
+    --ink:#1f1f1c;
+    --ink-2:#6b6b64;
+    --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --reg:#185fa5;        /* 回归主色:蓝 */
+    --reg-soft:#e6f1fb;
+    --cls:#ba7517;        /* 分类主色:琥珀 */
+    --cls-soft:#faeeda;
+    --up:#a32d2d;         /* 贵:红 */
+    --down:#3b6d11;       /* 不贵:绿 */
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    padding:0;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;min-width: 620px;margin:0 auto}
+  .eyebrow{
+    display:inline-block;font-size:12px;color:var(--ink-2);
+    background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:3px 12px;margin-bottom:12px;
+  }
+  .lead{font-size:14px;color:var(--ink-2);margin:0 0 22px}
+
+  /* 交互演示 */
+  .demo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .demo-title{font-size:14px;font-weight:600;margin:0 0 2px}
+  .demo-sub{font-size:13px;color:var(--ink-2);margin:0 0 18px}
+  .slider-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .slider-head span:first-child{font-size:13px;color:var(--ink-2)}
+  .slider-head .val{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:600}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;
+    background:var(--line);outline:none;margin:8px 0 4px;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;
+    background:var(--ink);border:3px solid #fff;box-shadow:0 0 0 1px var(--line);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:var(--ink);
+    border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;
+  }
+  .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-bottom:18px}
+
+  .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .panel{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .panel.reg{background:var(--reg-soft)}
+  .panel.cls{background:var(--cls-soft)}
+  .panel h3{font-size:14px;font-weight:600;margin:0 0 2px}
+  .panel.reg h3{color:var(--reg)}
+  .panel.cls h3{color:var(--cls)}
+  .panel .out{font-size:12px;margin:0 0 12px}
+  .panel.reg .out{color:var(--reg)}
+  .panel.cls .out{color:var(--cls)}
+  .big{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:30px;font-weight:600;line-height:1.2;min-height:38px;margin:0;
+  }
+  .panel.reg .big{color:var(--reg)}
+  .panel.cls .big{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+  .big small{font-size:12px;font-weight:400;color:var(--ink-2)}
+  .viz{margin-top:10px}
+  .hint{font-size:12px;color:var(--ink-2);margin:6px 0 0}
+
+  /* 分类标签切换时的小动画 */
+  @keyframes pop{0%{transform:scale(.9);opacity:.5}100%{transform:scale(1);opacity:1}}
+  .pop{animation:pop .22s ease-out}
+
+  footer{
+    margin-top:20px;font-size:13px;color:var(--ink-2);
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;
+  }
+  footer b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">同为监督学习,区别只看一件事——「输出是什么」。</p>
+
+  <!-- 交互演示 -->
+  <section class="demo">
+    <p class="demo-title">同一个输入,两种问法</p>
+    <p class="demo-sub">拖动面积滑块,盯住右边:一个连续滑动,一个到阈值才跳变。</p>
+
+    <div class="slider-head">
+      <span>房屋面积</span>
+      <span class="val"><span id="area">123</span> m²</span>
+    </div>
+    <input id="slider" type="range" min="80" max="200" step="1" value="123"
+           aria-label="房屋面积">
+    <div class="scale"><span>80 m²</span><span>200 m²</span></div>
+
+    <div class="panels">
+      <!-- 回归例子:连续数字 -->
+      <div class="panel reg">
+        <h3>回归 Regression · 预测房价</h3>
+        <p class="out">输出:连续数字</p>
+        <p class="big"><span id="price">255.2</span> <small>万元</small></p>
+        <svg class="viz" viewBox="0 0 240 36" width="100%" role="img" aria-label="房价在数轴上连续滑动">
+          <line x1="10" y1="18" x2="230" y2="18" stroke="#9b9b92" stroke-width="1"/>
+          <line x1="10" y1="14" x2="10" y2="22" stroke="#9b9b92" stroke-width="1"/>
+          <line x1="230" y1="14" x2="230" y2="22" stroke="#9b9b92" stroke-width="1"/>
+          <!-- 圆点随数值平滑滑动,体现"连续" -->
+          <circle id="dot" cx="130" cy="18" r="6" fill="#185fa5"
+                  style="transition:cx .12s ease-out"/>
+        </svg>
+        <p class="hint">点平滑滑动,小数一直在变 → 连续</p>
+      </div>
+
+      <!-- 分类例子:离散标签 -->
+      <div class="panel cls">
+        <h3>分类 Classification · 判断贵不贵</h3>
+        <p class="out">输出:离散标签</p>
+        <p class="big" id="label">不贵</p>
+        <svg class="viz" viewBox="0 0 240 36" width="100%" role="img" aria-label="贵不贵在两格之间跳变">
+          <rect id="segA" x="10" y="10" width="105" height="16" rx="4" fill="#c0dd97"/>
+          <rect id="segB" x="125" y="10" width="105" height="16" rx="4" fill="#ffffff" opacity="0.7"/>
+        </svg>
+        <p class="hint">只有两格,过 280 万才跳变 → 离散</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <b>兄弟关系
+  </footer>
+</main>
+
+<script>
+(function () {
+  var slider = document.getElementById('slider');
+  var areaEl = document.getElementById('area');
+  var priceEl = document.getElementById('price');
+  var dot = document.getElementById('dot');
+  var label = document.getElementById('label');
+  var segA = document.getElementById('segA');
+  var segB = document.getElementById('segB');
+  var THRESHOLD = 280; // 房价 ≥ 280 万判为"偏贵"
+
+  function update () {
+    var x = Number(slider.value);
+    var price = 2.4 * x - 40;           // 模拟房价:随面积连续变化
+    var ratio = (x - 80) / (200 - 80);  // 归一化到 0~1,用于数轴定位
+
+    areaEl.textContent = x;
+    priceEl.textContent = price.toFixed(1);
+    dot.setAttribute('cx', 10 + ratio * 220);
+
+    if (price >= THRESHOLD) {
+      label.textContent = '偏贵';
+      label.style.color = '#a32d2d';
+      segA.setAttribute('fill', '#ffffff');
+      segA.setAttribute('opacity', '0.7');
+      segB.setAttribute('fill', '#f7c1c1');
+      segB.setAttribute('opacity', '1');
+    } else {
+      label.textContent = '不贵';
+      label.style.color = '#3b6d11';
+      segA.setAttribute('fill', '#c0dd97');
+      segA.setAttribute('opacity', '1');
+      segB.setAttribute('fill', '#ffffff');
+      segB.setAttribute('opacity', '0.7');
+    }
+
+    // 标签跳变时触发一次小动画
+    label.classList.remove('pop');
+    void label.offsetWidth;
+    label.classList.add('pop');
+  }
+
+  slider.addEventListener('input', update);
+  update();
+})();
+</script>
+</body>
+</html>

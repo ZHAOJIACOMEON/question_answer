@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机器学习的分类 · 强化学习</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --line:#e6e5df;
+    --rl:#3b6d11; --rl-s:#eaf3de;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:0;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.5;
+  }
+  main{max-width:860px;margin:0 auto}
+
+  .dims{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:8px;margin-bottom:14px}
+  .dims svg{width:100%;height:auto;display:block}
+
+  .card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--rl);
+    border-radius:12px;padding:14px 18px}
+  .block{margin-bottom:9px}
+  .block:last-child{margin-bottom:0}
+  .lb{font-size:12px;font-weight:600;margin:0 0 2px}
+  .txt{font-size:13px;color:var(--ink-2);margin:0}
+  .flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;
+    background:var(--rl-s);border-radius:8px;padding:7px 10px;margin-top:4px}
+  .flow span{color:var(--rl);font-weight:600}
+  .flow .arw{color:var(--ink-2);font-weight:400}
+  .card ul{margin:2px 0 0;padding-left:17px;font-size:13px;color:var(--ink-2)}
+  .card li{margin-bottom:1px}
+</style>
+</head>
+<body>
+<main>
+  <div class="dims">
+    <svg viewBox="0 0 680 250" role="img" aria-label="机器学习的三个分类维度">
+      <rect x="270" y="12" width="140" height="32" rx="9" fill="#f1efe8" stroke="#e6e5df" stroke-width="0.5"/>
+      <text x="340" y="28" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1f1f1c">机器学习</text>
+      <path d="M340 44 L340 56" fill="none" stroke="#b4b2a9" stroke-width="1"/>
+
+      <rect x="40" y="60" width="104" height="36" rx="8" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+      <text x="92" y="78" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#0c447c">按学习范式</text>
+      <rect x="156" y="60" width="108" height="36" rx="8" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+      <text x="210" y="78" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#0c447c">监督学习</text>
+      <rect x="274" y="60" width="108" height="36" rx="8" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+      <text x="328" y="78" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#0c447c">无监督学习</text>
+      <rect x="392" y="60" width="108" height="36" rx="8" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+      <text x="446" y="78" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#0c447c">半监督学习</text>
+      <rect x="510" y="60" width="108" height="36" rx="8" fill="#eaf3de" stroke="#3b6d11" stroke-width="0.5"/>
+      <text x="564" y="78" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="600" fill="#3b6d11">强化学习</text>
+
+      <rect x="40" y="104" width="104" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="92" y="122" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#5f5e5a">按任务类型</text>
+      <rect x="156" y="104" width="108" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="210" y="122" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5f5e5a">分类</text>
+      <rect x="274" y="104" width="108" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="328" y="122" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5f5e5a">回归</text>
+      <rect x="392" y="104" width="108" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="446" y="122" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5f5e5a">聚类</text>
+      <rect x="510" y="104" width="108" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="564" y="122" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5f5e5a">降维</text>
+
+      <rect x="40" y="148" width="104" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="92" y="166" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#5f5e5a">按算法家族</text>
+      <rect x="156" y="148" width="108" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="210" y="166" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5f5e5a">KNN</text>
+      <rect x="274" y="148" width="108" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="328" y="166" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5f5e5a">决策树</text>
+      <rect x="392" y="148" width="108" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="446" y="166" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5f5e5a">SVM</text>
+      <rect x="510" y="148" width="108" height="36" rx="8" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+      <text x="564" y="166" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5f5e5a">神经网络</text>
+
+      <rect x="40" y="196" width="600" height="50" rx="10" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+      <text x="58" y="213" font-size="13" font-weight="600" fill="#1f1f1c" dominant-baseline="central">四个同级,是因为都在回答同一个问题:机器靠什么信号学习?</text>
+      <text x="58" y="231" font-size="12" fill="#6b6b64" dominant-baseline="central">监督 / 无监督 / 半监督看「标签」,强化学习看「奖励」——信号不同,层级相同</text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <div class="block">
+      <p class="lb">是什么</p>
+      <p class="txt">让模型在环境里反复试错,靠「奖励 / 惩罚」学会怎么做最好——没有标准答案,只有打分。奖励往往是延迟的:下完一整盘棋才知道输赢。</p>
+    </div>
+    <div class="block">
+      <p class="lb">工作原理</p>
+      <div class="flow">
+        <span>做动作</span><b class="arw">→</b><span>环境给奖励</span>
+        <b class="arw">→</b><span>调整策略</span><b class="arw">→</b><span>再试</span>
+      </div>
+      <p class="txt" style="margin-top:6px">类比:训狗——做对给零食,做错不给,它自己摸索出能拿高分的行为。</p>
+    </div>
+    <div class="block">
+      <p class="lb">特点</p>
+      <ul>
+        <li>边做边学,靠试错积累经验</li>
+        <li>目标是把长期奖励最大化(如下棋、游戏、机器人)</li>
+      </ul>
+    </div>
+  </div>
+</main>
+</body>
+</html>

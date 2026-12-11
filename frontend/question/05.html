@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据集划分比例</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --line:#e6e5df;
+    --train:#d85a30; --test:#ef9f27;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:0;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:720px;min-width: 420px;margin:0 auto}
+  h1{font-size:26px;font-weight:600;margin:0 0 24px}
+
+  .card{padding:22px 24px}
+  .row{margin-bottom:20px}
+  .row:last-child{margin-bottom:0}
+  .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+  .head .ratio{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:19px;font-weight:600}
+  .head .nums{font-size:13px;color:#6b6b64}
+  .bar{display:flex;height:36px;border-radius:8px;overflow:hidden}
+  .b-train{background:var(--train);color:#fff;display:flex;align-items:center;
+    justify-content:center;font-size:13px;font-weight:600}
+  .b-test{background:var(--test);color:#fff;display:flex;align-items:center;
+    justify-content:center;font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <div class="row">
+      <div class="head">
+        <span class="ratio">8 : 2</span>
+        <span class="nums">训练集 80% &nbsp; 测试集 20%</span>
+      </div>
+      <div class="bar">
+        <div class="b-train" style="width:80%">训练集</div>
+        <div class="b-test" style="width:20%">测试集</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">
+        <span class="ratio">7 : 3</span>
+        <span class="nums">训练集 70% &nbsp; 测试集 30%</span>
+      </div>
+      <div class="bar">
+        <div class="b-train" style="width:70%">训练集</div>
+        <div class="b-test" style="width:30%">测试集</div>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>损失函数 · 通用框架与 MSE / MAE</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --card:#ffffff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92; --line:#e6e5df;
+    --blue:#185fa5; --blue-s:#e6f1fb;
+    --red:#a32d2d; --red-s:#fcebeb;
+    --green:#1d9e75; --green-s:#e1f5ee;
+    --amber:#ba7517; --amber-s:#faeeda;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:0;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.65;
+  }
+  main{max-width:960px;min-width: 900px;margin:0 auto}
+
+  .lead{font-size:13px;color:var(--ink-2);margin:0 0 10px}
+  .lead b{color:var(--ink)}
+
+  .chain{display:flex;align-items:stretch;gap:6px;margin-bottom:10px}
+  .node{flex:1;background:var(--card);border:1px solid var(--line);border-radius:8px;
+    padding:7px 8px;text-align:center;font-size:12px}
+  .node.core{background:var(--blue-s);border-color:var(--blue);color:var(--blue);font-weight:600}
+  .arr{display:flex;align-items:center;color:var(--ink-3);font-size:13px;flex:none}
+
+  .why{background:var(--blue-s);border:1px solid var(--blue);border-radius:8px;
+    padding:8px 12px;font-size:12px;color:var(--ink);margin-bottom:12px}
+  .why b{color:var(--blue)}
+
+  .sec{font-size:12px;font-weight:600;color:var(--ink-2);margin:0 0 6px}
+
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .box{border-radius:12px;padding:12px 16px;border:1px solid}
+  .box h3{font-size:13.5px;font-weight:600;margin:0 0 8px}
+  .box .line{font-size:12px;margin-bottom:6px}
+  .box .line.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px;font-weight:600;margin:0 0 8px;padding:7px 0;
+    border-top:1px solid;border-bottom:1px solid}
+  .mse .formula{border-color:#f09595}
+  .mae .formula{border-color:#9fe1cb}
+  .symbol{font-size:11px;opacity:.8;margin:-4px 0 8px}
+  .box .key{font-size:12px;font-weight:600;margin-top:8px}
+
+  .triple{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .triple .box{padding:9px 12px}
+  .triple .box h3{font-size:12.5px;margin-bottom:5px}
+  .triple .formula{font-size:12px;margin-bottom:5px;padding:5px 0}
+  .triple .line{font-size:11.5px;margin-bottom:4px}
+  .triple .symbol{font-size:10.5px;margin:-2px 0 5px}
+  .triple .box .key{font-size:11.5px;margin-top:5px}
+  .triple .box .tip{font-size:11px;margin-top:2px}
+  .rmse{background:var(--blue-s);border-color:#85b7eb;color:#042c53}
+  .rmse h3,.rmse .key{color:#0c447c}
+  .rmse .formula{border-color:#85b7eb}
+  .reg{background:var(--red-s);border-color:#f09595;color:#501313}
+  .reg h3,.reg .key{color:#791f1f}
+  .cls{background:var(--amber-s);border-color:#efc775;color:#412402}
+  .cls h3,.cls .key{color:#633806}
+  .mse{background:var(--red-s);border-color:#f09595;color:#501313}
+  .mse h3,.mse .key{color:#791f1f}
+  .mae{background:var(--green-s);border-color:#9fe1cb;color:#04342c}
+  .mae h3,.mae .key{color:#085041}
+  .ls{background:var(--blue-s);border-color:#85b7eb;color:#042c53;margin-bottom:12px}
+  .ls h3,.ls .key{color:#0c447c}
+  .ls .formula{border-color:#85b7eb}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:12px}
+  .panel svg{width:100%;height:auto;display:block}
+
+  @media(max-width:700px){
+    .chain{flex-direction:column}.arr{display:none}
+    .pair,.triple{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="lead"><b>损失函数:</b>损失函数负责把误差汇总成一个数，机器据此判断模型好坏并调整参数。MSE / MAE 只是回归任务下的两种具体计分规则。</p>
+
+  <div class="chain">
+    <div class="node">如:线性回归 / 决策树 / 神经网络</div>
+    <span class="arr">→</span>
+    <div class="node">产生预测 ŷ</div>
+    <span class="arr">→</span>
+    <div class="node">对比真实值 y → 误差</div>
+    <span class="arr">→</span>
+    <div class="node core">损失函数</div>
+  </div>
+
+  <div class="why">有了损失函数，优化算法(如梯度下降)才能朝着“让它变小”的方向自动调整参数，模型就是这样学会拟合的。</div>
+
+  <p class="sec">损失函数在两类任务下的具体规则</p>
+  <div class="pair">
+    <div class="box reg">
+      <h3>回归任务 · 连续值</h3>
+      <div class="line">MSE 均方误差(平方)</div>
+      <div class="line">MAE 平均绝对误差(绝对值)</div>
+      <div class="key">预测的是数值，误差 = 预测值 − 真实值</div>
+      <div class="tip">如房价、体重预测</div>
+    </div>
+    <div class="box cls">
+      <h3>分类任务 · 类别 / 概率</h3>
+      <div class="line">交叉熵 Cross-Entropy</div>
+      <div class="line">合页损失 Hinge(如 SVM)</div>
+      <div class="key">预测的是类别，误差 = 预测分布与真实标签的差距</div>
+      <div class="tip">如垃圾邮件识别、图像分类</div>
+    </div>
+  </div>
+
+  <p class="sec">三个回归指标对比 <span style="font-weight:400;color:var(--ink-3);margin-left:6px">同一组误差 1、2、10(10 是异常点)</span></p>
+  <div class="triple">
+    <div class="box mae">
+      <h3>MAE 平均绝对误差</h3>
+      <div class="formula">MAE = (1/n)·Σ |yᵢ − ŷᵢ|</div>
+      <div class="symbol">取绝对值再平均</div>
+      <div class="line mono">(|1|+|2|+|10|)/3 ≈ 4.3</div>
+      <div class="key">异常点就是 10,不放大</div>
+      <div class="tip">→ 对异常值稳健</div>
+    </div>
+    <div class="box mse">
+      <h3>MSE 均方误差</h3>
+      <div class="formula">MSE = (1/n)·Σ (yᵢ − ŷᵢ)²</div>
+      <div class="symbol">平方再平均</div>
+      <div class="line mono">(1+4+100)/3 ≈ 35</div>
+      <div class="key">异常点 10 被放大成 100</div>
+      <div class="tip">→ 对异常值敏感,单位是原单位的平方</div>
+    </div>
+    <div class="box rmse">
+      <h3>RMSE 均方根误差</h3>
+      <div class="formula">RMSE = √MSE = √[(1/n)·Σ(yᵢ−ŷᵢ)²]</div>
+      <div class="symbol">MSE 再开根号</div>
+      <div class="line mono">√35 ≈ 5.9</div>
+      <div class="key">量纲回到原单位,又惩罚大误差</div>
+      <div class="tip">→ 最常用,既稳健又和 y 同单位</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <svg viewBox="0 0 680 250" role="img" aria-label="MAE MSE RMSE 三指标对比图">
+      <g font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif">
+        <rect x="40" y="12" width="600" height="34" rx="9" fill="#f1efe8" stroke="#e6e5df" stroke-width="0.5"/>
+        <text x="58" y="29" dominant-baseline="central" font-size="12.5" font-weight="500" fill="#1f1f1c">同一组误差 1、2、10:三个指标算出三个数(条形长度表示受异常点影响程度,非数值比例)</text>
+
+        <text x="58" y="76" dominant-baseline="central" font-size="12" font-weight="600" fill="#085041">MAE</text>
+        <text x="130" y="76" dominant-baseline="central" font-size="11.5" fill="#6b6b64">|误差| 平均</text>
+        <rect x="230" y="67" width="258" height="18" rx="4" fill="#9fe1cb"/>
+        <text x="498" y="76" dominant-baseline="central" font-size="12.5" font-weight="600" fill="#085041">≈ 4.3</text>
+
+        <text x="58" y="124" dominant-baseline="central" font-size="12" font-weight="600" fill="#791f1f">MSE</text>
+        <text x="130" y="124" dominant-baseline="central" font-size="11.5" fill="#6b6b64">误差² 平均</text>
+        <rect x="230" y="115" width="390" height="18" rx="4" fill="#f09595"/>
+        <text x="498" y="124" dominant-baseline="central" font-size="12.5" font-weight="600" fill="#791f1f">≈ 35</text>
+
+        <text x="58" y="172" dominant-baseline="central" font-size="12" font-weight="600" fill="#0c447c">RMSE</text>
+        <text x="130" y="172" dominant-baseline="central" font-size="11.5" fill="#6b6b64">√MSE</text>
+        <rect x="230" y="163" width="300" height="18" rx="4" fill="#85b7eb"/>
+        <text x="498" y="172" dominant-baseline="central" font-size="12.5" font-weight="600" fill="#0c447c">≈ 5.9</text>
+
+        <rect x="40" y="202" width="600" height="38" rx="9" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+        <text x="58" y="221" dominant-baseline="central" font-size="12" fill="#0c447c">关系:RMSE = √MSE;三者越小越好。异常点 10 让 MSE 涨最猛,RMSE 居中,MAE 最扛扰动。</text>
+      </g>
+    </svg>
+  </div>
+  <p class="sec">最小二乘法 · 用平方误差求最优参数的方法</p>
+  <div class="box ls">
+    <h3>最小二乘法 Least Squares</h3>
+    <div class="formula">Σ(i=0→m) (h(x⁽ⁱ⁾) − y⁽ⁱ⁾)²</div>
+    <div class="symbol">"二乘" = 平方,"最小" = 让误差平方和最小;由此解出那条最优拟合直线</div>
+    <div class="key">关系:它用的正是平方误差,和 MSE 同源 —— MSE = 平方误差和 ÷ n</div>
+    <div class="tip">严谨区分:最小二乘法是一种求最优参数的方法(准则),MSE 是损失函数;因 n 是常数,最小化 MSE 等价于最小化平方误差和,所以线性回归求参常被称为最小二乘</div>
+  </div>
+</main>
+</body>
+</html>

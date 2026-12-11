@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>有监督 · 无监督 · 半监督</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --line:#e6e5df;
+    --sup:#185fa5; --sup-s:#e6f1fb;
+    --un:#ba7517; --un-s:#faeeda;
+    --semi:#7f77dd; --semi-s:#eeedfe;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:0;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:960px;margin:0 auto}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:20px;border-top:3px solid}
+  .card.sup{border-top-color:var(--sup)}
+  .card.un{border-top-color:var(--un)}
+  .card.semi{border-top-color:var(--semi)}
+
+  .tag{display:inline-block;font-size:11px;border-radius:6px;padding:2px 9px;margin-bottom:8px}
+  .sup .tag{background:var(--sup-s);color:var(--sup)}
+  .un .tag{background:var(--un-s);color:var(--un)}
+  .semi .tag{background:var(--semi-s);color:var(--semi)}
+
+  .card h2{font-size:18px;font-weight:600;margin:0 0 14px}
+  .sup h2{color:var(--sup)}
+  .un h2{color:var(--un)}
+  .semi h2{color:var(--semi)}
+
+  .block{margin-bottom:14px}
+  .block:last-child{margin-bottom:0}
+  .lb{font-size:12px;font-weight:600;color:var(--ink);margin:0 0 3px}
+  .txt{font-size:13px;color:var(--ink-2);margin:0}
+  .card ul{margin:2px 0 0;padding-left:17px;font-size:13px;color:var(--ink-2)}
+  .card li{margin-bottom:2px}
+
+  @media(max-width:720px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <div class="cards">
+    <div class="card sup">
+      <span class="tag">数据带标签 · 有标准答案</span>
+      <h2>有监督学习</h2>
+      <div class="block">
+        <p class="lb">工作原理</p>
+        <p class="txt">给「题目 + 答案」，学会从题目推出答案。类比:老师带着刷题。</p>
+      </div>
+      <div class="block">
+        <p class="lb">优势</p>
+        <ul>
+          <li>目标明确,结果可对答案验证</li>
+          <li>精度高,适合预测(分类 / 回归)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card un">
+      <span class="tag">数据无标签 · 没有答案</span>
+      <h2>无监督学习</h2>
+      <div class="block">
+        <p class="lb">工作原理</p>
+        <p class="txt">只给题目,自己从数据里找结构,把相似的归到一起。类比:自己整理一堆书分类堆放。</p>
+      </div>
+      <div class="block">
+        <p class="lb">优势</p>
+        <ul>
+          <li>无需标注,省时省成本</li>
+          <li>能发现未知规律(聚类 / 降维)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card semi">
+      <span class="tag">少量带标签 + 大量无标签</span>
+      <h2>半监督学习</h2>
+      <div class="block">
+        <p class="lb">工作原理</p>
+        <p class="txt">用少量答案打底,靠大量无答案数据自我提升。类比:老师讲几道例题,剩下自己练。</p>
+      </div>
+      <div class="block">
+        <p class="lb">优势</p>
+        <ul>
+          <li>大幅省标注成本</li>
+          <li>兼顾精度与数据规模</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>
