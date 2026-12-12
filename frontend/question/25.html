@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鸢尾花分类</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto;}
+.row{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;height:100%}
+.card-h{font-size:11.5px;font-weight:700;color:#2f6df6;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px dashed #edf0f5}
+.ctl{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11.5px;color:#6b7486}
+.ctl input[type=range]{flex:1;accent-color:#2f6df6;height:4px}
+.ctl b{color:#1b3a72;font-size:12.5px;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#fcfdff;border:1px solid #eef1f6;cursor:crosshair}
+.res{margin:7px 0 0;font-size:11.5px;color:#3c4557;background:#f7f9fc;border-radius:5px;padding:5px 8px;line-height:1.55}
+.res b{color:#1b3a72;font-variant-numeric:tabular-nums}
+.key{border:1px solid #eceef3;border-radius:6px;padding:7px 9px;background:#fbfcfd;margin-bottom:7px}
+.key:last-child{margin-bottom:0}
+.key-h{font-size:11.5px;font-weight:700;color:#1b3a72;margin-bottom:2px}
+.key p{margin:0;font-size:11px;color:#3c4557;line-height:1.55}
+.key p b{color:#a85812}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10px;color:#1b3a72;background:#eef3fe;padding:0 3px;border-radius:3px}
+pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:9.5px;line-height:1.36;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}.s{color:#2f7d3a}.n{color:#b06018}.c{color:#8b93a3}.f{color:#2f6df6}.b{color:#b03060}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row">
+    <section class="card">
+      <div class="card-h">花瓣平面上的投票</div>
+      <div class="ctl">
+        <b id="kv">5</b>
+        <input id="rg" type="range" min="1" max="9" step="1" value="5">
+        <span>花瓣长 × 花瓣宽</span>
+      </div>
+      <canvas id="cv" width="560" height="246"></canvas>
+      <p class="res" id="res">—</p>
+    </section>
+
+    <section class="card">
+      <div class="card-h">四处要看</div>
+      <div class="key">
+        <div class="key-h">① load_iris 返回的是 Bunch</div>
+        <p>像字典：<code>data</code> 是 150×4 的特征，<code>target</code> 是 0/1/2，另有 <code>feature_names</code> 与 <code>target_names</code>（三类花名）。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">② 散点图只画花瓣，不画花萼</div>
+        <p>花瓣两个维度把三类分得更开：<b>山鸢尾独占左下角</b>，另两类在右上方部分交叠；花萼维度重叠严重。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">③ 切分参数的数字</div>
+        <p><code>test_size=0.2</code> → 120 训练 / 30 测试；<code>shuffle=True</code> 打乱顺序；<code>random_state=22</code> 保证每次切得一样。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">④ 标准化放在切分之后</div>
+        <p>只在训练集上 <code>fit_transform</code>，测试集只 <code>transform</code>；先缩放后切分会把测试信息漏进训练集。</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="row" style="grid-template-columns:1fr">
+    <section class="card">
+<pre><span class="k">from</span> sklearn.datasets <span class="k">import</span> load_iris                      <span class="c"># ① 导包</span>
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.preprocessing <span class="k">import</span> StandardScaler
+<span class="k">from</span> sklearn.neighbors <span class="k">import</span> KNeighborsClassifier
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> accuracy_score
+
+iris = <span class="f">load_iris</span>()                                       <span class="c"># ② 数据：150 个样本，4 个特征，3 类</span>
+x, y = iris.data, iris.target
+
+x_train, x_test, y_train, y_test = <span class="f">train_test_split</span>(x, y, test_size=<span class="n">0.2</span>, shuffle=<span class="k">True</span>, random_state=<span class="n">22</span>)  <span class="c"># ③ 120 / 30</span>
+
+sc = <span class="f">StandardScaler</span>()                                   <span class="c"># ④ 特征工程：先切后缩放</span>
+x_train = sc.<span class="f">fit_transform</span>(x_train)
+x_test = sc.<span class="f">transform</span>(x_test)
+
+model = <span class="f">KNeighborsClassifier</span>(n_neighbors=<span class="n">5</span>)            <span class="c"># ⑤ 建模</span>
+model.<span class="f">fit</span>(x_train, y_train)
+
+y_pred = model.<span class="f">predict</span>(x_test)                           <span class="c"># ⑥⑦ 预测与准确率</span>
+<span class="b">print</span>(<span class="f">accuracy_score</span>(y_test, y_pred))</pre>
+    </section>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height,PAD=24;
+  var rg=document.getElementById('rg'), kv=document.getElementById('kv'), res=document.getElementById('res');
+  var COL=['#2f6df6','#17a673','#e07b39'], NAME=['山鸢尾','变色鸢尾','维吉尼亚'];
+
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  var rnd=mulberry32(150);
+  function gauss(){var u=0,v=0;while(u===0)u=rnd();v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+  var TRUTH=[[1.46,0.25,0.16,0.10,0],[4.26,1.33,0.45,0.20,1],[5.55,2.03,0.55,0.24,2]];
+  var pts=[];
+  TRUTH.forEach(function(t){
+    for(var i=0;i<30;i++){
+      pts.push({a:Math.max(0.5,t[0]+gauss()*t[2]), b:Math.max(0.05,t[1]+gauss()*t[3]), c:t[4]});
+    }
+  });
+
+  function X(v){return PAD+v/7*(W-2*PAD)}
+  function Y(v){return H-PAD-v/2.6*(H-2*PAD)}
+
+  var test={a:3.2,b:0.9}, k=5, auto=true, t0=Date.now();
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fcfdff'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
+    for(var g=1;g<7;g++){ var x=PAD+(W-2*PAD)*g/7; ctx.beginPath(); ctx.moveTo(x,PAD); ctx.lineTo(x,H-PAD); ctx.stroke(); }
+    for(var h=1;h<3;h++){ var y=PAD+(H-2*PAD)*h/3; ctx.beginPath(); ctx.moveTo(PAD,y); ctx.lineTo(W-PAD,y); ctx.stroke(); }
+
+    var ds=pts.map(function(p){
+      var da=(p.a-test.a)/0.55, db=(p.b-test.b)/0.22;
+      return {p:p,d:Math.sqrt(da*da+db*db)};
+    });
+    ds.sort(function(a,b){return a.d-b.d});
+    var near=ds.slice(0,k), tx=X(test.a), ty=Y(test.b);
+
+    near.forEach(function(o){
+      ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(X(o.p.a),Y(o.p.b));
+      ctx.strokeStyle='#b9c4d6'; ctx.lineWidth=1.3; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
+    });
+    pts.forEach(function(p){
+      ctx.beginPath(); ctx.arc(X(p.a),Y(p.b),3.4,0,Math.PI*2);
+      ctx.fillStyle=COL[p.c]; ctx.fill();
+    });
+    near.forEach(function(o){
+      ctx.beginPath(); ctx.arc(X(o.p.a),Y(o.p.b),8,0,Math.PI*2);
+      ctx.strokeStyle=COL[o.p.c]; ctx.lineWidth=2.2; ctx.stroke();
+    });
+
+    ctx.beginPath(); ctx.moveTo(tx,ty-9); ctx.lineTo(tx+8,ty+6); ctx.lineTo(tx-8,ty+6); ctx.closePath();
+    ctx.fillStyle='#1a1f2b'; ctx.fill();
+
+    var cnt=[0,0,0];
+    near.forEach(function(o){cnt[o.p.c]++});
+    var best=0; for(var i=1;i<3;i++){ if(cnt[i]>cnt[best]) best=i; }
+    res.innerHTML='<b>'+k+' 票</b>　'+NAME.map(function(n,i){return n+' '+cnt[i]}).join(' / ')+'　→ 判为 <b>'+NAME[best]+'</b>';
+  }
+
+  function loop(){
+    if(auto){
+      var t=((Date.now()-t0)/3200)%2, s=t<1?t:2-t;
+      test.a=1.9+s*3.4; test.b=0.35+s*1.35;
+    }
+    draw(); requestAnimationFrame(loop);
+  }
+
+  rg.addEventListener('input',function(){k=+rg.value; kv.textContent=k; auto=false;});
+  cv.addEventListener('mousedown',function(e){
+    auto=false;
+    var r=cv.getBoundingClientRect();
+    function mv(ev){
+      var sx=(ev.clientX-r.left)/r.width, sy=(ev.clientY-r.top)/r.height;
+      test.a=Math.max(0,Math.min(7,(sx*W-PAD)/(W-2*PAD)*7));
+      test.b=Math.max(0,Math.min(2.6,((1-sy)*H-PAD)/(H-2*PAD)*2.6));
+    }
+    mv(e);
+    window.addEventListener('mousemove',mv);
+    window.addEventListener('mouseup',function up(){
+      window.removeEventListener('mousemove',mv);
+      window.removeEventListener('mouseup',up);
+    });
+  });
+
+  loop();
+})();
+</script>
+</body>
+</html>

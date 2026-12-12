@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>混淆矩阵</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto}
+.row{display:grid;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.r1{grid-template-columns:1fr 1.18fr}
+.r2{grid-template-columns:1fr 1fr}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;height:100%}
+.card-h{font-size:11.5px;font-weight:700;color:#2f6df6;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px dashed #edf0f5}
+.def p{margin:0 0 6px;font-size:12px;color:#3c4557}
+.def p b{color:#1a1f2b}
+.def .meta{font-size:10.5px;color:#8b93a3}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th,td{border:1px solid #e4e7ed;padding:6px 8px;text-align:center}
+th{background:#f7f9fc;color:#5b6474;font-weight:600;font-size:10.5px}
+th.corner{background:#ffffff;color:#8b93a3;text-align:left;font-size:9.5px;line-height:1.4}
+td.cell{font-size:13px;font-weight:700;color:#1a1f2b}
+td.tp{background:#eaf5ee;color:#22703f}
+td.fn{background:#fdecea;color:#b03060}
+td.fp{background:#fdf1e6;color:#a85812}
+td.tn{background:#eef3fe;color:#1b4fd0}
+.cell-sub{display:block;font-size:9px;font-weight:400;color:#8b93a3;margin-top:1px}
+.form{display:flex;gap:8px;margin-top:8px}
+.form div{flex:1;background:#f7f9fc;border:1px solid #e8ecf3;border-radius:5px;padding:5px 8px;font-size:10.5px;color:#3c4557}
+.form b{display:block;color:#1b3a72;font-family:"Times New Roman",Georgia,serif;font-size:11.5px}
+.form sub{font-size:.7em}
+.ctl{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11.5px;color:#6b7486;flex-wrap:wrap}
+.seg{display:flex;border:1px solid #dbe3f2;border-radius:5px;overflow:hidden}
+.seg button{font-family:inherit;font-size:10px;padding:2px 8px;border:0;background:#ffffff;color:#5b6474;cursor:pointer}
+.seg button.on{background:#2f6df6;color:#ffffff}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#fcfdff;border:1px solid #eef1f6}
+.res{margin:6px 0 0;font-size:11.5px;color:#3c4557;background:#f7f9fc;border-radius:5px;padding:5px 8px;line-height:1.55}
+.res b{color:#1b3a72;font-variant-numeric:tabular-nums}
+.metric{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
+.metric div{border:1px solid #e8ecf3;border-radius:5px;padding:5px 8px;font-size:10.5px;color:#3c4557}
+.metric b{color:#1b3a72;font-family:"Times New Roman",Georgia,serif;font-size:12px}
+.metric sub{font-size:.7em}
+.key{border:1px solid #eceef3;border-radius:6px;padding:7px 9px;background:#fbfcfd;margin-bottom:7px}
+.key:last-child{margin-bottom:0}
+.key-h{font-size:11.5px;font-weight:700;color:#1b3a72;margin-bottom:2px}
+.key p{margin:0;font-size:11px;color:#3c4557;line-height:1.55}
+.key p b{color:#a85812}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10px;color:#1b3a72;background:#eef3fe;padding:0 3px;border-radius:3px}
+pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:9.5px;line-height:1.36;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}.s{color:#2f7d3a}.n{color:#b06018}.c{color:#8b93a3}.f{color:#2f6df6}.b{color:#b03060}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row r1">
+    <section class="card def">
+      <div class="card-h">四个格子，一只“狼来了”的故事</div>
+      <p>真实是“狼来了”算<b>正类</b>，没狼算负类。模型喊“狼来了”就是判正。<b>行是真实、列是预测</b>，交叉处填计数。</p>
+      <p class="meta">例如 100 次呼喊里：真有狼 20 次、没狼 80 次，模型喊了 30 次“狼来了”。</p>
+      <table>
+        <tr>
+          <th class="corner">真实 ↓　预测 →</th>
+          <th>喊“狼来了”</th>
+          <th>喊“没狼”</th>
+        </tr>
+        <tr>
+          <th>真有狼</th>
+          <td class="tp" id="c-tp">15<span class="cell-sub">TP 抓对了</span></td>
+          <td class="fn" id="c-fn">5<span class="cell-sub">FN 漏报</span></td>
+        </tr>
+        <tr>
+          <th>没狼</th>
+          <td class="fp" id="c-fp">15<span class="cell-sub">FP 误报</span></td>
+          <td class="tn" id="c-tn">65<span class="cell-sub">TN 判对</span></td>
+        </tr>
+      </table>
+      <div class="form">
+        <div><b>精确率 Precision  &nbsp;也称查准率</b>TP/(TP+FP) = 15/30 = <span id="f-pre">0.50</span></div>
+        <div><b>召回率 Recall  &nbsp;也称查全率</b>TP/(TP+FN) = 15/20 = <span id="f-rec">0.75</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="ctl">
+        <span class="seg"><button id="b0" class="on">低阈值</button><button id="b1">中阈值</button><button id="b2">高阈值</button></span>
+        <span>判“狼来了”的把握要求</span>
+      </div>
+      <canvas id="cv" width="560" height="228"></canvas>
+      <p class="res" id="res">—</p>
+      <div class="metric" id="metric"></div>
+    </section>
+  </div>
+
+  <div class="row r2" style="grid-template-columns:1fr">
+    <section class="card">
+      <div class="key">
+        <div class="key-h">sklearn 一行出矩阵</div>
+        <p><code>confusion_matrix(y_true, y_pred)</code> 按行真实、列预测排列；<code>classification_report</code> 直接给精确率/召回率/F1。</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="row" style="grid-template-columns:1fr">
+    <section class="card">
+<pre><span class="k">from</span> sklearn.datasets <span class="k">import</span> make_classification          <span class="c"># ① 导包</span>
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.preprocessing <span class="k">import</span> StandardScaler
+<span class="k">from</span> sklearn.linear_model <span class="k">import</span> LogisticRegression
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> confusion_matrix, classification_report
+
+x, y = <span class="f">make_classification</span>(n_samples=<span class="n">200</span>, random_state=<span class="n">42</span>)   <span class="c"># ② 数据</span>
+x_train, x_test, y_train, y_test = <span class="f">train_test_split</span>(x, y, random_state=<span class="n">42</span>)
+sc = <span class="f">StandardScaler</span>(); x_train = sc.<span class="f">fit_transform</span>(x_train); x_test = sc.<span class="f">transform</span>(x_test)
+model = <span class="f">LogisticRegression</span>().<span class="f">fit</span>(x_train, y_train)      <span class="c"># ③④ 建模</span>
+y_pred = model.<span class="f">predict</span>(x_test)
+<span class="b">print</span>(<span class="f">confusion_matrix</span>(y_test, y_pred))                  <span class="c"># ⑤ 四格矩阵</span>
+<span class="b">print</span>(<span class="f">classification_report</span>(y_test, y_pred))        <span class="c"># ⑥ 精确率/召回率</span></pre>
+    </section>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height,PAD=28;
+  var res=document.getElementById('res'), metric=document.getElementById('metric');
+  var btns=[document.getElementById('b0'),document.getElementById('b1'),document.getElementById('b2')];
+
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  var rnd=mulberry32(42);
+
+  var pos=[], neg=[];
+  function band(list,n,lo,hi,c){
+    for(var i=0;i<n;i++) list.push({p:lo+rnd()*(hi-lo), j:rnd(), c:c});
+  }
+  band(pos,6,0.82,0.96,1); band(pos,9,0.56,0.79,1); band(pos,5,0.36,0.54,1);
+  band(neg,3,0.83,0.95,0); band(neg,12,0.56,0.79,0); band(neg,15,0.36,0.54,0); band(neg,50,0.03,0.33,0);
+
+  var TH=[0.35,0.55,0.80], idx=1;
+
+  function X(v){return PAD+v*(W-2*PAD)}
+  function Y(j,c){return (c===1?H*0.34:H*0.70)+(j-0.5)*38}
+
+  function count(t){
+    var tp=0,fn=0,fp=0,tn=0;
+    pos.forEach(function(o){ o.p>=t?tp++:fn++; });
+    neg.forEach(function(o){ o.p>=t?fp++:tn++; });
+    return {tp:tp,fn:fn,fp:fp,tn:tn};
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fcfdff'; ctx.fillRect(0,0,W,H);
+    var t=TH[idx], c=count(t);
+
+    ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
+    [0,0.25,0.5,0.75,1].forEach(function(g){
+      ctx.beginPath(); ctx.moveTo(X(g),12); ctx.lineTo(X(g),H-22); ctx.stroke();
+      ctx.fillStyle='#8b93a3'; ctx.font='9px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(g.toFixed(2),X(g),H-8);
+    });
+    ctx.textAlign='left';
+
+    var all=pos.concat(neg);
+    all.forEach(function(o){
+      var wrong=(o.c===1)!==(o.p>=t);
+      ctx.beginPath(); ctx.arc(X(o.p),Y(o.j,o.c),4,0,Math.PI*2);
+      ctx.fillStyle=o.c===1?'#e07b39':'#2f6df6'; ctx.fill();
+      if(wrong){ ctx.strokeStyle='#b03060'; ctx.lineWidth=1.8; ctx.stroke(); }
+    });
+
+    ctx.beginPath(); ctx.moveTo(X(t),12); ctx.lineTo(X(t),H-22);
+    ctx.strokeStyle='#1a1f2b'; ctx.lineWidth=1.6; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#1a1f2b'; ctx.font='bold 10px sans-serif';
+    ctx.fillText('阈值 '+t.toFixed(2),X(t)+5,22);
+    ctx.fillStyle='#a85812'; ctx.font='10px sans-serif';
+    ctx.fillText('橙=真有狼　蓝=没狼　红圈=判错',PAD,H-8);
+
+    document.getElementById('c-tp').innerHTML=c.tp+'<span class="cell-sub">TP 抓对了(真正例)</span>';
+    document.getElementById('c-fn').innerHTML=c.fn+'<span class="cell-sub">FN 漏报(伪反例)</span>';
+    document.getElementById('c-fp').innerHTML=c.fp+'<span class="cell-sub">FP 误报(伪正例)</span>';
+    document.getElementById('c-tn').innerHTML=c.tn+'<span class="cell-sub">TN 判对(真反例)</span>';
+
+    var pre=c.tp/(c.tp+c.fp), rec=c.tp/(c.tp+c.fn), acc=(c.tp+c.tn)/100, f1=2*pre*rec/(pre+rec);
+    document.getElementById('f-pre').textContent=pre.toFixed(2);
+    document.getElementById('f-rec').textContent=rec.toFixed(2);
+    res.innerHTML='阈值 <b>'+t.toFixed(2)+'</b>：喊“狼来了” '+(c.tp+c.fp)+' 次，其中对 '+c.tp+' 次　→ 精确率 <b>'+pre.toFixed(2)+'</b>、召回率 <b>'+rec.toFixed(2)+'</b>';
+    metric.innerHTML='<div><b>Accuracy</b> (TP+TN)/100 = '+acc.toFixed(2)+'</div>'+
+      '<div><b>F1</b> 2PR/(P+R) = '+f1.toFixed(2)+'</div>';
+  }
+
+  btns.forEach(function(b,i){
+    b.addEventListener('click',function(){ idx=i; btns.forEach(function(x,j){x.className=j===i?'on':''}); draw(); });
+  });
+
+  draw();
+})();
+</script>
+</body>
+</html>

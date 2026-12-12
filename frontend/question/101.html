@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KMeans 演示</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto;padding:14px;background:#f6f7f9;border-radius:10px}
+.row{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;height:100%}
+.card-h{font-size:11.5px;font-weight:700;color:#2f6df6;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid #edf0f5}
+.stat{display:flex;align-items:center;gap:14px;margin-bottom:8px;font-size:11.5px;color:#6b7486}
+.stat b{color:#1a1f2b;font-variant-numeric:tabular-nums;font-size:12.5px}
+.stat button{margin-left:auto;font-family:inherit;font-size:11px;color:#1b4fd0;background:#eef3fe;border:1px solid #c9d9f8;border-radius:4px;padding:3px 10px;cursor:pointer}
+.stat button:hover{background:#dfe9fd}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#fcfdff;border:1px solid #eef1f6}
+.step{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed #e4e7ed}
+.step:last-child{border-bottom:0;padding-bottom:0}
+.bd{flex:none;width:17px;height:17px;border-radius:4px;background:#eef3fe;color:#2f6df6;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.step p{margin:0;font-size:12px;color:#3c4557}
+.step p b{color:#1a1f2b}
+pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;line-height:1.42;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}
+.s{color:#2f7d3a}
+.n{color:#b06018}
+.c{color:#8b93a3}
+.f{color:#2f6df6}
+.b{color:#b03060}
+.mt{display:flex;gap:9px;padding:0 0 8px;margin-bottom:8px;border-bottom:1px dashed #e4e7ed}
+.mt b{flex:none;width:78px;font-size:11.5px;color:#1b3a72;line-height:1.4}
+.mt span{font-size:11.5px;color:#3c4557}
+.mt span i{font-style:normal;font-family:"Times New Roman",Georgia,serif;font-size:12px;color:#1b3a72}
+.elbow{display:block;width:100%;height:auto;margin-top:2px}
+.chain{display:flex;align-items:stretch;margin:0 0 6px}
+.lnk{flex:1;background:#ffffff;border:1px solid #e4e7ed;border-radius:7px;padding:7px 10px}
+.lnk.on{background:#2f6df6;border-color:#2f6df6}
+.lnk b{display:block;font-size:12.5px;color:#1b3a72;margin-bottom:1px;line-height:1.4}
+.lnk.on b{color:#ffffff}
+.lnk span{display:block;font-size:10.5px;color:#6b7486;line-height:1.4}
+.lnk.on span{color:#d6e3fd}
+.arw{flex:none;width:26px;display:flex;align-items:center;justify-content:center;color:#b9c4d6;font-size:17px;font-weight:700}
+.relnote{margin:0 0 10px;font-size:10.5px;color:#6b7486;line-height:1.5}
+.relnote b{color:#a85812;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="chain">
+    <div class="lnk">
+      <b>聚类算法</b>
+      <span>按相似性把样本分堆，无监督</span>
+    </div>
+    <div class="arw">›</div>
+    <div class="lnk">
+      <b>实现方法分类</b>
+      <span>质心 · 层次 · 密度 · 图论四条路</span>
+    </div>
+    <div class="arw">›</div>
+    <div class="lnk">
+      <b>质心法 K-means</b>
+      <span>第一条路的具体做法，反复上色再挪质心</span>
+    </div>
+    <div class="arw">›</div>
+    <div class="lnk on">
+      <b>sklearn 的 KMeans</b>
+      <span>本页脚本里 new 出来的那个对象</span>
+    </div>
+  </div>
+  <p class="relnote">箭头只往右走：K-means 属于聚类，但聚类不止 K-means——换 DBSCAN 不必先定 k，换层次法能直接得到一棵树，<b>它们同属上位概念，不能互相替换</b>。</p>
+
+  <div class="row">
+    <section class="card">
+      <div class="card-h">迭代过程：上色 → 挪质心 → 再看分配</div>
+      <div class="stat">
+        <span>第 <b id="it">0</b> 轮</span>
+        <span>簇内平方和 <b id="sse">—</b></span>
+        <span id="st">准备中</span>
+        <button id="again">重播</button>
+      </div>
+      <canvas id="cv" width="560" height="280"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-h">建模五步</div>
+      <div class="step">
+        <span class="bd">1</span>
+        <p><b>造数据</b>　make_blobs 出 1000 个 2 维点，真中心 4 个。</p>
+      </div>
+      <div class="step">
+        <span class="bd">2</span>
+        <p><b>建模型</b>　只写参数不计算：n_clusters=5、max_iter=100。</p>
+      </div>
+      <div class="step">
+        <span class="bd">3</span>
+        <p><b>训练加预测</b>　fit_predict 一步跑完，返回 1000 个堆号。</p>
+      </div>
+      <div class="step">
+        <span class="bd">4</span>
+        <p><b>读指标</b>　inertia_ 看堆紧不紧，CH 看堆分得开不开。</p>
+      </div>
+      <div class="step">
+        <span class="bd">5</span>
+        <p><b>上色看图</b>　scatter 的 c 传 y_pred，肉眼验证有没有劈开。</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="row">
+    <section class="card">
+<pre><span class="k">import</span> os
+os.environ[<span class="s">"OMP_NUM_THREADS"</span>] = <span class="s">"4"</span>            <span class="c"># 允许 OpenMP 用 4 线程</span>
+
+<span class="k">from</span> sklearn.datasets <span class="k">import</span> make_blobs      <span class="c"># 1 造数据</span>
+<span class="k">from</span> sklearn.cluster <span class="k">import</span> KMeans           <span class="c"># 2 建模型</span>
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> calinski_harabasz_score
+<span class="k">import</span> matplotlib.pyplot <span class="k">as</span> plt
+
+x, y = <span class="f">make_blobs</span>(n_samples=<span class="n">1000</span>, n_features=<span class="n">2</span>,
+                  centers=[[<span class="n">-1</span>,<span class="n">-1</span>],[<span class="n">0</span>,<span class="n">0</span>],[<span class="n">1</span>,<span class="n">1</span>],[<span class="n">2</span>,<span class="n">2</span>]],
+                  cluster_std=[<span class="n">0.4</span>,<span class="n">0.2</span>,<span class="n">0.2</span>,<span class="n">0.2</span>], random_state=<span class="n">42</span>)
+<span class="b">print</span>(x.shape)                                <span class="c"># (1000, 2)</span>
+
+model = <span class="f">KMeans</span>(n_clusters=<span class="n">5</span>, max_iter=<span class="n">100</span>, random_state=<span class="n">1</span>)
+y_pred = model.<span class="f">fit_predict</span>(x)                 <span class="c"># 3 训练+预测，一步出标签</span>
+
+<span class="b">print</span>(<span class="s">f"SSE：{model.inertia_}"</span>)                     <span class="c"># 4 簇内平方和，越小越紧</span>
+<span class="b">print</span>(<span class="s">f"CH：{</span><span class="f">calinski_harabasz_score</span>(x, y_pred)<span class="s">}"</span>)  <span class="c"># 4 越大越好</span>
+
+plt.<span class="f">scatter</span>(x[:, <span class="n">0</span>], x[:, <span class="n">1</span>], c=y_pred)       <span class="c"># 5 按堆号上色</span>
+plt.<span class="f">show</span>()</pre>
+    </section>
+
+    <section class="card">
+      <div class="card-h">两个数，各管一件事</div>
+      <div class="mt">
+        <b>SSE 　inertia_</b>
+        <span>每个点到所属质心的距离平方之和 <i>Σ‖x − μ‖²</i>，越小越紧；但 k 一变大它必然更小。</span>
+      </div>
+      <div class="mt" style="border-bottom:0;margin-bottom:4px;padding-bottom:0">
+        <b>CH 系数</b>
+        <span>簇间离散度 ÷ 簇内凝聚度，越大越开；不用调参，可跨不同的 k 直接比。</span>
+      </div>
+      <svg class="elbow" viewBox="0 0 340 168" role="img" aria-label="SSE 随 k 变化的肘部示意">
+        <line x1="20" y1="130" x2="322" y2="130" stroke="#d7dce6" stroke-width="1"></line>
+        <line x1="20" y1="20" x2="20" y2="130" stroke="#d7dce6" stroke-width="1"></line>
+        <text x="20" y="14" font-size="9" fill="#8b93a3">SSE</text>
+        <text x="300" y="146" font-size="9" fill="#8b93a3">k 值</text>
+
+        <polyline points="20,22.2 62.9,72.8 105.7,101.4 148.6,115.9 191.4,119.4 234.3,120.3 277.1,121 320,121.4"
+                  fill="none" stroke="#2f6df6" stroke-width="2" stroke-linejoin="round"></polyline>
+
+        <circle cx="20" cy="22.2" r="2.6" fill="#2f6df6"></circle>
+        <circle cx="62.9" cy="72.8" r="2.6" fill="#2f6df6"></circle>
+        <circle cx="105.7" cy="101.4" r="2.6" fill="#2f6df6"></circle>
+        <circle cx="191.4" cy="119.4" r="2.6" fill="#2f6df6"></circle>
+        <circle cx="234.3" cy="120.3" r="2.6" fill="#2f6df6"></circle>
+        <circle cx="277.1" cy="121" r="2.6" fill="#2f6df6"></circle>
+        <circle cx="320" cy="121.4" r="2.6" fill="#2f6df6"></circle>
+
+        <line x1="148.6" y1="115.9" x2="148.6" y2="130" stroke="#e0a04a" stroke-width="1" stroke-dasharray="3 3"></line>
+        <circle cx="148.6" cy="115.9" r="5.2" fill="none" stroke="#d96a2b" stroke-width="2"></circle>
+        <text x="158" y="112" font-size="9.5" fill="#a85812" font-weight="700">拐点 k=4</text>
+        <text x="158" y="123" font-size="8.5" fill="#8b93a3">再往上几乎不降</text>
+
+        <text x="16" y="146" font-size="9" fill="#8b93a3">1</text>
+        <text x="144" y="146" font-size="9" fill="#8b93a3">4</text>
+        <text x="314" y="146" font-size="9" fill="#8b93a3">8</text>
+        <text x="20" y="160" font-size="8.5" fill="#a7aebb">曲线形状示意，数值随数据变</text>
+      </svg>
+    </section>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var W=cv.width, H=cv.height, PAD=16;
+  var itEl=document.getElementById('it'), sseEl=document.getElementById('sse'), stEl=document.getElementById('st');
+  var btn=document.getElementById('again');
+  var COL=['#2f6df6','#e07b39','#17a673'], NONE='#c2c9d4';
+
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  var rnd=mulberry32(20261212);
+  function gauss(){var u=0,v=0;while(u===0)u=rnd();v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+  var centers=[[-1.2,-1.2],[2.2,2.0],[2.2,-1.4]], stds=[0.5,0.45,0.5];
+  var pts=[];
+  for(var c=0;c<3;c++){
+    for(var i=0;i<22;i++){
+      pts.push({x:centers[c][0]+gauss()*stds[c], y:centers[c][1]+gauss()*stds[c], c:-1});
+    }
+  }
+
+  var xs=pts.map(function(p){return p.x}), ys=pts.map(function(p){return p.y});
+  var minx=Math.min.apply(null,xs)-0.5, maxx=Math.max.apply(null,xs)+0.5;
+  var miny=Math.min.apply(null,ys)-0.5, maxy=Math.max.apply(null,ys)+0.5;
+  function PX(x){return PAD+(x-minx)/(maxx-minx)*(W-2*PAD)}
+  function PY(y){return H-PAD-(y-miny)/(maxy-miny)*(H-2*PAD)}
+
+  var START=[{x:0.0,y:0.2},{x:1.0,y:0.7},{x:0.5,y:-0.8}];
+  var cents=START.map(function(p){return {x:p.x,y:p.y}});
+
+  function assign(){
+    var changed=false;
+    pts.forEach(function(p){
+      var best=0,bd=Infinity;
+      for(var i=0;i<cents.length;i++){
+        var d=(p.x-cents[i].x)*(p.x-cents[i].x)+(p.y-cents[i].y)*(p.y-cents[i].y);
+        if(d<bd){bd=d;best=i}
+      }
+      if(p.c!==best){p.c=best;changed=true}
+    });
+    return changed;
+  }
+
+  function targets(){
+    var n=[0,0,0], sx=[0,0,0], sy=[0,0,0];
+    pts.forEach(function(p){if(p.c>=0){n[p.c]++;sx[p.c]+=p.x;sy[p.c]+=p.y}});
+    return cents.map(function(c,i){
+      return n[i]? {x:sx[i]/n[i], y:sy[i]/n[i]} : {x:c.x, y:c.y};
+    });
+  }
+
+  function sse(){
+    var s=0;
+    pts.forEach(function(p){ if(p.c>=0){var c=cents[p.c]; s+=(p.x-c.x)*(p.x-c.x)+(p.y-c.y)*(p.y-c.y);} });
+    return s;
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fcfdff'; ctx.fillRect(0,0,W,H);
+
+    pts.forEach(function(p){
+      ctx.beginPath();
+      ctx.arc(PX(p.x), PY(p.y), 3.4, 0, Math.PI*2);
+      ctx.fillStyle = p.c<0 ? NONE : COL[p.c];
+      ctx.fill();
+    });
+
+    var t=(Date.now()%1500)/1500, r=9+Math.sin(t*Math.PI*2)*2.5;
+    cents.forEach(function(c,i){
+      var x=PX(c.x), y=PY(c.y);
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x,y,6.5,0,Math.PI*2);
+      ctx.fillStyle='#ffffff'; ctx.fill();
+      ctx.lineWidth=2.6; ctx.strokeStyle=COL[i]; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x-2.6,y); ctx.lineTo(x+2.6,y);
+      ctx.moveTo(x,y-2.6); ctx.lineTo(x,y+2.6);
+      ctx.strokeStyle=COL[i]; ctx.lineWidth=1.4; ctx.stroke();
+    });
+  }
+
+  function loop(){ draw(); requestAnimationFrame(loop); }
+  loop();
+
+  function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+  function tween(to,dur){
+    return new Promise(function(res){
+      var from=cents.map(function(c){return {x:c.x,y:c.y}});
+      var t0=performance.now();
+      function f(now){
+        var p=Math.min(1,(now-t0)/dur);
+        var e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+        cents.forEach(function(c,i){
+          c.x=from[i].x+(to[i].x-from[i].x)*e;
+          c.y=from[i].y+(to[i].y-from[i].y)*e;
+        });
+        if(p<1){requestAnimationFrame(f)} else {res()}
+      }
+      requestAnimationFrame(f);
+    });
+  }
+
+  var busy=false;
+  async function run(){
+    if(busy) return; busy=true;
+    pts.forEach(function(p){p.c=-1});
+    cents=START.map(function(p){return {x:p.x,y:p.y}});
+    itEl.textContent='0'; sseEl.textContent='—'; stEl.textContent='初始质心已就位';
+    await sleep(500);
+
+    var iter=0, changed=true;
+    while(changed && iter<10){
+      changed=assign();
+      iter++; itEl.textContent=iter;
+      stEl.textContent='按最近质心上色';
+      await sleep(520);
+      var tg=targets();
+      stEl.textContent='质心挪到本堆中心';
+      await tween(tg,680);
+      sseEl.textContent=sse().toFixed(1);
+      await sleep(200);
+    }
+    stEl.textContent = changed ? '到 10 轮上限，强制停' : '分配不再变化，收敛';
+    busy=false;
+  }
+
+  btn.addEventListener('click',run);
+  run();
+})();
+</script>
+</body>
+</html>

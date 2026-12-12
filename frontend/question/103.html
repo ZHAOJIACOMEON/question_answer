@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>客户分群</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto;}
+.row{display:grid;grid-template-columns:1.32fr 1fr;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;height:100%}
+.card-h{font-size:11.5px;font-weight:700;color:#2f6df6;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid #edf0f5}
+.ctl{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:11.5px;color:#6b7486}
+.ctl input[type=range]{flex:1;accent-color:#2f6df6;height:4px}
+.ctl b{color:#1b3a72;font-size:13px;font-variant-numeric:tabular-nums;min-width:16px}
+.ctl span{font-variant-numeric:tabular-nums}
+.ctl span i{font-style:normal;color:#1a1f2b;font-weight:600}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#fcfdff;border:1px solid #eef1f6}
+.key{display:flex;gap:8px;padding:0 0 8px;margin-bottom:8px;border-bottom:1px dashed #e4e7ed}
+.key:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.key code{flex:none;width:150px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;color:#1b3a72;background:#f1f4fa;padding:1px 4px;border-radius:3px;height:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key span{font-size:11.5px;color:#3c4557}
+.key span b{color:#a85812;font-weight:600}
+pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10px;line-height:1.38;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}
+.s{color:#2f7d3a}
+.n{color:#b06018}
+.c{color:#8b93a3}
+.f{color:#2f6df6}
+.b{color:#b03060}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row">
+    <section class="card">
+      <div class="card-h">拖 k，看人群怎么重排;<br>“肘方法”正是利用 SSE 的这一特性来帮助确定 K-means 算法中最佳的聚类数 K。</div>
+      <div class="ctl">
+        <b id="kv">5</b>
+        <input id="rg" type="range" min="2" max="8" step="1" value="5">
+        <span>SSE <i id="sse">—</i></span>
+        <span>CH <i id="ch">—</i></span>
+      </div>
+      <canvas id="cv" width="560" height="286"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-h">六个要点</div>
+      <div class="key">
+        <code>iloc[:, [3, 4]]</code>
+        <span>双括号保住二维，<b>单括号会报错</b></span>
+      </div>
+      <div class="key">
+        <code>fit_predict(x)</code>
+        <span>训练加预测一步，返回簇号</span>
+      </div>
+      <div class="key">
+        <code>model.inertia_</code>
+        <span>取 SSE，<b>属性不带括号</b></span>
+      </div>
+      <div class="key">
+        <code>cluster_centers_</code>
+        <span>形状 (k, 2)，<code style="width:auto">[:, 0]</code> 是收入</span>
+      </div>
+      <div class="key">
+        <code>calinski_harabasz_score</code>
+        <span>算 CH，<b>越大越好</b>，可跨 k 比</span>
+      </div>
+      <div class="key">
+        <code>range(2, 11)</code>
+        <span>从 2 起：<b>k=1 算不出 CH</b></span>
+      </div>
+      <div>
+        <span>SSE 计算的是每个数据点到其所属簇中心的距离的平方总和。<br>SSE 的值越小，说明各个数据点离它们的簇中心越近，聚类效果越好，簇内越紧凑。</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="row" style="grid-template-columns:1fr">
+    <section class="card">
+<pre><span class="k">import</span> pandas <span class="k">as</span> pd
+<span class="k">from</span> matplotlib <span class="k">import</span> pyplot <span class="k">as</span> plt
+<span class="k">from</span> sklearn.cluster <span class="k">import</span> KMeans
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> calinski_harabasz_score
+
+df = pd.<span class="f">read_csv</span>(<span class="s">"../data/customers.csv"</span>)
+x = df.<span class="f">iloc</span>[:, [<span class="n">3</span>, <span class="n">4</span>]]                       <span class="c"># 年收入 + 消费指数，双括号保二维</span>
+
+ks = <span class="f">range</span>(<span class="n">2</span>, <span class="n">11</span>)                                 <span class="c"># k=1 算不出 CH，所以从 2 开始</span>
+sse, ch = [], []
+<span class="k">for</span> k <span class="k">in</span> ks:
+    m = <span class="f">KMeans</span>(n_clusters=k, random_state=<span class="n">42</span>)
+    y = m.<span class="f">fit_predict</span>(x)
+    sse.<span class="f">append</span>(m.inertia_)                        <span class="c"># SSE</span>
+    ch.<span class="f">append</span>(<span class="f">calinski_harabasz_score</span>(x, y))      <span class="c"># CH</span>
+
+plt.<span class="f">plot</span>(ks, sse); plt.<span class="f">grid</span>(<span class="k">True</span>); plt.<span class="f">show</span>()      <span class="c"># 找拐点</span>
+plt.<span class="f">plot</span>(ks, ch);  plt.<span class="f">grid</span>(<span class="k">True</span>); plt.<span class="f">show</span>()      <span class="c"># 找峰值 → k=5</span>
+
+model = <span class="f">KMeans</span>(n_clusters=<span class="n">5</span>, random_state=<span class="n">42</span>)
+y_pred = model.<span class="f">fit_predict</span>(x)
+plt.<span class="f">scatter</span>(x.<span class="f">iloc</span>[:, <span class="n">0</span>], x.<span class="f">iloc</span>[:, <span class="n">1</span>], c=y_pred)   <span class="c"># 按簇号上色</span>
+plt.<span class="f">scatter</span>(model.cluster_centers_[:, <span class="n">0</span>], model.cluster_centers_[:, <span class="n">1</span>], s=<span class="n">200</span>, alpha=<span class="n">0.7</span>)
+plt.<span class="f">show</span>()
+
+<span class="b">print</span>(<span class="f">calinski_harabasz_score</span>(x, y_pred))</pre>
+    </section>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height,PAD=20;
+  var rgEl=document.getElementById('rg'), kvEl=document.getElementById('kv'),
+      sseEl=document.getElementById('sse'), chEl=document.getElementById('ch');
+
+  var COL=['#2f6df6','#e07b39','#17a673','#8e44ad','#d4a017','#0f8b8d','#c0392b','#5d6d7e'];
+
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  var rnd=mulberry32(99);
+  function gauss(){var u=0,v=0;while(u===0)u=rnd();v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+  var TRUTH=[[24,22,6.5],[43,54,7],[63,28,6.5],[79,79,6],[31,82,6]];
+  var pts=[];
+  TRUTH.forEach(function(t){
+    for(var i=0;i<40;i++){
+      pts.push({x:Math.max(2,Math.min(98,t[0]+gauss()*t[2])),
+                y:Math.max(2,Math.min(98,t[1]+gauss()*t[2])), c:0});
+    }
+  });
+
+  function PX(v){return PAD+v/100*(W-2*PAD)}
+  function PY(v){return H-PAD-v/100*(H-2*PAD)}
+
+  var cents=[];
+
+  function kmeans(k){
+    var r=mulberry32(31+k), idx=[];
+    while(idx.length<k){
+      var i=Math.floor(r()*pts.length);
+      if(idx.indexOf(i)<0) idx.push(i);
+    }
+    var cen=idx.map(function(i){return {x:pts[i].x,y:pts[i].y}});
+    var lab=new Array(pts.length).fill(-1);
+    for(var it=0;it<40;it++){
+      var changed=false;
+      pts.forEach(function(p,i){
+        var best=0,bd=1e9;
+        for(var j=0;j<cen.length;j++){
+          var d=(p.x-cen[j].x)*(p.x-cen[j].x)+(p.y-cen[j].y)*(p.y-cen[j].y);
+          if(d<bd){bd=d;best=j}
+        }
+        if(lab[i]!==best){lab[i]=best;changed=true}
+      });
+      var n=new Array(k).fill(0), sx=new Array(k).fill(0), sy=new Array(k).fill(0);
+      pts.forEach(function(p,i){n[lab[i]]++;sx[lab[i]]+=p.x;sy[lab[i]]+=p.y});
+      for(var j=0;j<k;j++){ if(n[j]){cen[j]={x:sx[j]/n[j], y:sy[j]/n[j]}} }
+      if(!changed) break;
+    }
+    var n2=new Array(k).fill(0), sx2=new Array(k).fill(0), sy2=new Array(k).fill(0), within=0;
+    pts.forEach(function(p,i){n2[lab[i]]++;sx2[lab[i]]+=p.x;sy2[lab[i]]+=p.y;
+      var c=cen[lab[i]]; within+=(p.x-c.x)*(p.x-c.x)+(p.y-c.y)*(p.y-c.y);});
+    var mx=0,my=0;
+    pts.forEach(function(p){mx+=p.x;my+=p.y});
+    mx/=pts.length; my/=pts.length;
+    var between=0;
+    for(var j2=0;j2<k;j2++){
+      if(n2[j2]){
+        var cx=sx2[j2]/n2[j2], cy=sy2[j2]/n2[j2];
+        between+=n2[j2]*((cx-mx)*(cx-mx)+(cy-my)*(cy-my));
+      }
+    }
+    var ch=(between/(k-1))/(within/(pts.length-k));
+    return {lab:lab, cen:cen, sse:within, ch:ch};
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fcfdff'; ctx.fillRect(0,0,W,H);
+
+    ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
+    for(var g=20;g<100;g+=20){
+      ctx.beginPath(); ctx.moveTo(PX(g),PY(0)); ctx.lineTo(PX(g),PY(100)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(PX(0),PY(g)); ctx.lineTo(PX(100),PY(g)); ctx.stroke();
+    }
+
+    pts.forEach(function(p){
+      ctx.beginPath();
+      ctx.arc(PX(p.x),PY(p.y),3,0,Math.PI*2);
+      ctx.fillStyle=COL[p.c%COL.length]; ctx.fill();
+    });
+
+    cents.forEach(function(c,i){
+      var x=PX(c.x), y=PY(c.y);
+      ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2);
+      ctx.fillStyle='#ffffff'; ctx.fill();
+      ctx.lineWidth=3; ctx.strokeStyle=COL[i%COL.length]; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x,y,3.4,0,Math.PI*2);
+      ctx.fillStyle=COL[i%COL.length]; ctx.fill();
+    });
+  }
+
+  var timer=null;
+  function apply(k){
+    var res=kmeans(k);
+    cents=res.cen;
+    sseEl.textContent=res.sse.toFixed(1);
+    chEl.textContent=res.ch.toFixed(1);
+    kvEl.textContent=k;
+
+    var i=0, step=Math.ceil(pts.length/14);
+    if(timer) clearInterval(timer);
+    timer=setInterval(function(){
+      for(var j=0;j<step&&i<pts.length;j++,i++) pts[i].c=res.lab[i];
+      if(i>=pts.length) clearInterval(timer);
+    },36);
+  }
+
+  var auto=true;
+  rgEl.addEventListener('input',function(){ auto=false; apply(+rgEl.value); });
+
+  (function loop(){ draw(); requestAnimationFrame(loop); })();
+  apply(5);
+
+  function seq(k){
+    if(!auto) return;
+    if(k>6){ auto=false; rgEl.value=5; apply(5); return; }
+    rgEl.value=k; apply(k);
+    setTimeout(function(){ seq(k+1); },1000);
+  }
+  setTimeout(function(){ seq(2); },700);
+})();
+</script>
+</body>
+</html>

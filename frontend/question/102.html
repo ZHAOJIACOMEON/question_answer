@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>肘部法</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto;padding:0;border-radius:10px}
+.strip{background:#eef3fe;border-left:3px solid #2f6df6;border-radius:0 8px 8px 0;padding:9px 12px;margin-bottom:10px}
+.strip-f{font-family:"Times New Roman",Georgia,serif;font-size:14px;line-height:1.5;color:#1a1f2b}
+.strip-f sub,.strip-f sup{font-size:.68em}
+.strip-t{font-size:10.5px;color:#5b6474;margin-top:1px}
+.strip-t b{color:#2f6df6;font-weight:600}
+.strip-n{font-size:11px;color:#3c4557;margin-top:5px;padding-top:5px;border-top:1px dashed #d3e0f8}
+.strip-n b{color:#22703f}
+.strip-n code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;color:#1b3a72;background:#dde8fc;padding:0 3px;border-radius:3px}
+.row{display:grid;grid-template-columns:1.12fr 1fr;gap:10px;align-items:stretch}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;height:100%}
+.card-h{font-size:11.5px;font-weight:700;color:#2f6df6;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid #edf0f5}
+.fig{display:block;width:100%;height:auto}
+.num{margin:8px 0 0;font-size:11.5px;color:#3c4557;background:#f2fbf5;border-left:2px solid #4aa96c;padding:6px 9px;border-radius:0 4px 4px 0;line-height:1.6}
+.num b{color:#22703f}
+.point{display:flex;gap:7px;margin-top:6px;font-size:11px;color:#5b6474;line-height:1.5}
+.point i{flex:none;width:4px;height:4px;border-radius:50%;background:#a7b6cf;margin-top:7px}
+.cl{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1.9s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.dt{opacity:0;animation:pop .34s ease-out forwards;transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+.conf{display:flex;gap:9px;padding:0 0 10px;margin-bottom:10px;border-bottom:1px dashed #e4e7ed}
+.conf.no-bottom{border-bottom: none;}
+.conf:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.conf b{flex:none;width:96px;font-size:11px;color:#b06018;line-height:1.5}
+.conf span{font-size:11.5px;color:#3c4557}
+.why{margin:9px 0 0;padding-top:8px;border-top:1px dashed #e4e7ed;font-size:11px;color:#6b7486;line-height:1.55}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="strip">
+    <div class="strip-f">SSE = Σ<sub>i=1</sub><sup>k</sup> Σ<sub>x∈C<sub>i</sub></sub> ‖x − μ<sub>i</sub>‖²</div>
+    <div class="strip-t"><b>k</b> 簇数 · <b>C<sub>i</sub></b> 第 i 簇的点集 · <b>μ<sub>i</sub></b> 该簇质心 · <b>‖·‖²</b> 平方欧氏距离</div>
+    <div class="strip-n">例如 4 个点各距质心 0.5 → 4 × 0.25 = <b>1.0</b>；它就是迭代每一步在压小的那个数，只降不升，fit 完存进 <code>inertia_</code>。</div>
+  </div>
+
+  <div class="row">
+    <section class="card">
+      <div class="card-h">试一串 k，看地面什么时候变平</div>
+      <svg class="fig" viewBox="0 0 400 166" role="img" aria-label="SSE 随 k 变化的折线">
+        <line x1="40" y1="130" x2="386" y2="130" stroke="#d7dce6" stroke-width="1"></line>
+        <line x1="40" y1="22" x2="40" y2="130" stroke="#d7dce6" stroke-width="1"></line>
+        <text x="40" y="16" font-size="9" fill="#8b93a3">SSE</text>
+        <text x="356" y="146" font-size="9" fill="#8b93a3">k</text>
+
+        <polyline class="cl" points="40,24.2 88.6,73.8 137.1,101.9 185.7,116.2 234.3,119.6 282.9,120.5 331.4,121.1 380,121.6"
+                  fill="none" stroke="#2f6df6" stroke-width="2.2" stroke-linejoin="round"></polyline>
+
+        <circle class="dt" cx="40" cy="24.2" r="2.8" fill="#2f6df6" style="animation-delay:.2s"></circle>
+        <circle class="dt" cx="88.6" cy="73.8" r="2.8" fill="#2f6df6" style="animation-delay:.45s"></circle>
+        <circle class="dt" cx="137.1" cy="101.9" r="2.8" fill="#2f6df6" style="animation-delay:.7s"></circle>
+        <circle class="dt" cx="234.3" cy="119.6" r="2.8" fill="#2f6df6" style="animation-delay:1.2s"></circle>
+        <circle class="dt" cx="282.9" cy="120.5" r="2.8" fill="#2f6df6" style="animation-delay:1.45s"></circle>
+        <circle class="dt" cx="331.4" cy="121.1" r="2.8" fill="#2f6df6" style="animation-delay:1.7s"></circle>
+        <circle class="dt" cx="380" cy="121.6" r="2.8" fill="#2f6df6" style="animation-delay:1.95s"></circle>
+
+        <line class="dt" x1="185.7" y1="116.2" x2="185.7" y2="130" stroke="#e0a04a" stroke-width="1" stroke-dasharray="3 3" style="animation-delay:1s"></line>
+        <circle class="dt" cx="185.7" cy="116.2" r="5.4" fill="none" stroke="#d96a2b" stroke-width="2.2" style="animation-delay:1s"></circle>
+        <text class="dt" x="196" y="112" font-size="9.5" fill="#a85812" font-weight="700" style="animation-delay:1s">拐点 k=4</text>
+
+        <text class="dt" x="140" y="96" font-size="8.5" fill="#a85812" style="animation-delay:.8s">省 132</text>
+        <text class="dt" x="196" y="136" font-size="8.5" fill="#8b93a3" style="animation-delay:1.3s">只省 32</text>
+
+        <text x="34" y="146" font-size="9" fill="#8b93a3">1</text>
+        <text x="182" y="146" font-size="9" fill="#8b93a3">4</text>
+        <text x="377" y="146" font-size="9" fill="#8b93a3">8</text>
+        <text x="40" y="162" font-size="8.5" fill="#a7aebb">曲线形状示意，同一份数据每个 k 算一次</text>
+      </svg>
+
+      <p class="num"><b>相邻落差：</b>460 → 260 → <b>132 → 32</b> → 8。从 132 掉到 32 的那一拐，就是肘。</p>
+
+      <div class="point"><i></i><span>每加一簇，SSE 必降，所以看绝对值没意义，只看相邻两点的落差。</span></div>
+      <div class="point"><i></i><span>落差突然缩到原来的四分之一以下，说明新簇已经分不出新结构。</span></div>
+      <div class="point"><i></i><span>拐点圆钝、看不出肘时，改用 CH 系数或结合业务含义定 k。</span></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">三对最常混的</div>
+      <div class="conf">
+        <b>SSE 与 inertia_</b>
+        <span>同一个量。前者是概念名，后者是 sklearn 里取它的写法，不加括号。</span>
+      </div>
+      <div class="conf">
+        <b>SSE 与 CH 系数</b>
+        <span>SSE 只看簇内紧不紧，随 k 单调下降，不能跨 k 比；CH 是簇间比簇内，越大越好，能跨 k 比。</span>
+      </div>
+      <div class="conf no-bottom">
+        <b>肘部法与 SSE</b>
+        <span>不是并列的两个指标。肘部法是“试一串 k、看曲线拐点”的做法，被看的那个数才是 SSE。</span>
+      </div>
+      <p class="why">三者同属评估环节，层级是：评估指标 ⊃ 内部指标（SSE / CH）⊃ 用 SSE 挑 k 的肘部法。</p>
+    </section>
+  </div>
+
+</main>
+</body>
+</html>

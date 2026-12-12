@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CART 决策树</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:14px;height:100%}
+.card-h{font-size:14px;font-weight:700;color:#2f6df6;letter-spacing:.04em;margin:0 0 10px;padding-bottom:7px;border-bottom:1px dashed #edf0f5}
+.def p{margin:0 0 10px;font-size:14px;color:#3c4557;line-height:1.7}
+.def p b{color:#1a1f2b}
+.gist{margin-top:12px;padding:10px 12px;background:#eef3fe;border-left:3px solid #2f6df6;border-radius:0 6px 6px 0;font-size:14px;color:#1b3a72;font-weight:600;line-height:1.7}
+.pr{display:flex;gap:11px;padding:0 0 11px;margin-bottom:11px;border-bottom:1px dashed #e4e7ed}
+.pr:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.pr i{flex:none;width:22px;height:22px;border-radius:5px;background:#eef3fe;color:#2f6df6;font-style:normal;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:3px}
+.pr p{margin:0;font-size:13.5px;color:#3c4557;line-height:1.65}
+.pr p b{color:#1a1f2b}
+.pr p em{font-style:normal;color:#a85812;font-weight:600}
+.pr p span{display:block;font-size:11.5px;color:#8b93a3;margin-top:2px}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row">
+    <section class="card def">
+      <div class="card-h">CART 是什么</div>
+      <p>它是机器学习里的一种<b>决策树</b>，全称<b>分类与回归树（Classification and Regression Tree）</b>。</p>
+      <p>CART 树凭借其强大的实用性与稳定性，成为了<b>随机森林、XGBoost、LightGBM</b> 等现代集成学习算法的基石。</p>
+      <div class="gist">CART 树就是：不停做二分选择题，一层一层筛选数据，分得越纯越好。</div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">五个核心原理</div>
+      <div class="pr">
+        <i>1</i>
+        <p><b>每次只做二分。</b>每个节点只问一个是/否问题，把当前数据切成两半。
+      </div>
+      <div class="pr">
+        <i>2</i>
+        <p><b>寻找“最有用”的分割点。</b>遍历特征和取值，挑切完之后<em>两边最纯</em>的那个：分类看纯度提升，回归看误差下降。
+          <span>例如按纹理切清脆那组，得到 8 个全甜、2 个全不甜。</span></p>
+      </div>
+      <div class="pr">
+        <i>3</i>
+        <p><b>一层一层往下分。</b>切出的子集继续问下一个问题，直到叶子够纯，或到达深度上限。
+      </div>
+      <div class="pr">
+        <i>4</i>
+        <p><b>回归问题怎么处理？</b>叶子不再填类别，改填这一组样本目标值的<em>平均数</em>，于是同一棵树也能吐出连续值。
+          <span>例如叶子里 3 套房总价 300/360/420 万，预测 360 万。</span></p>
+      </div>
+      <div class="pr">
+        <i>5</i>
+        <p><b>剪枝——防止“想太多”。</b>树长得太深会把噪声也记住，剪掉收益小的分支，把泛化能力保住。
+          <span>例如深度从 10 限到 3，牺牲训练集分数换测试集更稳。</span></p>
+      </div>
+    </section>
+  </div>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交叉验证与网格搜索</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto;}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;height:100%}
+.card-h{font-size:11.5px;font-weight:700;color:#2f6df6;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px dashed #edf0f5}
+.ctl{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:11.5px;color:#6b7486}
+.ctl b{color:#1b3a72;font-variant-numeric:tabular-nums}
+.ctl button{font-family:inherit;font-size:10.5px;padding:2px 9px;border:1px solid #c9d9f8;background:#eef3fe;color:#1b4fd0;border-radius:4px;cursor:pointer}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#fcfdff;border:1px solid #eef1f6}
+.res{margin:7px 0 0;font-size:11.5px;color:#3c4557;background:#f7f9fc;border-radius:5px;padding:5px 8px;line-height:1.55}
+.res b{color:#1b3a72;font-variant-numeric:tabular-nums}
+.key{border:1px solid #eceef3;border-radius:6px;padding:7px 9px;background:#fbfcfd;margin-bottom:7px}
+.key:last-child{margin-bottom:0}
+.key-h{font-size:11.5px;font-weight:700;color:#1b3a72;margin-bottom:2px}
+.key p{margin:0;font-size:11px;color:#3c4557;line-height:1.55}
+.key p b{color:#a85812}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10px;color:#1b3a72;background:#eef3fe;padding:0 3px;border-radius:3px}
+.rel{margin:8px 0 0;padding:6px 9px;background:#f2fbf5;border-left:2px solid #4aa96c;border-radius:0 4px 4px 0;font-size:10.5px;color:#22703f;line-height:1.5}
+.rel b{color:#1b5e35}
+pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:9.5px;line-height:1.36;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}.s{color:#2f7d3a}.n{color:#b06018}.c{color:#8b93a3}.f{color:#2f6df6}.b{color:#b03060}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row">
+    <section class="card">
+      <div class="ctl">
+        <button id="toggle">暂停</button>
+        <span>上半：5 折轮流验证</span>
+        <span>下半：6 组参数的平均分</span>
+      </div>
+      <canvas id="cv" width="430" height="282"></canvas>
+      <p class="res" id="res">—</p>
+    </section>
+
+    <section class="card">
+      <div class="card-h">四个要点</div>
+      <div class="key">
+        <div class="key-h">① 交叉验证在解决什么</div>
+        <p>一次 <code>train_test_split</code> 的准确率受“怎么切”影响很大。K 折把数据切成 5 份，<b>轮流拿 1 份验证、4 份训练，跑 5 次取平均</b>，分数更稳。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">② 网格搜索在解决什么</div>
+        <p>超参数不能从数据里学。把候选值排成网格——例如 k=3/5/7 乘权重 uniform/distance 共 <b>6 组</b>，一组组试，选平均分最高的。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">③ 两者的关系</div>
+        <p>不是并列的两个指标。<b>网格搜索用交叉验证给每组参数打分</b>：6 组 × 5 折 = 30 次训练，最后取均值最大的那组。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">④ 容易混的两个 k</div>
+        <p><code>KFold(n_splits=5)</code> 的 5 是切几份；<code>KNeighborsClassifier(n_neighbors=5)</code> 的 5 是看几个邻居。<b>两个都叫 k，管的不是一回事</b>。</p>
+      </div>
+      <p class="rel"><b>从属关系：</b>模型选择 ⊃ 网格搜索 ⊃ 交叉验证；交叉验证本身是评估手段，不挑参数。</p>
+    </section>
+  </div>
+
+  <div class="row" style="grid-template-columns:1fr">
+    <section class="card">
+<pre><span class="k">from</span> sklearn.datasets <span class="k">import</span> load_iris                      <span class="c"># ① 导包</span>
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> KFold, cross_val_score, GridSearchCV
+<span class="k">from</span> sklearn.neighbors <span class="k">import</span> KNeighborsClassifier
+
+x, y = <span class="f">load_iris</span>(return_X_y=<span class="k">True</span>)                        <span class="c"># ② 数据：150×4</span>
+
+model = <span class="f">KNeighborsClassifier</span>()
+kf = <span class="f">KFold</span>(n_splits=<span class="n">5</span>, shuffle=<span class="k">True</span>, random_state=<span class="n">22</span>)    <span class="c"># ③ 切 5 份</span>
+scores = <span class="f">cross_val_score</span>(model, x, y, cv=kf)               <span class="c"># ④ 5 个准确率</span>
+<span class="b">print</span>(scores, scores.<span class="f">mean</span>())
+
+grid_params = {<span class="s">'n_neighbors'</span>: [<span class="n">3</span>, <span class="n">5</span>, <span class="n">7</span>], <span class="s">'weights'</span>: [<span class="s">'uniform'</span>, <span class="s">'distance'</span>]}  <span class="c"># ⑤ 6 组</span>
+grid = <span class="f">GridSearchCV</span>(model, grid_params, cv=kf)             <span class="c"># ⑥ 每组都做 5 折</span>
+grid.<span class="f">fit</span>(x, y)
+<span class="b">print</span>(grid.best_params_, grid.best_score_)                <span class="c"># ⑦ 最优组合与均分</span></pre>
+    </section>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height;
+  var toggle=document.getElementById('toggle'), res=document.getElementById('res');
+
+  var FOLD=[0.90,0.92,0.88,0.94,0.91];
+  var GRID=[[0.92,0.93],[0.95,0.94],[0.93,0.93]];
+  var round=0, playing=true, last=0;
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fcfdff'; ctx.fillRect(0,0,W,H);
+
+    ctx.fillStyle='#1b3a72'; ctx.font='bold 11px sans-serif';
+    ctx.fillText('5 折交叉验证：每轮流一次，换一组当验证集',16,18);
+
+    var x0=18, y0=28, cw=42, ch=15, gap=5;
+    for(var r=0;r<5;r++){
+      var y=y0+r*(ch+gap);
+      ctx.fillStyle=r===round?'#a85812':'#6b7486'; ctx.font='10px sans-serif';
+      ctx.fillText('第'+(r+1)+'次',x0-2,y+11);
+      for(var f=0;f<5;f++){
+        var x=x0+38+f*(cw+gap);
+        ctx.fillStyle=f===round?'#e07b39':'#cfe0fb';
+        ctx.fillRect(x,y,cw,ch);
+        ctx.fillStyle=f===round?'#ffffff':'#1b3a72'; ctx.font='9px sans-serif';
+        ctx.fillText(f===round?'验证':'训练',x+11,y+11);
+      }
+      ctx.fillStyle=r===round?'#a85812':'#8b93a3'; ctx.font='10px sans-serif';
+      ctx.fillText(FOLD[r].toFixed(2),x0+38+5*(cw+gap)+6,y+11);
+    }
+
+    var gy=y0+5*(ch+gap)+18;
+    ctx.fillStyle='#1b3a72'; ctx.font='bold 11px sans-serif';
+    ctx.fillText('网格搜索：3 个邻居数 × 2 种权重 = 6 组',16,gy);
+
+    var gx=18, gw=80, gh=32, ggap=6, gy2=gy+10;
+    var cols=['k=3','k=5','k=7'], rows=['uniform','distance'];
+    for(var i=0;i<2;i++){
+      for(var j=0;j<3;j++){
+        var x=gx+56+j*(gw+ggap), y=gy2+i*(gh+ggap), v=GRID[j][i];
+        var best=(v>=0.95);
+        ctx.fillStyle=best?'#fdf1e6':'#f7f9fc';
+        ctx.fillRect(x,y,gw,gh);
+        ctx.strokeStyle=best?'#d96a2b':'#dbe3f2'; ctx.lineWidth=best?2:1;
+        ctx.strokeRect(x,y,gw,gh);
+        ctx.fillStyle=best?'#7a3c10':'#5b6474'; ctx.font='9px sans-serif';
+        ctx.fillText(cols[j]+' / '+rows[i],x+5,y+12);
+        ctx.fillStyle=best?'#a85812':'#1b3a72'; ctx.font='bold 12px sans-serif';
+        ctx.fillText(v.toFixed(2),x+5,y+27);
+      }
+    }
+
+    ctx.fillStyle='#8b93a3'; ctx.font='9px sans-serif';
+    ctx.fillText('k=邻居数（模型参数候选）',gx,gy2+2*(gh+ggap)+14);
+
+    var mean=FOLD.reduce(function(a,b){return a+b},0)/5;
+    res.innerHTML='第 <b>'+(round+1)+'</b> 折：训练 120 条 / 验证 30 条，准确率 <b>'+FOLD[round].toFixed(2)+'</b>　→ 5 折均分 <b>'+mean.toFixed(3)+'</b>；网格最优 <b>k=5 / uniform，0.95</b>';
+  }
+
+  function loop(now){
+    if(playing && now-last>1000){ last=now; round=(round+1)%5; }
+    draw(); requestAnimationFrame(loop);
+  }
+
+  toggle.addEventListener('click',function(){
+    playing=!playing; toggle.textContent=playing?'暂停':'继续';
+  });
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

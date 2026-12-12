@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>决策树案例：分类与回归</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto}
+.row{display:grid;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.two{grid-template-columns:1fr 1fr}
+.one{grid-template-columns:1fr}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:14px;height:100%;min-width:0}
+.card-h{font-size:14px;font-weight:700;color:#2f6df6;letter-spacing:.04em;margin:0 0 10px;padding-bottom:7px;border-bottom:1px dashed #edf0f5}
+.card-h.reg{color:#a85812}
+.item{display:flex;gap:9px;padding:0 0 9px;margin-bottom:9px;border-bottom:1px dashed #e4e7ed}
+.item:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.item b{flex:none;width:66px;color:#1b3a72;font-size:12.5px;line-height:1.5}
+.item.reg b{color:#a85812}
+.item span{font-size:12.5px;color:#3c4557;line-height:1.6}
+.item span em{font-style:normal;color:#a85812;font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.step{border:1px solid #eceef3;border-radius:6px;padding:8px 10px;background:#fbfcfd}
+.step b{display:block;color:#1b3a72;font-size:12.5px;margin-bottom:2px}
+.step span{font-size:11.5px;color:#5b6474;line-height:1.5}
+.key{border:1px solid #eceef3;border-radius:6px;padding:8px 10px;background:#fbfcfd;margin-bottom:8px}
+.key:last-child{margin-bottom:0}
+.key-h{font-size:13px;font-weight:700;color:#1b3a72;margin-bottom:2px}
+.key p{margin:0;font-size:12.5px;color:#3c4557;line-height:1.6}
+.key p b{color:#a85812}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;color:#1b3a72;background:#eef3fe;padding:0 3px;border-radius:3px}
+pre{margin:0;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;line-height:1.45;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}.s{color:#2f7d3a}.n{color:#b06018}.c{color:#8b93a3}.f{color:#2f6df6}.b{color:#b03060}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row two">
+    <section class="card">
+      <div class="card-h">分类案例 · 泰坦尼克号乘客生存预测</div>
+      <div class="item"><b>预测什么</b><span><code>Survived</code>：0 遇难 / 1 生还，<em>离散的两类</em>。</span></div>
+      <div class="item"><b>性别处理</b><span>性别、城市这类字符串模型读不懂，<code>pd.get_dummies(x)</code> 把 Sex 拆成 male/female 两列 0/1；需要独热编码解决“文字”问题；</span></div>
+      <div class="item"><b>年龄缺失</b><span>先切分，再用<em>训练集</em> Age 均值填训练集和测试集，避免数据泄漏。</span></div>
+      <div class="item"><b>模型</b><span><code>DecisionTreeClassifier(max_depth=10, random_state=0)</code>。</span></div>
+      <div class="item"><b>评估</b><span>准确率、精确率、召回率、F1 四个<em>比率</em>，都乘 100 打印。</span></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h reg">回归案例 · 波士顿房价预测</div>
+      <div class="item reg"><b>预测什么</b><span>房价中位数 MEDV，<em>一个连续数值</em>。</span></div>
+      <div class="item reg"><b>特征</b><span>13 个数值特征，无需独热编码。</span></div>
+      <div class="item reg"><b>特征工程</b><span>先切分，再 <code>StandardScaler</code>：训练集 fit_transform，测试集只 transform。</span></div>
+      <div class="item reg"><b>模型</b><span><code>DecisionTreeRegressor(max_depth=30, random_state=0)</code>。</span></div>
+      <div class="item reg"><b>评估</b><span>MSE 均方误差、RMSE 均方根、MAE 平均绝对误差，<em>三个误差</em>，越小越好。</span></div>
+    </section>
+  </div>
+
+  <div class="row two">
+    <section class="card">
+      <div class="card-h">两个必须记住的知识点</div>
+      <div class="key">
+        <div class="key-h">同一个 CART，两种输出</div>
+        <p>分类树叶子填类别，回归树叶子填均值。<b>切分机制完全一样</b>，差别只在叶子输出什么。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">指标不能串用</div>
+        <p>泰坦尼克用 accuracy/precision/recall/F1；波士顿用 MSE/RMSE/MAE。<b>拿准确率评价回归会报错</b>，反之亦然。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">两处最容易混</div>
+      <div class="key">
+        <div class="key-h">fillna 的均值用谁的</div>
+        <p>用训练集的均值，两边都填。先填再切分等于把测试集信息漏进训练集，评估结果会虚高。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">随机森林接在后面</div>
+        <p>第三个脚本是先跑单棵树做基线，再用森林和网格搜索提升——<b>基线 → 改进 → 调参</b>，这是案例的完整套路。</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="row">
+    <section class="card">
+      <div class="steps">
+        <div class="step"><b>① 导包</b><span>datasets / model_selection / tree / metrics</span></div>
+        <div class="step"><b>② 数据</b><span>读出 x 特征和 y 标签</span></div>
+        <div class="step"><b>③ 基本处理</b><span>独热编码、缺失值、切分</span></div>
+        <div class="step"><b>④ 特征工程</b><span>填值或标准化，都在切分之后</span></div>
+        <div class="step"><b>⑤ 建模评估</b><span>fit → predict → 指标</span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="row two">
+    <section class="card">
+      <div class="card-h">分类核心代码</div>
+<pre><span class="k">import</span> pandas <span class="k">as</span> pd
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.tree <span class="k">import</span> DecisionTreeClassifier, plot_tree
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> accuracy_score, precision_score, recall_score, f1_score
+
+df = pd.<span class="f">read_csv</span>(<span class="s">"../data/train.csv"</span>)
+x, y = df[[<span class="s">"Pclass"</span>, <span class="s">"Sex"</span>, <span class="s">"Age"</span>]], df[<span class="s">"Survived"</span>]
+x = pd.<span class="f">get_dummies</span>(x)
+xtr, xte, ytr, yte = <span class="f">train_test_split</span>(x, y, test_size=<span class="n">0.2</span>, random_state=<span class="n">33</span>)
+mean = xtr[<span class="s">"Age"</span>].<span class="f">mean</span>()
+xtr[<span class="s">"Age"</span>] = xtr[<span class="s">"Age"</span>].<span class="f">fillna</span>(mean)
+xte[<span class="s">"Age"</span>] = xte[<span class="s">"Age"</span>].<span class="f">fillna</span>(mean)
+
+model = <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="n">10</span>, random_state=<span class="n">0</span>).<span class="f">fit</span>(xtr, ytr)
+yp = model.<span class="f">predict</span>(xte)
+<span class="b">print</span>(<span class="f">accuracy_score</span>(yte, yp), <span class="f">precision_score</span>(yte, yp),
+      <span class="f">recall_score</span>(yte, yp), <span class="f">f1_score</span>(yte, yp))
+<span class="f">plot_tree</span>(model, max_depth=<span class="n">5</span>, filled=<span class="k">True</span>)</pre>
+    </section>
+
+    <section class="card">
+      <div class="card-h">回归核心代码</div>
+<pre><span class="k">from</span> sklearn.datasets <span class="k">import</span> fetch_openml
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.preprocessing <span class="k">import</span> StandardScaler
+<span class="k">from</span> sklearn.tree <span class="k">import</span> DecisionTreeRegressor
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> mean_squared_error, root_mean_squared_error, mean_absolute_error
+
+x, y = <span class="f">fetch_openml</span>(name=<span class="s">"boston"</span>, version=<span class="n">1</span>, data_home=<span class="s">"../data"</span>,
+                      return_X_y=<span class="k">True</span>, as_frame=<span class="k">False</span>, parser=<span class="s">"liac-arff"</span>)
+xtr, xte, ytr, yte = <span class="f">train_test_split</span>(x, y, test_size=<span class="n">0.2</span>, shuffle=<span class="k">True</span>, random_state=<span class="n">0</span>)
+sc = <span class="f">StandardScaler</span>()
+xtr = sc.<span class="f">fit_transform</span>(xtr)
+xte = sc.<span class="f">transform</span>(xte)
+
+model = <span class="f">DecisionTreeRegressor</span>(max_depth=<span class="n">30</span>, random_state=<span class="n">0</span>).<span class="f">fit</span>(xtr, ytr)
+yp = model.<span class="f">predict</span>(xte)
+<span class="b">print</span>(<span class="f">mean_squared_error</span>(yte, yp))
+<span class="b">print</span>(<span class="f">root_mean_squared_error</span>(yte, yp))
+<span class="b">print</span>(<span class="f">mean_absolute_error</span>(yte, yp))</pre>
+    </section>
+  </div>
+
+</main>
+</body>
+</html>

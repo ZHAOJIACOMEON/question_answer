@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>欠拟合·过拟合·L1/L2 正则化案例</title>
+<style>
+  :root{
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92; --line:#e6e5df; --card:#ffffff;
+    --red:#a32d2d; --red-s:#fcebeb; --green:#0f6e56; --green-s:#e1f5ee;
+    --amber:#854f0b; --amber-s:#faeeda; --blue:#185fa5; --blue-s:#e6f1fb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:0;color:var(--ink);line-height:1.55;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  main{width:100%;min-width:900px;max-width:1000px;margin:0 auto;padding:16px 18px 24px}
+  .lead{font-size:13px;color:var(--ink-2);margin:0 0 10px}
+  .lead b{color:var(--ink)}
+
+  .base{background:var(--blue-s);border:1px solid var(--blue);border-radius:9px;
+    padding:9px 14px;margin-bottom:10px}
+  .base .bt{font-size:12px;font-weight:600;color:#0c447c;margin-bottom:5px}
+  .base .brow{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:3px 0;
+    font-size:12px;color:var(--ink-2)}
+  .base .brow code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--blue)}
+  .base .flowline{font-size:11.5px;color:var(--blue);margin-top:6px;padding-top:6px;
+    border-top:1px solid rgba(24,95,165,.25)}
+
+  table{width:100%;border-collapse:collapse;background:var(--card);
+    border:1px solid var(--line);border-radius:9px;overflow:hidden;font-size:12px}
+  th{background:#f1efe8;text-align:left;font-weight:600;color:var(--ink-2);padding:7px 10px}
+  td{padding:7px 10px;border-top:1px solid var(--line);color:var(--ink-2)}
+  td.k{font-weight:600;color:var(--ink)}
+  td code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+  tr.r-red td.k{color:var(--red)} tr.r-green td.k{color:var(--green)}
+  tr.r-amber td.k{color:var(--amber)} tr.r-blue td.k{color:var(--blue)}
+
+  .sec{font-size:12.5px;font-weight:600;color:var(--ink-2);margin:12px 0 7px}
+  .diffs{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+  .diff{background:var(--card);border:1px solid var(--line);border-radius:9px;
+    padding:9px 12px;border-top:3px solid;display:flex;flex-direction:column}
+  .diff.d-red{border-top-color:var(--red)} .diff.d-green{border-top-color:var(--green)}
+  .diff.d-amber{border-top-color:var(--amber)} .diff.d-blue{border-top-color:var(--blue)}
+  .diff h3{font-size:12.5px;font-weight:600;margin:0 0 3px}
+  .diff.d-red h3{color:var(--red)} .diff.d-green h3{color:var(--green)}
+  .diff.d-amber h3{color:var(--amber)} .diff.d-blue h3{color:var(--blue)}
+  .diff .where{font-size:11px;color:var(--amber);font-weight:600;margin-bottom:6px}
+  .code{background:#1f1f1c;border-radius:9px;padding:9px 11px;overflow-x:auto;flex:1}
+  .code .t{font-size:11px;color:#9b9b92;margin-bottom:6px;font-weight:600}
+  .code pre{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;line-height:1.6;color:#e8e8e4}
+  .cm{color:#9b9b92}.kw{color:#f0997b}.fn{color:#85b7eb}.st{color:#c0dd97}.nu{color:#c0dd97}
+
+  .skeleton{margin-top:12px;max-height:330px;overflow-y:auto}
+  .slot{display:inline-block;background:#faeeda;color:#854f0b;font-weight:600;
+    padding:1px 7px;border-radius:4px}
+
+  .pen{background:var(--amber-s);border:1px solid #efc775;border-radius:9px;
+    padding:9px 14px;margin-top:10px}
+  .pen .pt{font-size:12px;font-weight:600;color:var(--amber);margin-bottom:5px}
+  .pen .pf{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#412402;
+    background:rgba(255,255,255,.6);border-radius:6px;padding:5px 9px;margin-bottom:6px}
+  .pen .prow{font-size:12px;color:#412402;padding:2px 0}
+  .pen .prow code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--amber)}
+  .pen .prow b{color:var(--amber)}
+</style>
+</head>
+<body>
+<main>
+  <div class="base">
+    <div class="bt">演示欠拟合、正好拟合、过拟合与 L1/L2 正则化。</div>
+    <div class="brow"><span>固定随机种子,让五次实验的噪声完全一样,结果才可比</span><code>np.random.seed(30)</code></div>
+    <div class="brow"><span>造 100 个特征点 x,均匀分布在 -3 到 3 之间</span><code>x = np.random.uniform(-3, 3, 100)</code></div>
+    <div class="brow"><span>按二次规律算出标签 y,再叠加随机噪声</span><code>y = 0.5*x**2 + x + 2 + np.random.normal(0,1,100)</code></div>
+    <div class="brow"><span>把一维 x 转成「多行一列」,sklearn 要求特征必须是二维</span><code>X = x.reshape(-1, 1)</code></div>
+    <div class="flowline">五个函数此后都按同一套流程走:特征工程 → 训练 → 预测/评估 → 绘图;只有「特征工程」和「模型选择」两处不同。</div>
+  </div>
+
+  <table>
+    <tr><th style="width:15%">案例</th><th style="width:26%">特征工程(唯一变量①)</th><th style="width:25%">模型(唯一变量②)</th><th>效果与原因</th></tr>
+    <tr class="r-red">
+      <td class="k">欠拟合</td>
+      <td><code>X</code> 仅 1 次项</td>
+      <td><code>LinearRegression()</code></td>
+      <td>直线够不着二次规律,训练集与测试集都差 → 模型太简单</td>
+    </tr>
+    <tr class="r-green">
+      <td class="k">正好拟合</td>
+      <td><code>[X, X²]</code> 2 列</td>
+      <td><code>LinearRegression()</code></td>
+      <td>二次特征对上二次真实规律,恰好抓住趋势、忽略噪声</td>
+    </tr>
+    <tr class="r-red">
+      <td class="k">过拟合</td>
+      <td><code>[X … X¹²]</code> 12 列</td>
+      <td><code>LinearRegression()</code></td>
+      <td>高阶项把噪声也背下来,曲线剧烈扭曲 → 模型太复杂</td>
+    </tr>
+    <tr class="r-amber">
+      <td class="k">Lasso (L1)</td>
+      <td><code>[X … X⁸]</code> 8 列</td>
+      <td><code>Lasso(alpha=0.01)</code></td>
+      <td>惩罚 <code>α·Σ|w|</code>,把不重要高阶项<b>权重压成 0</b> = 自动筛特征,模型稀疏</td>
+    </tr>
+    <tr class="r-blue">
+      <td class="k">Ridge (L2)</td>
+      <td><code>[X … X⁸]</code> 8 列</td>
+      <td><code>Ridge(alpha=0.1)</code></td>
+      <td>惩罚 <code>α·Σw²</code>,把高阶项<b>权重压小但不为 0</b>,曲线平滑稳定</td>
+    </tr>
+  </table>
+
+  <div class="pen">
+    <div class="pt">惩罚系数 α(sklearn 的 alpha 参数,也叫正则化强度)</div>
+    <div class="pf">损失 = MSE(拟合好坏) + α × 惩罚项(L1: Σ|w| / L2: Σw²)</div>
+    <div class="prow"><b>α 是乘在惩罚项前面的那个数</b>,控制惩罚力度;惩罚项本身是 Σ|w| 或 Σw²,两者别混。</div>
+    <div class="prow">α = 0 退回普通线性回归;α 越大 → 惩罚越重 → 权重越小 → 模型越简单,过头就变成欠拟合。</div>
+    <div class="prow">案例取值:<code>Lasso(alpha=0.01)</code> / <code>Ridge(alpha=0.1)</code>。<b>此 α 不是梯度下降的学习率</b>。</div>
+  </div>
+
+  <p class="sec">五个差异项(第 3~4 步:特征工程 + 模型实例化,五选一)</p>
+  <div class="diffs">
+    <div class="diff d-red">
+      <h3>差异项 ① 欠拟合</h3>
+      <div class="where">↓ 插入到通用骨架高亮行</div>
+      <div class="code"><pre><span class="cm"># 不加新特征,X 仍是一次项</span>
+model = <span class="fn">LinearRegression</span>()</pre></div>
+    </div>
+    <div class="diff d-green">
+      <h3>差异项 ② 正好拟合</h3>
+      <div class="where">↓ 插入到通用骨架高亮行</div>
+      <div class="code"><pre>X = np.hstack([X, X ** <span class="nu">2</span>])
+model = <span class="fn">LinearRegression</span>()</pre></div>
+    </div>
+    <div class="diff d-red">
+      <h3>差异项 ③ 过拟合</h3>
+      <div class="where">↓ 插入到通用骨架高亮行</div>
+      <div class="code"><pre>X = np.hstack([X, X ** <span class="nu">2</span>, X ** <span class="nu">3</span>, X ** <span class="nu">4</span>, X ** <span class="nu">5</span>, X ** <span class="nu">6</span>,
+               X ** <span class="nu">7</span>, X ** <span class="nu">8</span>, X ** <span class="nu">9</span>, X ** <span class="nu">10</span>, X ** <span class="nu">11</span>, X ** <span class="nu">12</span>])
+model = <span class="fn">LinearRegression</span>()</pre></div>
+    </div>
+    <div class="diff d-amber">
+      <h3>差异项 ④ Lasso (L1)</h3>
+      <div class="where">↓ 插入到通用骨架高亮行</div>
+      <div class="code"><pre>X = np.hstack([X, X ** <span class="nu">2</span>, X ** <span class="nu">3</span>, X ** <span class="nu">4</span>, X ** <span class="nu">5</span>, X ** <span class="nu">6</span>, X ** <span class="nu">7</span>, X ** <span class="nu">8</span>])
+model = <span class="fn">Lasso</span>(alpha=<span class="nu">0.01</span>)</pre></div>
+    </div>
+    <div class="diff d-blue">
+      <h3>差异项 ⑤ Ridge (L2)</h3>
+      <div class="where">↓ 插入到通用骨架高亮行</div>
+      <div class="code"><pre>X = np.hstack([X, X ** <span class="nu">2</span>, X ** <span class="nu">3</span>, X ** <span class="nu">4</span>, X ** <span class="nu">5</span>, X ** <span class="nu">6</span>, X ** <span class="nu">7</span>, X ** <span class="nu">8</span>])
+model = <span class="fn">Ridge</span>(alpha=<span class="nu">0.1</span>)</pre></div>
+    </div>
+  </div>
+
+  <p class="sec">通用骨架(五个函数完全相同,从上到下顺读)</p>
+  <div class="code skeleton">
+    <div class="t">完整可运行:把上方任一差异项放到高亮行即可(等价于案例的五个 dm 函数)</div>
+<pre><span class="cm"># 1 导包(共用)</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> matplotlib.pylab <span class="kw">as</span> plt
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LinearRegression, Lasso, Ridge
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mean_squared_error, mean_absolute_error, root_mean_squared_error
+
+<span class="cm"># 2 准备数据(共用,固定随机种子)</span>
+np.random.seed(<span class="nu">30</span>)
+x = np.random.uniform(<span class="nu">-3</span>, <span class="nu">3</span>, <span class="nu">100</span>)
+y = <span class="nu">0.5</span> * x ** <span class="nu">2</span> + x + <span class="nu">2</span> + np.random.normal(<span class="nu">0</span>, <span class="nu">1</span>, <span class="nu">100</span>)
+X = x.reshape(<span class="nu">-1</span>, <span class="nu">1</span>)
+
+<span class="slot"># ▼▼ 插入点:第 3~4 步,把【差异项①~⑤】之一放在这里(替换本行) ▼▼</span>
+
+<span class="cm"># 4 训练 → 5 预测 → 6 评估 → 7 绘图(共用)</span>
+model.fit(X, y)
+y_predict = model.predict(X)
+<span class="kw">print</span>(<span class="st">'权重:'</span>, model.coef_)
+<span class="kw">print</span>(<span class="st">'偏置:'</span>, model.intercept_)
+<span class="kw">print</span>(<span class="st">'MSE :'</span>, mean_squared_error(y, y_predict))
+<span class="kw">print</span>(<span class="st">'MAE :'</span>, mean_absolute_error(y, y_predict))
+<span class="kw">print</span>(<span class="st">'RMSE:'</span>, root_mean_squared_error(y, y_predict))
+plt.scatter(x, y)
+plt.plot(np.sort(x), y_predict[np.argsort(x)], color=<span class="st">'red'</span>)
+plt.show()</pre>
+  </div>
+
+</main>
+</body>
+</html>

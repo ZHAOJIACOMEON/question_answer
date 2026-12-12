@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KNN 分类与回归</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto;}
+.row{display:grid;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.r2{grid-template-columns:1fr 1.22fr}
+.r3{grid-template-columns:1.28fr 1fr}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;height:100%}
+.card-h{font-size:11.5px;font-weight:700;color:#2f6df6;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px dashed #edf0f5}
+.dist p{margin:0 0 6px;font-size:12px;color:#3c4557}
+.dist p b{color:#1a1f2b}
+.fml{font-family:"Times New Roman",Georgia,serif;font-size:14px;color:#1a1f2b}
+.fml sub{font-size:.68em}
+.sym{font-size:10.5px;color:#8b93a3;margin-left:12px}
+.step{display:flex;gap:8px;padding:0 0 8px;margin-bottom:8px;border-bottom:1px dashed #e4e7ed}
+.step:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.step i{flex:none;width:17px;height:17px;border-radius:4px;background:#eef3fe;color:#2f6df6;font-style:normal;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.step.reg i{background:#fdf1e6;color:#a85812}
+.step p{margin:0;font-size:11.5px;color:#3c4557}
+.step p b{color:#1a1f2b}
+.last{background:#f2fbf5;border-left:2px solid #4aa96c;border-radius:0 4px 4px 0;padding-left:8px;margin-left:-8px}
+.last.regv{background:#fdf7ef;border-left-color:#e0a04a}
+.ctl{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:11.5px;color:#6b7486}
+.ctl input[type=range]{flex:1;accent-color:#2f6df6;height:4px}
+.ctl b{color:#1b3a72;font-size:12.5px;font-variant-numeric:tabular-nums}
+.seg{display:flex;border:1px solid #dbe3f2;border-radius:5px;overflow:hidden;flex:none}
+.seg button{font-family:inherit;font-size:10.5px;padding:2px 8px;border:0;background:#ffffff;color:#5b6474;cursor:pointer}
+.seg button.on{background:#2f6df6;color:#ffffff}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#fcfdff;border:1px solid #eef1f6;cursor:crosshair}
+.res{margin:7px 0 0;font-size:11.5px;color:#3c4557;background:#f7f9fc;border-radius:5px;padding:5px 8px;line-height:1.5}
+.res b{color:#1b3a72;font-variant-numeric:tabular-nums}
+pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:9.5px;line-height:1.36;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}
+.s{color:#2f7d3a}
+.n{color:#b06018}
+.c{color:#8b93a3}
+.f{color:#2f6df6}
+.b{color:#b03060}
+.diff-h{margin:8px 0 4px;font-size:10.5px;font-weight:700;color:#a85812}
+.df{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:9px;line-height:1.42;overflow-x:auto;white-space:pre;color:#3c4557;background:#fdf7ef;border-left:2px solid #e0a04a;border-radius:0 4px 4px 0;padding:6px 9px}
+.df b{color:#a85812;font-weight:700}
+.df i{font-style:normal;color:#1b3a72}
+.df s{text-decoration:none;color:#8b93a3}
+.dist p.no-mar {margin: 0!important;}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row">
+    <section class="card dist">
+      <p>分类和回归：只有最后一步分岔——分类数票数，回归算均值。</p>
+      <p class="no-mar"><span class="fml">d(x, x<sub>i</sub>) = √ Σ<sub>j</sub> (x<sub>j</sub> − x<sub>i,j</sub>)²</span><span class="sym">x 新点 · x<sub>i</sub> 训练点 · j 第 j 个特征</span></p>
+    </section>
+  </div>
+
+  <div class="row r2">
+    <section class="card">
+      <div class="card-h">分类　输出一个类别</div>
+      <div class="step"><i>1</i><p><b>算距离</b>　新点到每个训练点的欧氏距离。</p></div>
+      <div class="step"><i>2</i><p><b>排序</b>　距离从小到大排好队。</p></div>
+      <div class="step"><i>3</i><p><b>取 k 个</b>　k 是超参数，例如 5。</p></div>
+      <div class="step last"><i>4</i><p><b>数票数</b>　例如蓝 3 : 橙 2，判为蓝；k 取奇数避开平票。</p></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">回归　输出一个数值</div>
+      <div class="step reg"><i>1</i><p><b>算距离</b>　同一把欧氏尺，没有第二种算法。</p></div>
+      <div class="step reg"><i>2</i><p><b>排序</b>　距离从小到大排好队。</p></div>
+      <div class="step reg"><i>3</i><p><b>取 k 个</b>　同一个超参数 k，例如 5。</p></div>
+      <div class="step reg last regv"><i>4</i><p><b>求平均</b>　例如邻居值 48/55/62/70/75，均值 62.0 → 预测 62.0。</p></div>
+    </section>
+  </div>
+
+  <div class="row r3">
+    <section class="card">
+      <div class="card-h">切换收尾方式，看同一个新点的答案</div>
+      <div class="ctl">
+        <span class="seg"><button id="bc" class="on">分类</button><button id="br">回归</button></span>
+        <b id="kv">5</b>
+        <input id="rg" type="range" min="1" max="9" step="1" value="5">
+      </div>
+      <canvas id="cv" width="560" height="278"></canvas>
+      <p class="res" id="res">—</p>
+    </section>
+
+    <section class="card">
+      <div class="card-h">完整骨架 + 回归版替换后的完整代码</div>
+<pre><span class="k">from</span> sklearn.datasets <span class="k">import</span> make_blobs                   <span class="c"># ① 导包</span>
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.preprocessing <span class="k">import</span> StandardScaler
+<span class="k">from</span> sklearn.neighbors <span class="k">import</span> KNeighborsClassifier
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> accuracy_score
+
+x, y = <span class="f">make_blobs</span>(n_samples=<span class="n">200</span>, centers=<span class="n">2</span>, random_state=<span class="n">42</span>)   <span class="c"># ② 分类标签 0/1</span>
+x_train, x_test, y_train, y_test = <span class="f">train_test_split</span>(x, y, random_state=<span class="n">42</span>)  <span class="c"># ③ 划分</span>
+sc = <span class="f">StandardScaler</span>()                                <span class="c"># ④ 特征工程</span>
+x_train = sc.<span class="f">fit_transform</span>(x_train); x_test = sc.<span class="f">transform</span>(x_test)
+model = <span class="f">KNeighborsClassifier</span>(n_neighbors=<span class="n">5</span>, metric=<span class="s">'euclidean'</span>) <span class="c"># ⑤ 建模</span>
+model.<span class="f">fit</span>(x_train, y_train)                            <span class="c"># 只存样本</span>
+y_pred = model.<span class="f">predict</span>(x_test)                          <span class="c"># ⑥ 预测</span>
+<span class="b">print</span>(<span class="f">accuracy_score</span>(y_test, y_pred))                 <span class="c"># ⑦ 评估</span></pre>
+      <p class="diff-h">三处不同，逐行写明（左分类 → 右回归）</p>
+<pre class="df"><span class="s">② 数据</span>  分类 <span class="i">x, y = make_blobs(n_samples=200, centers=2, random_state=42)</span>
+      回归 <b>x, y = make_regression(n_samples=200, n_features=2, noise=8, random_state=42)</b>
+
+<span class="s">⑤ 建模</span>  分类 <span class="i">model = KNeighborsClassifier(n_neighbors=5, metric='euclidean')</span>
+      回归 <b>model = KNeighborsRegressor(n_neighbors=5, metric='euclidean')</b>
+
+<span class="s">⑦ 评估</span>  分类 <span class="i">print(accuracy_score(y_test, y_pred))</span>
+      回归 <b>print(mean_squared_error(y_test, y_pred))</b>
+
+<span class="s">① 导包</span>  把 make_blobs / KNeighborsClassifier / accuracy_score
+      改成 make_regression / KNeighborsRegressor / mean_squared_error</pre>
+    </section>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height,PAD=20;
+  var rgEl=document.getElementById('rg'), kvEl=document.getElementById('kv'), resEl=document.getElementById('res');
+  var bc=document.getElementById('bc'), br=document.getElementById('br');
+  var COL=['#2f6df6','#e07b39'], NAME=['蓝','橙'];
+  var HEAT=['#eaf2ff','#cfe0ff','#a9c8fb','#7fb0f8','#5b95f2','#e0a06a','#e39050','#d97c39','#c96828','#b8551c'];
+
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  var rnd=mulberry32(7);
+  function gauss(){var u=0,v=0;while(u===0)u=rnd();v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+  var pts=[];
+  [[32,66,0,24],[70,34,1,76]].forEach(function(t){
+    for(var i=0;i<20;i++){
+      pts.push({x:Math.max(4,Math.min(96,t[0]+gauss()*9)),
+                y:Math.max(4,Math.min(96,t[1]+gauss()*9)),
+                c:t[2], v:Math.max(5,Math.min(98,t[3]+gauss()*9))});
+    }
+  });
+
+  function PX(v){return PAD+v/100*(W-2*PAD)}
+  function PY(v){return H-PAD-v/100*(H-2*PAD)}
+
+  var test={x:50,y:50}, k=5, mode='c', auto=true, t0=Date.now();
+
+  function colorOf(p){
+    if(mode==='c') return COL[p.c];
+    var i=Math.max(0,Math.min(9,Math.floor(p.v/10)));
+    return HEAT[i];
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fcfdff'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
+    for(var g=20;g<100;g+=20){
+      ctx.beginPath(); ctx.moveTo(PX(g),PY(0)); ctx.lineTo(PX(g),PY(100)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(PX(0),PY(g)); ctx.lineTo(PX(100),PY(g)); ctx.stroke();
+    }
+
+    var ds=pts.map(function(p){
+      var dx=p.x-test.x, dy=p.y-test.y;
+      return {p:p,d:Math.sqrt(dx*dx+dy*dy)};
+    });
+    ds.sort(function(a,b){return a.d-b.d});
+    var near=ds.slice(0,k), tx=PX(test.x), ty=PY(test.y);
+
+    near.forEach(function(o){
+      ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(PX(o.p.x),PY(o.p.y));
+      ctx.strokeStyle='#b9c4d6'; ctx.lineWidth=1.3; ctx.setLineDash([4,3]);
+      ctx.stroke(); ctx.setLineDash([]);
+    });
+
+    pts.forEach(function(p){
+      ctx.beginPath(); ctx.arc(PX(p.x),PY(p.y),4,0,Math.PI*2);
+      ctx.fillStyle=colorOf(p); ctx.fill();
+    });
+    near.forEach(function(o){
+      ctx.beginPath(); ctx.arc(PX(o.p.x),PY(o.p.y),8,0,Math.PI*2);
+      ctx.strokeStyle=colorOf(o.p); ctx.lineWidth=2.2; ctx.stroke();
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(tx,ty-9); ctx.lineTo(tx+8,ty+6); ctx.lineTo(tx-8,ty+6); ctx.closePath();
+    ctx.fillStyle='#1a1f2b'; ctx.fill();
+
+    if(mode==='c'){
+      var cnt=[0,0];
+      near.forEach(function(o){cnt[o.p.c]++});
+      var win=cnt[0]===cnt[1]?-1:(cnt[0]>cnt[1]?0:1);
+      resEl.innerHTML='<b>'+k+' 票</b>　蓝 '+cnt[0]+' : 橙 '+cnt[1]+' → '+(win<0?'平票':'判为'+NAME[win]);
+    }else{
+      var s=0;
+      near.forEach(function(o){s+=o.p.v});
+      resEl.innerHTML='<b>'+k+' 个邻居值</b>　均值 '+(s/k).toFixed(1)+' → 预测 '+(s/k).toFixed(1);
+    }
+  }
+
+  function loop(){
+    if(auto){
+      var t=((Date.now()-t0)/2600)%2, s=t<1?t:2-t;
+      test.x=26+s*48; test.y=78-s*48;
+    }
+    draw(); requestAnimationFrame(loop);
+  }
+
+  function setMode(m){
+    mode=m; auto=false;
+    bc.className=m==='c'?'on':''; br.className=m==='r'?'on':'';
+  }
+  bc.addEventListener('click',function(){setMode('c')});
+  br.addEventListener('click',function(){setMode('r')});
+  rgEl.addEventListener('input',function(){k=+rgEl.value; kvEl.textContent=k; auto=false;});
+  cv.addEventListener('mousedown',function(e){
+    auto=false;
+    var r=cv.getBoundingClientRect();
+    function mv(ev){
+      var sx=(ev.clientX-r.left)/r.width, sy=(ev.clientY-r.top)/r.height;
+      test.x=Math.max(0,Math.min(100,(sx*W-PAD)/(W-2*PAD)*100));
+      test.y=Math.max(0,Math.min(100,((1-sy)*H-PAD)/(H-2*PAD)*100));
+    }
+    mv(e);
+    window.addEventListener('mousemove',mv);
+    window.addEventListener('mouseup',function up(){
+      window.removeEventListener('mousemove',mv);
+      window.removeEventListener('mouseup',up);
+    });
+  });
+
+  loop();
+})();
+</script>
+</body>
+</html>
+

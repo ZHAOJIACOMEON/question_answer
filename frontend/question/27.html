@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鸢尾花 · 网格搜索</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto;}
+.row{display:grid;grid-template-columns:1.54fr 1fr;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;height:100%}
+.card-h{font-size:11.5px;font-weight:700;color:#2f6df6;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px dashed #edf0f5}
+.ctl{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:11.5px;color:#6b7486}
+.ctl button{font-family:inherit;font-size:10.5px;padding:2px 9px;border:1px solid #c9d9f8;background:#eef3fe;color:#1b4fd0;border-radius:4px;cursor:pointer}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#fcfdff;border:1px solid #eef1f6}
+.res{margin:7px 0 0;font-size:11.5px;color:#3c4557;background:#f7f9fc;border-radius:5px;padding:5px 8px;line-height:1.55}
+.res b{color:#1b3a72;font-variant-numeric:tabular-nums}
+.key{border:1px solid #eceef3;border-radius:6px;padding:7px 9px;background:#fbfcfd;margin-bottom:7px}
+.key:last-child{margin-bottom:0}
+.key-h{font-size:11.5px;font-weight:700;color:#1b3a72;margin-bottom:2px}
+.key p{margin:0;font-size:11px;color:#3c4557;line-height:1.55}
+.key p b{color:#a85812}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10px;color:#1b3a72;background:#eef3fe;padding:0 3px;border-radius:3px}
+.rel{margin:8px 0 0;padding:6px 9px;background:#f2fbf5;border-left:2px solid #4aa96c;border-radius:0 4px 4px 0;font-size:10.5px;color:#22703f;line-height:1.5}
+.rel b{color:#1b5e35}
+pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:9.5px;line-height:1.36;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}.s{color:#2f7d3a}.n{color:#b06018}.c{color:#8b93a3}.f{color:#2f6df6}.b{color:#b03060}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row">
+    <section class="card">
+      <div class="ctl">
+        <button id="toggle">暂停</button>
+        <span>上半：6 组 × 5 折的均分</span>
+        <span>下半：最优模型给新花投票</span>
+      </div>
+      <canvas id="cv" width="560" height="300"></canvas>
+      <p class="res" id="res">—</p>
+    </section>
+
+    <section class="card">
+      <div class="card-h">四处要看</div>
+      <div class="key">
+        <div class="key-h">① 网格在挑什么</div>
+        <p>k 取 3/5/7、权重 uniform/distance 哪个好。每组跑 5 折取均分，最高的胜出。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">② best_ 三个属性</div>
+        <p><code>best_params_</code> 最优参数；<code>best_score_</code> 那组的交叉验证均分；<code>best_estimator_</code> 用最优参数在整个训练集重训好的模型。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">③ n_jobs=-1</div>
+        <p>6 组 × 5 折 = 30 次训练，<b>用满 CPU 并行跑</b>。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">④ 测试集不参与挑参数</div>
+        <p>网格只在 x_train 上做 CV；标准化也先切分再 fit。<b>测试集留到最后只评估一次</b>，提前用了就等于泄漏。</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="row" style="grid-template-columns:1fr">
+    <section class="card">
+<pre><span class="k">from</span> sklearn.datasets <span class="k">import</span> load_iris                      <span class="c"># ① 导包</span>
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split, GridSearchCV
+<span class="k">from</span> sklearn.preprocessing <span class="k">import</span> StandardScaler
+<span class="k">from</span> sklearn.neighbors <span class="k">import</span> KNeighborsClassifier
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> accuracy_score
+
+x, y = <span class="f">load_iris</span>(return_X_y=<span class="k">True</span>)                        <span class="c"># ② 数据：150×4</span>
+x_train, x_test, y_train, y_test = <span class="f">train_test_split</span>(x, y, test_size=<span class="n">0.2</span>, random_state=<span class="n">22</span>)
+
+sc = <span class="f">StandardScaler</span>()                                   <span class="c"># ③ 标准化：先切后缩放</span>
+x_train = sc.<span class="f">fit_transform</span>(x_train)
+x_test = sc.<span class="f">transform</span>(x_test)
+
+params = {<span class="s">'n_neighbors'</span>: [<span class="n">3</span>, <span class="n">5</span>, <span class="n">7</span>], <span class="s">'weights'</span>: [<span class="s">'uniform'</span>, <span class="s">'distance'</span>]} <span class="c"># ④ 网格</span>
+grid = <span class="f">GridSearchCV</span>(<span class="f">KNeighborsClassifier</span>(), params, cv=<span class="n">5</span>, n_jobs=<span class="n">-1</span>)
+grid.<span class="f">fit</span>(x_train, y_train)                             <span class="c"># 6 组 × 5 折 = 30 次训练</span>
+<span class="b">print</span>(grid.best_params_, grid.best_score_)
+
+model = grid.best_estimator_                            <span class="c"># ⑤ 最优模型，已重训好</span>
+y_pred = model.<span class="f">predict</span>(x_test)                           <span class="c"># ⑥⑦ 测试集只用一次</span>
+<span class="b">print</span>(<span class="f">accuracy_score</span>(y_test, y_pred))</pre>
+    </section>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height,PAD=18;
+  var toggle=document.getElementById('toggle'), res=document.getElementById('res');
+
+  var GRID=[
+    {k:3,w:'uniform',f:[0.90,0.92,0.89,0.91,0.90]},
+    {k:3,w:'distance',f:[0.91,0.93,0.90,0.92,0.91]},
+    {k:5,w:'uniform',f:[0.94,0.96,0.95,0.95,0.95]},
+    {k:5,w:'distance',f:[0.93,0.95,0.94,0.94,0.93]},
+    {k:7,w:'uniform',f:[0.92,0.93,0.91,0.92,0.92]},
+    {k:7,w:'distance',f:[0.93,0.94,0.92,0.93,0.93]}
+  ];
+  var BEST=2;
+  GRID.forEach(function(g){ g.mean=g.f.reduce(function(a,b){return a+b},0)/5; });
+
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  var rnd=mulberry32(150);
+  function gauss(){var u=0,v=0;while(u===0)u=rnd();v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  var TRUTH=[[1.46,0.25,0.16,0.10,0],[4.26,1.33,0.45,0.20,1],[5.55,2.03,0.55,0.24,2]];
+  var pts=[];
+  TRUTH.forEach(function(t){ for(var i=0;i<18;i++) pts.push({a:Math.max(0.5,t[0]+gauss()*t[2]),b:Math.max(0.05,t[1]+gauss()*t[3]),c:t[4]}); });
+  var test={a:3.4,b:1.1}, COL=['#2f6df6','#17a673','#e07b39'], NAME=['山鸢尾','变色','维吉尼亚'];
+  function X(v){return PAD+v/7*330} function Y(v){return 288-v/2.6*112}
+
+  var cur=0, done=false, playing=true, last=0;
+
+  function drawGrid(){
+    ctx.fillStyle='#1b3a72'; ctx.font='bold 11px sans-serif';
+    ctx.fillText('6 组参数 × 5 折交叉验证',PAD,14);
+    var y0=22, rh=18;
+    for(var i=0;i<6;i++){
+      var g=GRID[i], y=y0+i*rh;
+      if(i===cur){
+        ctx.fillStyle='#eef3fe'; ctx.fillRect(PAD-2,y-1,540,rh);
+      }
+      ctx.fillStyle=i===BEST?'#a85812':'#3c4557'; ctx.font='10px sans-serif';
+      ctx.fillText('k='+g.k+' '+g.w, PAD+4, y+12);
+
+      for(var j=0;j<5;j++){
+        var v=(i<=cur||done)?g.f[j]:0;
+        var x=130+j*30, h=(v-0.85)/0.12*14;
+        ctx.fillStyle=(i===BEST&&v>0)?'#e07b39':'#a9c8fb';
+        ctx.fillRect(x,y+3-h+11,22,Math.max(1,h));
+      }
+      ctx.fillStyle=i===BEST?'#a85812':'#1b3a72'; ctx.font='bold 10px sans-serif';
+      ctx.fillText('均分 '+(i<=cur||done?g.mean.toFixed(3):'—'),300,y+12);
+      if(i===BEST && (done||cur>BEST)){
+        ctx.fillStyle='#22703f'; ctx.font='bold 10px sans-serif';
+        ctx.fillText('胜出',360,y+12);
+      }
+    }
+  }
+
+  function drawVote(){
+    ctx.fillStyle='#1b3a72'; ctx.font='bold 11px sans-serif';
+    ctx.fillText('最优组 k=5 / uniform 给新花投票',PAD,140);
+    ctx.fillStyle='#e07b39'; ctx.font='10px sans-serif';
+    ctx.fillText('胜出组均分 0.950 → 在整个训练集上重训成 best_estimator_',PAD,154);
+
+    var ds=pts.map(function(p){
+      var da=(p.a-test.a)/0.6, db=(p.b-test.b)/0.25;
+      return {p:p,d:Math.sqrt(da*da+db*db)};
+    });
+    ds.sort(function(a,b){return a.d-b.d});
+    var near=ds.slice(0,5), tx=X(test.a), ty=Y(test.b);
+    near.forEach(function(o){
+      ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(X(o.p.a),Y(o.p.b));
+      ctx.strokeStyle='#b9c4d6'; ctx.lineWidth=1.2; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
+    });
+    pts.forEach(function(p){
+      ctx.beginPath(); ctx.arc(X(p.a),Y(p.b),3,0,Math.PI*2);
+      ctx.fillStyle=COL[p.c]; ctx.fill();
+    });
+    near.forEach(function(o){
+      ctx.beginPath(); ctx.arc(X(o.p.a),Y(o.p.b),7,0,Math.PI*2);
+      ctx.strokeStyle=COL[o.p.c]; ctx.lineWidth=2; ctx.stroke();
+    });
+    ctx.beginPath(); ctx.moveTo(tx,ty-8); ctx.lineTo(tx+7,ty+5); ctx.lineTo(tx-7,ty+5); ctx.closePath();
+    ctx.fillStyle='#1a1f2b'; ctx.fill();
+
+    var cnt=[0,0,0];
+    near.forEach(function(o){cnt[o.p.c]++});
+    var best=0; for(var i=1;i<3;i++) if(cnt[i]>cnt[best]) best=i;
+    ctx.fillStyle='#3c4557'; ctx.font='11px sans-serif';
+    ctx.fillText('5 个邻居的票',380,182);
+    for(var i=0;i<3;i++){
+      ctx.fillStyle=COL[i]; ctx.font='11px sans-serif';
+      ctx.fillText(NAME[i]+'  '+cnt[i],380,202+i*20);
+    }
+    ctx.fillStyle='#a85812'; ctx.font='bold 11px sans-serif';
+    ctx.fillText('→ 判为 '+NAME[best],380,268);
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fcfdff'; ctx.fillRect(0,0,W,H);
+    drawGrid();
+    if(done) drawVote();
+    var g=GRID[cur];
+    if(done){
+      res.innerHTML='网格结束：<b>k=5 </b> 均分 <b>0.950</b> → best_estimator_ 在测试集准确率 <b>0.967</b>（30 条里对 29 条）。';
+    }else{
+      res.innerHTML='正在评估第 <b>'+(cur+1)+'</b> 组：k='+g.k+' / '+g.w+'，5 折 '+g.f.map(function(v){return v.toFixed(2)}).join(' ')+' → 均分 <b>'+g.mean.toFixed(3)+'</b>';
+    }
+  }
+
+  function loop(now){
+    if(playing && now-last>900){
+      last=now;
+      if(cur<5) cur++;
+      else { done=true; playing=false; toggle.textContent='重播'; }
+    }
+    draw(); requestAnimationFrame(loop);
+  }
+
+  toggle.addEventListener('click',function(){
+    if(done){ cur=0; done=false; playing=true; toggle.textContent='暂停'; }
+    else { playing=!playing; toggle.textContent=playing?'暂停':'继续'; }
+  });
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

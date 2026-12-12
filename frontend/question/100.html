@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聚类算法分类</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto;padding:14px;background:#f6f7f9;border-radius:10px}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:12px 14px;height:100%}
+.term{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.term b{font-size:13.5px;color:#1b3a72}
+.term i{font-style:normal;font-size:11px;color:#8b93a3;letter-spacing:.03em}
+.tag{font-size:10.5px;font-weight:700;color:#a85812;background:#fdf1e6;border:1px solid #f6d9bd;border-radius:3px;padding:1px 6px}
+.def p{margin:0;font-size:12px;color:#3c4557}
+.def p b{color:#1a1f2b}
+.mini{margin-top:5px !important;padding-top:5px;border-top:1px dashed #e4e7ed;font-size:11.5px;color:#6b7486}
+.mini code{font-family:"Times New Roman",Georgia,serif;font-size:12px;color:#3c4557}
+</style>
+</head>
+<body>
+<main>
+
+  <section class="card def" style="margin-bottom:10px">
+    <div class="term"><b>聚类</b><i>Clustering</i><span class="tag">无监督学习算法</span></div>
+    <p>根据样本之间的<b>相似性</b>，把样本划分到不同的类别中；不同的相似度计算方法会得到不同的划分结果，常用的相似度计算方法是<b>欧式距离法</b>。</p>
+    <p class="mini"><code>d(x, x′) = √[ Σ<sub>j</sub> (x<sub>j</sub> − x′<sub>j</sub>)² ]</code>　例如 (0,0) 到 (8,8) 是 √128 ≈ 11.3，而 (0,0) 到 (1,0) 只有 1，前者不归一堆。</p>
+  </section>
+
+  <section class="card">
+    <svg viewBox="0 0 900 290" width="100%" height="290" role="img" aria-label="聚类算法分类思维导图">
+      <defs>
+        <marker id="ar" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L8,4 L0,8 z" fill="#b9c4d6"></path>
+        </marker>
+      </defs>
+
+      <path d="M164,116 C205,116 205,44 250,44" fill="none" stroke="#b9c4d6" stroke-width="1.6" marker-end="url(#ar)"></path>
+      <path d="M164,116 C205,116 205,188 250,188" fill="none" stroke="#b9c4d6" stroke-width="1.6" marker-end="url(#ar)"></path>
+      <path d="M420,44 C445,44 445,20 470,20" fill="none" stroke="#b9c4d6" stroke-width="1.3" marker-end="url(#ar)"></path>
+      <path d="M420,44 C445,44 445,68 470,68" fill="none" stroke="#b9c4d6" stroke-width="1.3" marker-end="url(#ar)"></path>
+      <path d="M420,188 C445,188 445,116 470,116" fill="none" stroke="#b9c4d6" stroke-width="1.3" marker-end="url(#ar)"></path>
+      <path d="M420,188 C445,188 445,164 470,164" fill="none" stroke="#b9c4d6" stroke-width="1.3" marker-end="url(#ar)"></path>
+      <path d="M420,188 C445,188 445,212 470,212" fill="none" stroke="#b9c4d6" stroke-width="1.3" marker-end="url(#ar)"></path>
+      <path d="M420,188 C445,188 445,260 470,260" fill="none" stroke="#b9c4d6" stroke-width="1.3" marker-end="url(#ar)"></path>
+
+      <rect x="14" y="94" width="150" height="44" rx="8" fill="#22406f"></rect>
+      <text x="89" y="116" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" dominant-baseline="central">聚类算法分类</text>
+
+      <rect x="250" y="21" width="170" height="46" rx="7" fill="#2f6df6"></rect>
+      <text x="264" y="37" font-size="12.5" font-weight="700" fill="#ffffff" dominant-baseline="central">颗粒度分类</text>
+      <text x="264" y="53" font-size="10" fill="#cfdffb" dominant-baseline="central">按簇数与每簇覆盖范围</text>
+
+      <rect x="250" y="165" width="170" height="46" rx="7" fill="#2f6df6"></rect>
+      <text x="264" y="181" font-size="12.5" font-weight="700" fill="#ffffff" dominant-baseline="central">实现方法分类</text>
+      <text x="264" y="197" font-size="10" fill="#cfdffb" dominant-baseline="central">按凭什么把点归堆</text>
+
+      <rect x="470" y="0" width="420" height="40" rx="6" fill="#ffffff" stroke="#c9d9f8" stroke-width="1.2"></rect>
+      <rect x="470" y="0" width="3" height="40" fill="#1f5ae0"></rect>
+      <text x="486" y="20" font-size="11.5" fill="#3c4557" dominant-baseline="central"><tspan font-weight="700" fill="#1b3a72">细聚类</tspan>　k 大、一簇只管一个子类：18 题分 5 摞，各 4/3/5/2/4 道</text>
+
+      <rect x="470" y="48" width="420" height="40" rx="6" fill="#ffffff" stroke="#f6d9bd" stroke-width="1.2"></rect>
+      <rect x="470" y="48" width="3" height="40" fill="#d96a2b"></rect>
+      <text x="486" y="68" font-size="11.5" fill="#3c4557" dominant-baseline="central"><tspan font-weight="700" fill="#7a3c10">粗聚类</tspan>　k 小、一簇并进多个子类：18 题只分 2 摞，9 对 9</text>
+
+      <rect x="470" y="96" width="420" height="40" rx="6" fill="#ffffff" stroke="#dbe6f8" stroke-width="1.2"></rect>
+      <rect x="470" y="96" width="3" height="40" fill="#2f6df6"></rect>
+      <text x="486" y="116" font-size="11.5" fill="#3c4557" dominant-baseline="central"><tspan font-weight="700" fill="#1b3a72">K-means 质心法</tspan>　按质心归堆，点交给最近的那个，直到不再换堆</text>
+
+      <rect x="470" y="144" width="420" height="40" rx="6" fill="#ffffff" stroke="#e4e7ed" stroke-width="1.2"></rect>
+      <rect x="470" y="144" width="3" height="40" fill="#6f8fbe"></rect>
+      <text x="486" y="164" font-size="11.5" fill="#3c4557" dominant-baseline="central"><tspan font-weight="700" fill="#1b3a72">层次聚类</tspan>　逐层合并，18 点合 16 次剩 2 团，横切一刀定堆数</text>
+
+      <rect x="470" y="192" width="420" height="40" rx="6" fill="#ffffff" stroke="#e4e7ed" stroke-width="1.2"></rect>
+      <rect x="470" y="192" width="3" height="40" fill="#6f8fbe"></rect>
+      <text x="486" y="212" font-size="11.5" fill="#3c4557" dominant-baseline="central"><tspan font-weight="700" fill="#1b3a72">DBSCAN 密度法</tspan>　例如 ε=1、minPts=3，邻居不足 3 个算噪声</text>
+
+      <rect x="470" y="240" width="420" height="40" rx="6" fill="#ffffff" stroke="#e4e7ed" stroke-width="1.2"></rect>
+      <rect x="470" y="240" width="3" height="40" fill="#6f8fbe"></rect>
+      <text x="486" y="260" font-size="11.5" fill="#3c4557" dominant-baseline="central"><tspan font-weight="700" fill="#1b3a72">谱聚类</tspan>　先连成图，剪成两块代价=被剪边数，取最小</text>
+    </svg>
+  </section>
+
+</main>
+</body>
+</html>
