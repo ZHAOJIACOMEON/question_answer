@@ -18,6 +18,53 @@ let fixedMode = false;
 let fixedChoiceId = null;
 
 const $ = id => document.getElementById(id);
+const RANDOM_CARD_KEY = 'memory-cards.lastRandomCardId';
+let pendingLoads = 0;
+let loadingTimer;
+const loadingScene = $('loadingScene');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function syncLoadingScene() {
+  if ($('globalLoading').classList.contains('is-active') && !reducedMotion.matches) {
+    loadingScene.play().catch(() => {}); // 自动播放受限时保留同一张书桌底图。
+  } else {
+    loadingScene.pause();
+  }
+}
+
+loadingScene.addEventListener('playing', () => loadingScene.classList.add('playing'));
+reducedMotion.addEventListener('change', syncLoadingScene);
+
+async function withGlobalLoading(task) {
+  const overlay = $('globalLoading');
+  if (++pendingLoads === 1) {
+    $('app').inert = true;
+    $('app').setAttribute('aria-busy', 'true');
+    $('fixedMask').inert = true;
+    // 快请求直接完成，避免切题库时画面闪一下。
+    if (!overlay.classList.contains('is-active')) {
+      loadingTimer = setTimeout(() => {
+        overlay.classList.add('is-active');
+        syncLoadingScene();
+      }, 180);
+    } else {
+      syncLoadingScene();
+    }
+  }
+  try {
+    return await task();
+  } finally {
+    if (--pendingLoads === 0) {
+      clearTimeout(loadingTimer);
+      overlay.classList.remove('is-active');
+      syncLoadingScene();
+      $('app').inert = false;
+      $('app').setAttribute('aria-busy', 'false');
+      $('fixedMask').inert = false;
+    }
+  }
+}
+
 const el = (tag, className) => {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -161,15 +208,18 @@ async function loadDecks() {
       currentDeck = deck.slug;
       currentIndex = 0;
       showingAnswer = false;
-      await loadAll();
+      await withGlobalLoading(loadAll).catch(showLoadError);
     };
     tabs.appendChild(button);
   });
 }
 
-async function loadCards() {
+async function loadCards(preferredCardId = null) {
   fixedMode = false;
   cards = await api('/api/cards?deck=' + encodeURIComponent(currentDeck));
+  if (preferredCardId !== null) {
+    currentIndex = Math.max(0, cards.findIndex(card => String(card.id) === preferredCardId));
+  }
   if (currentIndex >= cards.length) currentIndex = Math.max(0, cards.length - 1);
   const entries = await Promise.all(cards.map(async card => {
     try { return [card.id, await api(`/api/cards/${card.id}/decks`)]; }
@@ -235,7 +285,7 @@ async function startFixedStudy() {
 function exitFixedStudy() {
   fixedMode = false;
   fixedChoiceId = null;
-  loadCards();
+  return loadCards();
 }
 
 function updateFixedBtn() {
@@ -256,6 +306,7 @@ function imageSource(value) {
 function render() {
   updateFixedBtn();
   const total = cards.length;
+  $('randomBtn').hidden = fixedMode || !total;
   $('progressText').textContent = total ? `${currentIndex + 1} / ${total}` : '0 / 0';
   $('progressFill').style.width = total ? `${((currentIndex + 1) / total) * 100}%` : '0%';
 
@@ -294,7 +345,7 @@ function renderFlow(card) {
     const label = el('span');
     label.textContent = added ? `已加入${deck.name}` : deck.name;
     button.append(label);
-    button.onclick = () => toggleFlow(card.id, deck.slug);
+    button.onclick = () => withGlobalLoading(() => toggleFlow(card.id, deck.slug));
     actions.appendChild(button);
   });
 }
@@ -327,6 +378,21 @@ function next() {
 
 $('skipBtn').onclick = next;
 
+$('randomBtn').onclick = () => {
+  if (fixedMode || !cards.length) return;
+  if (cards.length > 1) {
+    const offset = 1 + Math.floor(Math.random() * (cards.length - 1));
+    currentIndex = (currentIndex + offset) % cards.length;
+  }
+  try {
+    localStorage.setItem(RANDOM_CARD_KEY, String(cards[currentIndex].id));
+  } catch {
+    toast('浏览器未能保存本次抽题');
+  }
+  showingAnswer = false;
+  render();
+};
+
 $('popoutBtn').onclick = event => {
   event.stopPropagation();
   const card = cards[currentIndex];
@@ -335,13 +401,10 @@ $('popoutBtn').onclick = event => {
   openAnswerWindow(src, card.question);
 };
 
-$('fixedBtn').onclick = () => {
-  if (fixedMode) exitFixedStudy();
-  else openFixedModal();
-};
+$('fixedBtn').onclick = () => withGlobalLoading(fixedMode ? exitFixedStudy : openFixedModal).catch(showLoadError);
 $('fixedClose').onclick = closeFixedModal;
 $('fixedMask').onclick = event => { if (event.target === $('fixedMask')) closeFixedModal(); };
-$('fixedStart').onclick = startFixedStudy;
+$('fixedStart').onclick = () => withGlobalLoading(startFixedStudy);
 $('flashcard').onclick = event => {
   if (event.target.closest('.card-note')) return;
   setAnswerOpen(!showingAnswer);
@@ -353,26 +416,37 @@ $('flashcard').onkeydown = event => {
   }
 };
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented) return;
+  if (pendingLoads || event.defaultPrevented) return;
   if ($('fixedMask').classList.contains('show')) {
     if (event.key === 'Escape') closeFixedModal();
     return;
   }
-  if (event.code === 'Space' && !['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName)) {
+  if (event.code === 'Space' && !['TEXTAREA', 'INPUT', 'BUTTON'].includes(document.activeElement.tagName)) {
     event.preventDefault();
     setAnswerOpen(!showingAnswer);
   }
   if (event.key === 'ArrowRight') next();
 });
 
-async function loadAll() {
+async function loadAll(preferredCardId = null) {
   await loadDecks();
-  await loadCards();
+  await loadCards(preferredCardId);
 }
 
-loadAll().catch(error => {
+function showLoadError(error) {
+  $('randomBtn').hidden = true;
   $('progressText').textContent = '连接失败';
   $('cardQuestion').textContent = '暂时无法连接题库';
   $('answerComponent').show({ type: 'text', value: error.message });
   toast('加载失败：' + error.message);
-});
+}
+
+function loadInitialDeck() {
+  let savedId = null;
+  try {
+    savedId = localStorage.getItem(RANDOM_CARD_KEY);
+  } catch { /* 浏览器禁用本地存储时从第一题开始。 */ }
+  return loadAll(savedId);
+}
+
+withGlobalLoading(loadInitialDeck).catch(showLoadError);

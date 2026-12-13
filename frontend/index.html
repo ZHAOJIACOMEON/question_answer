@@ -5,10 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#efe9df">
 <title>记忆卡片</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="iconfont.css?v=20261211-1">
-<link rel="stylesheet" href="style.css?v=20261213-52">
+<link rel="stylesheet" href="style.css?v=20261213-61">
 </head>
 <body>
+<div class="global-loading is-active" id="globalLoading" role="status" aria-label="正在准备记忆卡片">
+  <video class="loading-scene" id="loadingScene" src="images/window-light.mp4" muted playsinline loop preload="none" aria-hidden="true"></video>
+</div>
 <div class="background-dapples" aria-hidden="true">
   <div class="background-dapples-track">
     <span class="background-dapple large" style="--x: 13%; --y: 18%; --delay: -1s"></span>
@@ -31,7 +37,7 @@
     <span class="background-dapple small" style="--x: 64%; --y: 84%; --delay: -1.4s"></span>
   </div>
 </div>
-<div class="app">
+<div class="app" id="app" inert aria-busy="true">
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark">记</span>
@@ -42,7 +48,7 @@
     </div>
     <nav class="deck-tabs" aria-label="题库切换">
       <div class="tab-list" id="tabs"></div>
-      <div class="progress-cluster"><span id="progressText">加载中…</span><div class="progress-meter" aria-label="当前进度"><span id="progressFill"></span></div></div>
+      <div class="progress-cluster"><span id="progressText"></span><div class="progress-meter" aria-label="当前进度"><span id="progressFill"></span></div></div>
     </nav>
   </header>
 
@@ -72,6 +78,7 @@
         </div>
       </div>
       <div class="card-top-actions">
+        <button class="skip-button" id="randomBtn" type="button" title="从当前题库随机抽题" hidden>随机抽题</button>
         <button class="skip-button" id="skipBtn" title="跳过这一题">跳过</button>
         <button class="skip-button popout-btn" id="popoutBtn" title="在新窗口打开" hidden>新窗口打开</button>
       </div>
@@ -102,6 +109,6 @@
   </div>
 </div>
 
-<script src="app.js?v=20261213-3"></script>
+<script src="app.js?v=20261213-7"></script>
 </body>
 </html>
