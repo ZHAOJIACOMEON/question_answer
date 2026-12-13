@@ -32,6 +32,60 @@ body::before {
   pointer-events: none;
   background: radial-gradient(ellipse at 85% -8%, rgba(255,255,255,.86), transparent 48%);
 }
+/* 背景上的阳光沿斜向轨迹移动，光斑各自闪烁。 */
+.background-dapples {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.background-dapples::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(255, 250, 218, .58), rgba(255, 239, 195, .16) 27%, transparent 60%),
+    conic-gradient(from 98deg at 0% 0%, transparent 0deg, rgba(255, 246, 212, .18) 8deg, transparent 15deg, rgba(255, 246, 212, .15) 25deg, transparent 34deg, rgba(255, 246, 212, .12) 43deg, transparent 54deg);
+  transform-origin: top left;
+  animation: background-sun-rays 9s ease-in-out infinite alternate;
+}
+.background-dapples-track {
+  position: absolute;
+  inset: -12%;
+  animation: background-sun-travel 12s ease-in-out infinite alternate;
+}
+.background-dapple {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  aspect-ratio: 1.65;
+  border-radius: 48% 62% 45% 58% / 55% 43% 62% 48%;
+  background: radial-gradient(ellipse, rgba(255, 252, 226, .58) 0 52%, rgba(255, 242, 199, .32) 72%, transparent 100%);
+  filter: blur(1px);
+  transform: rotate(-30deg);
+  animation: background-sun-flicker 4s ease-in-out var(--delay) infinite alternate;
+}
+.background-dapple.large { --size: clamp(80px, 12vw, 180px); }
+.background-dapple.medium { --size: clamp(50px, 7vw, 110px); }
+.background-dapple.small { --size: clamp(25px, 3.5vw, 55px); }
+@keyframes background-sun-rays {
+  from { opacity: .65; transform: rotate(-2deg) scale(1); }
+  to { opacity: 1; transform: rotate(2deg) scale(1.04); }
+}
+@keyframes background-sun-travel {
+  from { transform: translate3d(-9%, 5%, 0); }
+  to { transform: translate3d(9%, -5%, 0); }
+}
+@keyframes background-sun-flicker {
+  0%, 100% { opacity: .48; }
+  45% { opacity: .95; }
+  70% { opacity: .58; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .background-dapples::before, .background-dapples-track, .background-dapple { animation: none; }
+}
 button, textarea { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 .app { position: relative; z-index: 1; width: min(1220px, 100%); height: 100dvh; margin: 0 auto; padding: 14px 22px 12px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
