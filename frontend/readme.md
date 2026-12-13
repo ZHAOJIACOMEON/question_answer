@@ -53,31 +53,79 @@
 
 ---
 
-## 快速开始
+## 启动方式汇总
 
-### 1. 启动后端（同时提供前端静态页面与 API）
+项目有两种启动方式。日常使用推荐让 FastAPI 同时提供 API 和前端静态文件，前端单独启动适合只调试页面样式。
+
+### 方式一：后端同时托管前端（推荐）
+
+在项目根目录执行：
 
 ```bash
 cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8123
+# macOS / Linux，首次使用时执行一次
+python3 -m venv .venv
+source .venv/bin/activate
+# Windows PowerShell，首次使用时执行一次
+# python -m venv .venv
+# .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --reload --port 8123
 ```
 
-### 2. 打开前端
+然后访问 <http://127.0.0.1:8123>。这个进程会同时提供：
 
-浏览器访问 <http://127.0.0.1:8123> 即可（后端会把 `frontend/` 作为静态站点挂载）。
+- 前端页面：<http://127.0.0.1:8123>
+- API 文档：<http://127.0.0.1:8123/docs>
+- 接口地址：`http://127.0.0.1:8123/api/...`
 
-前端会自动探测 `8123` / `18123` 端口，本地直接打开 `index.html` 也能连上接口。
+如果 `8123` 端口已被占用，可以改用 `18123`：
 
----
+```bash
+python -m uvicorn main:app --reload --port 18123
+```
 
-## 题目同步
+前端会自动探测 `8123` 和 `18123` 这两个本地 API 端口。停止服务时在终端按 `Ctrl+C`。
 
-`frontend/question/question.md` 是题目清单的唯一数据源：每条带编号的题目（如 `1. 线性关系如何理解？`）对应 `frontend/question/01.html`。
+### 方式二：前后端分别启动
+
+先启动后端。在一个终端执行：
+
+```bash
+cd backend
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell
+# .venv\Scripts\Activate.ps1
+python -m uvicorn main:app --reload --port 8123
+```
+
+再启动前端。在另一个终端执行：
+
+```bash
+cd frontend
+python -m http.server 5500
+```
+
+然后访问 <http://127.0.0.1:5500>。前端页面会把 API 请求发送到 `8123`，后端已配置跨域访问。
+
+只用 `file://` 直接打开 `index.html` 不适合作为完整运行方式，因为组件答案 iframe 和静态资源需要 HTTP 服务。调试前端时使用上面的静态服务器即可。
+
+### 题目同步
+
+启动后端前后都可以同步题目。在项目根目录执行：
 
 ```bash
 python3 backend/sync_questions.py
 ```
+
+同步完成后刷新页面即可看到更新结果。
+
+---
+
+## 题目同步规则
+
+`frontend/question/question.md` 是题目清单的唯一数据源：每条带编号的题目（如 `1. 线性关系如何理解？`）对应 `frontend/question/01.html`。
 
 规则：
 

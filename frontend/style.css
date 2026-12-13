@@ -54,39 +54,52 @@ button { -webkit-tap-highlight-color: transparent; }
 .card-wrap { position: relative; min-height: 0; }
 .flashcard { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: hidden; cursor: pointer; outline: none; border: 1px solid rgba(255,255,255,.98); border-top: 2px solid rgba(255,255,255,.98); border-radius: 21px; color: var(--ink); background: transparent; box-shadow: var(--shadow); transition: box-shadow .25s ease; }
 
-/* 斑驳窗光沿固定方向匀速移动，模拟太阳从一侧升起、落向另一侧。 */
+/* 斑驳窗光沿固定方向匀速移动。每片光斑都用不规则叶隙轮廓，边缘柔化后叠在卡片上。 */
 .sun-dapples {
-  --spot: rgba(255,255,255,1) 15%, rgba(255,255,255,1) 35%, rgba(255,254,249,.78) 45%, transparent 55%;
-  --soft-spot: rgba(255,255,255,.9) 6%, rgba(255,255,255,.9) 28%, rgba(255,253,247,.58) 48%, transparent 62%;
   position: absolute;
-  inset: -26%;
+  inset: -28%;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
   transform-origin: 50% 5%;
   animation: daylight-sweep 36s linear -6s infinite;
-}
-.sun-dapples::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 3.6% 4.5% at 25% 25%, var(--spot)),
-    radial-gradient(ellipse 1.2% 1.7% at 29% 29%, var(--spot)),
-    radial-gradient(ellipse 9.2% 9.8% at 63% 24%, var(--soft-spot)),
-    radial-gradient(ellipse 3.5% 5% at 24% 49%, var(--spot)),
-    radial-gradient(ellipse 4.4% 3.3% at 55% 45%, var(--spot)),
-    radial-gradient(ellipse 5.6% 4.3% at 71% 58%, var(--soft-spot)),
-    radial-gradient(ellipse 6.1% 4.8% at 31% 70%, var(--soft-spot)),
-    radial-gradient(ellipse 3.3% 5% at 72% 75%, var(--spot)),
-    linear-gradient(43deg,
-      transparent 21%, rgba(255,253,246,.42) 27% 33%, transparent 38%,
-      rgba(125,102,79,.17) 42% 44%, transparent 48%,
-      rgba(255,254,248,.46) 52% 57%, transparent 61%,
-      rgba(125,102,79,.15) 65% 67%, transparent 71%,
-      rgba(255,254,250,.54) 75% 82%, transparent 90%);
+  filter: blur(2px) saturate(108%);
   transition: opacity .4s ease;
 }
-.flashcard.answer-open .sun-dapples::before { opacity: .5; }
+.dapple {
+  position: absolute;
+  display: block;
+  width: var(--w);
+  height: var(--h);
+  left: var(--x);
+  top: var(--y);
+  opacity: var(--alpha);
+  transform: rotate(var(--r));
+  clip-path: polygon(50% 0%, 72% 9%, 93% 31%, 100% 55%, 86% 80%, 63% 96%, 35% 100%, 10% 82%, 0% 54%, 11% 25%, 29% 7%);
+  background: radial-gradient(ellipse at 48% 43%, rgba(255,255,249,.93) 0 22%, rgba(255,248,221,.64) 51%, rgba(250,224,175,.12) 78%, transparent 100%);
+  box-shadow: 0 0 26px 12px rgba(255,226,175,.16);
+}
+.dapple-01 { --x: 8%; --y: 9%; --w: 9%; --h: 16%; --r: -22deg; --alpha: .68; }
+.dapple-02 { --x: 53%; --y: 14%; --w: 8%; --h: 13%; --r: 31deg; --alpha: .56; }
+.dapple-03 { --x: 78%; --y: 63%; --w: 7%; --h: 15%; --r: -11deg; --alpha: .61; }
+.dapple-04 { --x: 24%; --y: 5%; --w: 6.5%; --h: 10%; --r: 13deg; --alpha: .52; }
+.dapple-05 { --x: 68%; --y: 8%; --w: 7%; --h: 9%; --r: -17deg; --alpha: .48; }
+.dapple-06 { --x: 14%; --y: 35%; --w: 6%; --h: 11%; --r: 24deg; --alpha: .58; }
+.dapple-07 { --x: 47%; --y: 31%; --w: 7%; --h: 6%; --r: -18deg; --alpha: .46; }
+.dapple-08 { --x: 87%; --y: 28%; --w: 6.5%; --h: 10%; --r: -27deg; --alpha: .45; }
+.dapple-09 { --x: 7%; --y: 61%; --w: 7%; --h: 6%; --r: 15deg; --alpha: .47; }
+.dapple-10 { --x: 42%; --y: 70%; --w: 6%; --h: 11%; --r: -8deg; --alpha: .57; }
+.dapple-11 { --x: 34%; --y: 13%; --w: 4.2%; --h: 7%; --r: 9deg; --alpha: .42; }
+.dapple-12 { --x: 42%; --y: 20%; --w: 3.5%; --h: 8%; --r: -20deg; --alpha: .5; }
+.dapple-13 { --x: 9%; --y: 23%; --w: 4%; --h: 6%; --r: 18deg; --alpha: .44; }
+.dapple-14 { --x: 32%; --y: 43%; --w: 4.5%; --h: 7%; --r: -28deg; --alpha: .46; }
+.dapple-15 { --x: 54%; --y: 47%; --w: 3.8%; --h: 6%; --r: 23deg; --alpha: .43; }
+.dapple-16 { --x: 70%; --y: 38%; --w: 4.3%; --h: 7%; --r: -13deg; --alpha: .48; }
+.dapple-17 { --x: 21%; --y: 67%; --w: 3.7%; --h: 8%; --r: 26deg; --alpha: .45; }
+.dapple-18 { --x: 61%; --y: 72%; --w: 4.5%; --h: 6%; --r: -24deg; --alpha: .42; }
+.dapple-19 { --x: 89%; --y: 77%; --w: 3.8%; --h: 8%; --r: 12deg; --alpha: .5; }
+.dapple-20 { --x: 4%; --y: 87%; --w: 4.6%; --h: 6%; --r: -16deg; --alpha: .4; }
+.flashcard.answer-open .sun-dapples { opacity: .48; }
 @keyframes daylight-sweep {
   0% { transform: translate3d(-10%, 6%, 0); opacity: 0; }
   8%, 92% { opacity: 1; }
