@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#efe9df">
 <title>记忆卡片</title>
 <link rel="stylesheet" href="iconfont.css?v=20261211-1">
-<link rel="stylesheet" href="style.css?v=20261213-49">
+<link rel="stylesheet" href="style.css?v=20261213-52">
 </head>
 <body>
 <div class="background-dapples" aria-hidden="true">
@@ -71,7 +71,10 @@
           <div class="card-note" id="cardNote"></div>
         </div>
       </div>
-      <button class="skip-button" id="skipBtn" title="跳过这一题">跳过</button>
+      <div class="card-top-actions">
+        <button class="skip-button" id="skipBtn" title="跳过这一题">跳过</button>
+        <button class="skip-button popout-btn" id="popoutBtn" title="在新窗口打开" hidden>新窗口打开</button>
+      </div>
     </div>
 
     <section class="action-area">
@@ -99,6 +102,6 @@
   </div>
 </div>
 
-<script src="app.js?v=20261211-25"></script>
+<script src="app.js?v=20261213-3"></script>
 </body>
 </html>

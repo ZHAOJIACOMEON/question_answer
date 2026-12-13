@@ -173,6 +173,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .flashcard.answer-open .answer-panel { flex: 1 1 auto; padding: 6px clamp(16px, 2.6vw, 28px) clamp(8px, 1.6vw, 16px); border-color: transparent; opacity: 1; visibility: visible; transition-delay: 0s; }
 answer-component { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; }
 answer-component iframe { display: block; width: 100%; height: 100%; min-height: 280px; border: 0; background: transparent; }
+answer-component iframe { display: block; width: 100%; height: 100%; min-height: 280px; border: 0; background: transparent; }
 .answer-text { color: #344148; font-size: clamp(15px, 1.7vw, 21px); line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .answer-text img { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; object-fit: contain; border-radius: 10px; box-shadow: 0 10px 24px rgba(90,64,45,.12); }
 .card-note { position: relative; z-index: 1; padding: 12px 15px; border-left: 3px solid var(--olive); color: #617052; background: rgba(246,246,231,.78); border-radius: 0 8px 8px 0; font-size: 12px; line-height: 1.55; }
@@ -186,6 +187,8 @@ answer-component iframe { display: block; width: 100%; height: 100%; min-height:
 .primary-button:hover { background: var(--peach-deep); border-color: var(--peach-deep); color: #fffaf2; transform: translateY(-1px); }
 .skip-button { position: absolute; top: 16px; right: 20px; z-index: 3; padding: 2px 0; border: 0; border-bottom: 1px solid rgba(45,51,48,.3); border-radius: 0; background: transparent; color: var(--ink-soft); font-size: 12px; cursor: pointer; box-shadow: none; transition: color .15s ease, border-color .15s ease; }
 .skip-button:hover { color: var(--ink); border-color: var(--ink); background: transparent; transform: none; box-shadow: none; }
+.card-top-actions { position: absolute; top: 16px; right: 20px; z-index: 3; display: flex; align-items: baseline; gap: 18px; }
+.card-top-actions .skip-button { position: static; }
 .pin-button { padding: 7px 14px; border: 1px solid rgba(45,51,48,.24); border-radius: 8px; color: var(--ink-soft); background: rgba(255,250,240,1); cursor: pointer; font-size: 12px; box-shadow: 0 4px 10px rgba(77,59,43,.08); transition: all .18s ease; }
 .pin-button:hover { border-color: var(--peach); background: #fffdf8; color: var(--ink); transform: translateY(-1px); }
 .pin-button.active { border-color: transparent; color: #fffaf4; background: linear-gradient(135deg, var(--peach) 0%, var(--peach-deep) 100%); box-shadow: 0 5px 12px rgba(166,83,67,.3); }

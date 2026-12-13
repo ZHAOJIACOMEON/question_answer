@@ -79,6 +79,40 @@ class AnswerComponent extends HTMLElement {
 
 customElements.define('answer-component', AnswerComponent);
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]
+  ));
+}
+
+// 在新窗口里打开题目答案，页面顶部展示标题，下方用 iframe 承载原题。
+function openAnswerWindow(src, title) {
+  let win;
+  try { win = window.open('', '_blank'); }
+  catch { win = null; }
+  if (!win) return toast('浏览器拦截了弹窗，请允许后重试');
+  const safeTitle = escapeHtml(title || '题目答案');
+  const safeSrc = escapeHtml(src);
+  win.document.open();
+  win.document.write(
+    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+    `<title>${safeTitle}</title>` +
+    '<style>' +
+    'html,body{height:100%;margin:0}' +
+    'body{display:flex;flex-direction:column;font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#efe9df;color:#20282c}' +
+    '.popout-head{display:flex;align-items:baseline;gap:12px;padding:16px 24px;border-bottom:1px solid rgba(45,51,48,.14);background:#fffdfa}' +
+    '.popout-head h1{font-size:18px;font-weight:640;letter-spacing:-.02em;line-height:1.35;margin:0}' +
+    '.popout-head .tag{flex:none;font-size:11px;color:#8f9694;letter-spacing:.14em;text-transform:uppercase}' +
+    '.popout-frame{flex:1 1 auto;border:0;width:100%;height:100%;background:transparent}' +
+    '</style></head><body>' +
+    `<div class="popout-head"><span class="tag">题目</span><h1>${safeTitle}</h1></div>` +
+    `<iframe class="popout-frame" src="${safeSrc}" title="${safeTitle}"></iframe>` +
+    '</body></html>'
+  );
+  win.document.close();
+}
+
 async function api(path, options) {
   const bases = [activeApiBase, ...API_BASES.filter(base => base !== activeApiBase)];
   let lastError = new Error('本地接口无法连接');
@@ -238,6 +272,8 @@ function render() {
   $('cardQuestion').textContent = card.question;
   $('answerComponent').show({ type: card.answer_type || 'text', ref: card.answer_ref, value: card.answer });
   $('cardNote').textContent = card.note || '';
+  const isComponent = (card.answer_type || 'text') === 'component' && /^\d{2,}$/.test(card.answer_ref || '');
+  $('popoutBtn').hidden = !isComponent;
   renderFlow(card);
   setAnswerOpen(showingAnswer);
 
@@ -290,6 +326,14 @@ function next() {
 }
 
 $('skipBtn').onclick = next;
+
+$('popoutBtn').onclick = event => {
+  event.stopPropagation();
+  const card = cards[currentIndex];
+  if (!card) return;
+  const src = new URL(`/question/${card.answer_ref}.html?t=${Date.now()}`, location.href).href;
+  openAnswerWindow(src, card.question);
+};
 
 $('fixedBtn').onclick = () => {
   if (fixedMode) exitFixedStudy();
