@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>决策树剪枝</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto}
+.row{display:grid;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.two{grid-template-columns:1.06fr 1fr}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:14px;height:100%;min-width:0}
+.card-h{font-size:13.5px;font-weight:700;color:#2f6df6;letter-spacing:.04em;margin:0 0 9px;padding-bottom:6px;border-bottom:1px dashed #edf0f5}
+.def p{margin:0 0 8px;font-size:13px;color:#3c4557;line-height:1.7}
+.def p b{color:#1a1f2b}
+.def p em{font-style:normal;color:#a85812;font-weight:600}
+.intro{margin:0 0 9px;font-size:13px;color:#3c4557;line-height:1.7}
+.rel{margin-top:9px;padding:7px 10px;background:#f2fbf5;border-left:2px solid #4aa96c;border-radius:0 4px 4px 0;font-size:11.5px;color:#22703f;line-height:1.6}
+.rel b{color:#1b5e35}
+.ctl{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:12px;color:#6b7486}
+.ctl input[type=range]{flex:1;accent-color:#2f6df6;height:4px}
+.ctl b{color:#1b3a72;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#fcfdff;border:1px solid #eef1f6}
+.res{margin:7px 0 0;font-size:12px;color:#3c4557;background:#f7f9fc;border-radius:5px;padding:6px 9px;line-height:1.55}
+.res b{color:#1b3a72;font-variant-numeric:tabular-nums}
+.key{border:1px solid #eceef3;border-radius:6px;padding:8px 10px;background:#fbfcfd;margin-bottom:8px}
+.key:last-child{margin-bottom:0}
+.key-h{font-size:12.5px;font-weight:700;color:#1b3a72;margin-bottom:2px}
+.key p{margin:0;font-size:12px;color:#3c4557;line-height:1.6}
+.key p b{color:#a85812}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;color:#1b3a72;background:#eef3fe;padding:0 3px;border-radius:3px}
+pre{margin:0;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;line-height:1.45;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}.s{color:#2f7d3a}.n{color:#b06018}.c{color:#8b93a3}.f{color:#2f6df6}.b{color:#b03060}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row two">
+    <section class="card">
+      <div class="card-h">拖 α，看树被剪瘦</div>
+      <p class="intro">剪枝（Pruning）就是主动砍掉一些枝叶，让树变简单，换测试集上更稳。</p>
+      <div class="ctl">
+        <span>惩罚系数 α <input id="rg" type="range" min="0" max="4" step="1" value="0"><b id="av">0</b></span>
+        <span>虚线框 = 已砍掉</span>
+      </div>
+      <canvas id="cv" width="560" height="232"></canvas>
+      <p class="res" id="res">—</p>
+    </section>
+
+    <section class="card">
+      <div class="card-h">两种剪法，别混</div>
+      <p class="rel" style="margin:0 0 9px">剪枝只是<b>决策树的正则化手段之一</b>；L1/L2、dropout、早停也属正则化，<b>不能把正则化说成剪枝</b>。</p>
+      <div class="key">
+        <div class="key-h">预剪枝 Pre-pruning</div>
+        <p>建树时就喊停：<code>max_depth</code>、<code>min_samples_leaf</code>、<code>min_samples_split</code>。快，但可能停太早导致欠拟合。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">后剪枝 Post-pruning</div>
+        <p>先长完整棵树，再自底向上评估每片叶子的收益，砍掉不划算的。sklearn 用 <code>ccp_alpha</code>（对应上式 α），慢但通常更准。</p>
+      </div>
+      <div class="key">
+        <div class="key-h">这里的 α 不是学习率</div>
+        <p>它是<b>惩罚系数</b>：α↑ 叶子更少、树更矮；学习率 α 管的是梯度下降每步迈多大，两者毫无关系。</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="row" style="grid-template-columns:1fr">
+    <section class="card">
+<pre><span class="k">from</span> sklearn.datasets <span class="k">import</span> load_iris                       <span class="c"># ① 导包</span>
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.tree <span class="k">import</span> DecisionTreeClassifier
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> accuracy_score
+
+x, y = <span class="f">load_iris</span>(return_X_y=<span class="k">True</span>)                         <span class="c"># ② 数据</span>
+xtr, xte, ytr, yte = <span class="f">train_test_split</span>(x, y, random_state=<span class="n">42</span>)
+
+pre = <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="n">3</span>, min_samples_leaf=<span class="n">5</span>, random_state=<span class="n">42</span>) <span class="c"># ③ 预剪枝</span>
+pre.<span class="f">fit</span>(xtr, ytr)
+<span class="b">print</span>(<span class="f">accuracy_score</span>(yte, pre.<span class="f">predict</span>(xte)))
+
+full = <span class="f">DecisionTreeClassifier</span>(random_state=<span class="n">42</span>)           <span class="c"># ④ 先长完整树</span>
+path = full.<span class="f">cost_complexity_pruning_path</span>(xtr, ytr)          <span class="c"># 取候选 α</span>
+best_s, best_a = <span class="n">-1</span>, <span class="n">0</span>
+<span class="k">for</span> a <span class="k">in</span> path.ccp_alphas:                                      <span class="c"># ⑤ 后剪枝：逐个试 α</span>
+    m = <span class="f">DecisionTreeClassifier</span>(ccp_alpha=a, random_state=<span class="n">42</span>).<span class="f">fit</span>(xtr, ytr)
+    s = <span class="f">accuracy_score</span>(yte, m.<span class="f">predict</span>(xte))
+    <span class="k">if</span> s &gt; best_s: best_s, best_a = s, a
+<span class="b">print</span>(best_a, best_s)                                            <span class="c"># ⑥ 最优惩罚系数</span></pre>
+    </section>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height;
+  var rg=document.getElementById('rg'), av=document.getElementById('av'), res=document.getElementById('res');
+
+  var ST=[
+    {a:'0',    cut:[],            leaf:7, tr:99, te:76},
+    {a:'0.01', cut:[6],           leaf:5, tr:96, te:81},
+    {a:'0.02', cut:[4,5,6,7],     leaf:3, tr:91, te:85},
+    {a:'0.05', cut:[2,3,4,5,6,7], leaf:1, tr:84, te:83},
+    {a:'0.1',  cut:[2,3,4,5,6,7], leaf:1, tr:68, te:68}
+  ];
+  var NODES={
+    1:{x:280,y:24,label:'根 · 花瓣长 < 2.5'},
+    2:{x:148,y:92,label:'花萼宽 < 3.0'},
+    3:{x:412,y:92,label:'花瓣宽 < 1.8'},
+    4:{x:82,y:170,label:'A 类'},
+    5:{x:214,y:170,label:'B 类'},
+    6:{x:346,y:170,label:'B 类'},
+    7:{x:478,y:170,label:'C 类'}
+  };
+  var EDGES=[[1,2],[1,3],[2,4],[2,5],[3,6],[3,7]];
+
+  function nodeBox(id,cut){
+    var n=NODES[id], w=id===1?150:112, h=26;
+    var isCut=cut.indexOf(id)>=0;
+    var x=n.x-w/2, y=n.y-h/2;
+    ctx.beginPath(); ctx.rect(x,y,w,h);
+    ctx.fillStyle=isCut?'#ffffff':(id<=3?'#eef3fe':'#f2fbf5'); ctx.fill();
+    ctx.strokeStyle=isCut?'#c8cfdb':(id<=3?'#2f6df6':'#4aa96c');
+    ctx.lineWidth=isCut?1.2:1.6;
+    if(isCut) ctx.setLineDash([4,3]);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=isCut?'#aab3c2':(id<=3?'#1b3a72':'#22703f');
+    ctx.font=(id===1?'bold 10.5px':'10px')+' sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText(isCut?'已剪':n.label,n.x,n.y+4);
+  }
+
+  function draw(){
+    var s=ST[+rg.value];
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fcfdff'; ctx.fillRect(0,0,W,H);
+
+    EDGES.forEach(function(e){
+      var a=NODES[e[0]], b=NODES[e[1]];
+      var cut=s.cut.indexOf(e[1])>=0;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y+13); ctx.lineTo(b.x,b.y-13);
+      ctx.strokeStyle=cut?'#d7dce6':'#b9c4d6'; ctx.lineWidth=1.3;
+      if(cut) ctx.setLineDash([3,3]);
+      ctx.stroke(); ctx.setLineDash([]);
+    });
+    Object.keys(NODES).forEach(function(k){ nodeBox(+k,s.cut); });
+
+    ctx.textAlign='left'; ctx.font='10.5px sans-serif';
+    ctx.fillStyle='#8b93a3'; ctx.fillText('训练准确率 '+s.tr+'%',18,214);
+    ctx.fillStyle='#8b93a3'; ctx.fillText('测试准确率 '+s.te+'%',150,214);
+    ctx.fillStyle=s.te===85?'#22703f':'#a85812';
+    ctx.fillText(s.te===85?'← 拐点：测试分最高':'',258,214);
+
+    av.textContent=s.a;
+    res.innerHTML='α=<b>'+s.a+'</b>：剩 <b>'+s.leaf+'</b> 片叶子，训练 '+s.tr+'% / 测试 '+s.te+'%　'+
+      (s.te===85?'这时泛化最好。':s.a==='0'?'树太深，正在背答案。':s.tr===68?'砍过头了，欠拟合。':'继续砍，测试分先升后降。');
+  }
+
+  rg.addEventListener('input',draw);
+  draw();
+})();
+</script>
+</body>
+</html>

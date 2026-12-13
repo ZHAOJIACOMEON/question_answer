@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>集成学习与分类</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto}
+.row{display:grid;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.two{grid-template-columns:1fr 1.3fr}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:14px;height:100%;min-width:0}
+.card-h{font-size:13.5px;font-weight:700;color:#2f6df6;letter-spacing:.04em;margin:0 0 9px;padding-bottom:6px;border-bottom:1px dashed #edf0f5}
+.card-h.o{color:#a85812}
+.cmp{width:100%;border-collapse:collapse;table-layout:fixed}
+.cmp th,.cmp td{border:1px solid #e4e7ed;padding:8px 9px;font-size:12px;line-height:1.55;text-align:left;vertical-align:top;word-break:break-word}
+.cmp th{background:#f7f9fc;color:#5b6474;font-weight:600;font-size:11.5px;text-align:center}
+.cmp th:first-child{width:68px}
+.cmp td:first-child{background:#fbfcfd;color:#1b3a72;font-weight:600;width:64px}
+.cmp td b{color:#a85812}
+p.lead{margin:0 0 8px;font-size:13px;color:#3c4557;line-height:1.7}
+p.lead b{color:#1a1f2b}
+p.lead em{font-style:normal;color:#a85812;font-weight:600}
+.fml{font-family:"Times New Roman",Georgia,serif;font-size:14px;color:#1a1f2b;background:#f7f9fc;border:1px solid #e8ecf3;border-radius:6px;padding:8px 11px;line-height:1.85;margin-bottom:6px}
+.fml sub,.fml sup{font-size:.68em}
+.sym{font-size:11.5px;color:#5b6474;line-height:1.7}
+.sym b{color:#2f6df6;font-weight:600}
+.vs{display:flex;gap:8px;margin-top:9px}
+.vs div{flex:1;border-radius:5px;padding:7px 9px;font-size:11.5px;line-height:1.55}
+.vs .l{background:#eaf5ee;color:#22703f;border-left:2px solid #4aa96c}
+.vs .r{background:#eef3fe;color:#1b4fd0;border-left:2px solid #2f6df6}
+.vs b{display:block;font-weight:700;margin-bottom:1px}
+.ctl{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:12px;color:#6b7486}
+.ctl input[type=range]{flex:1;accent-color:#2f6df6;height:4px}
+.ctl b{color:#1b3a72;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#fcfdff;border:1px solid #eef1f6}
+.res{margin:7px 0 0;font-size:12px;color:#3c4557;background:#f7f9fc;border-radius:5px;padding:6px 9px;line-height:1.55}
+.res b{color:#1b3a72;font-variant-numeric:tabular-nums}
+.key{border:1px solid #eceef3;border-radius:6px;padding:8px 10px;background:#fbfcfd;margin-bottom:8px}
+.key:last-child{margin-bottom:0}
+.key-h{font-size:12.5px;font-weight:700;color:#1b3a72;margin-bottom:2px}
+.key p{margin:0;font-size:12px;color:#3c4557;line-height:1.6}
+.key p b{color:#a85812}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;color:#1b3a72;background:#eef3fe;padding:0 3px;border-radius:3px}
+pre{margin:0;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;line-height:1.45;overflow-x:auto;white-space:pre;color:#1a1f2b}
+.k{color:#8b2fbf}.s{color:#2f7d3a}.n{color:#b06018}.c{color:#8b93a3}.f{color:#2f6df6}.b{color:#b03060}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row two">
+    <section class="card">
+      <div class="card-h">集成学习 Ensemble Learning</div>
+      <p class="lead">一种<b>方法</b>：把多个模型的结果合起来用，像三个臭皮匠顶个诸葛亮。单个模型各有偏差，<em>投票或取平均</em>能互相抵消，得到更稳的结论。</p>
+      <div class="fml">
+        分类：ŷ = argmax<sub>c</sub> Σ<sub>i=1</sub><sup>m</sup> [ h<sub>i</sub>(x) = c ]<br>
+        回归：ŷ = (1/m) Σ<sub>i=1</sub><sup>m</sup> h<sub>i</sub>(x)
+      </div>
+      <div class="sym"><b>m</b> 模型个数 · <b>h<sub>i</sub>(x)</b> 第 i 个模型的输出 · <b>c</b> 候选类别 · <b>[·]</b> 成立记 1，否则 0</div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">Bagging 与 Boosting 对比</div>
+      <table class="cmp">
+        <tr><th></th><th>Bagging</th><th>Boosting</th></tr>
+        <tr><td>怎么练</td><td>并行：各模型看不同抽样，同时训练</td><td>串行：一个接一个,后者补前者的错</td></tr>
+        <tr><td>解决什么</td><td>降<b>方差</b>——模型太敏感、忽高忽低</td><td>降<b>偏差</b>——模型太简单、系统性猜错</td></tr>
+        <tr><td>怎么合成</td><td>投票或取平均，大家平起平坐</td><td>加权累加，练得好的权重更高</td></tr>
+        <tr><td>代表算法</td><td>随机森林</td><td>XGBoost、LightGBM、AdaBoost</td></tr>
+      </table>
+    </section>
+  </div>
+
+  <div class="row" style="grid-template-columns:1fr">
+    <section class="card">
+        <pre># 鸢尾花分类任务上的集成方法对比实验，跑三次准确率：</pre><br>
+<pre><span class="k">from</span> sklearn.datasets <span class="k">import</span> load_iris                       <span class="c"># ① 导包</span>
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.tree <span class="k">import</span> DecisionTreeClassifier
+<span class="k">from</span> sklearn.neighbors <span class="k">import</span> KNeighborsClassifier
+<span class="k">from</span> sklearn.linear_model <span class="k">import</span> LogisticRegression
+<span class="k">from</span> sklearn.ensemble <span class="k">import</span> VotingClassifier, RandomForestClassifier
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> accuracy_score
+
+x, y = <span class="f">load_iris</span>(return_X_y=<span class="k">True</span>)                         <span class="c"># ② 数据：分类任务</span>
+xtr, xte, ytr, yte = <span class="f">train_test_split</span>(x, y, random_state=<span class="n">42</span>)
+
+dt = <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="n">3</span>, random_state=<span class="n">42</span>).<span class="f">fit</span>(xtr, ytr)  <span class="c"># ③ 单模型基线</span>
+<span class="b">print</span>(<span class="f">accuracy_score</span>(yte, dt.<span class="f">predict</span>(xte)))
+
+vote = <span class="f">VotingClassifier</span>([                                     <span class="c"># ④ 集成：硬投票</span>
+    (<span class="s">'dt'</span>, <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="n">3</span>, random_state=<span class="n">42</span>)),
+    (<span class="s">'knn'</span>, <span class="f">KNeighborsClassifier</span>(n_neighbors=<span class="n">5</span>)),
+    (<span class="s">'lr'</span>, <span class="f">LogisticRegression</span>(max_iter=<span class="n">200</span>))
+], voting=<span class="s">'hard'</span>).<span class="f">fit</span>(xtr, ytr)
+<span class="b">print</span>(<span class="f">accuracy_score</span>(yte, vote.<span class="f">predict</span>(xte)))
+
+rf = <span class="f">RandomForestClassifier</span>(n_estimators=<span class="n">100</span>, random_state=<span class="n">42</span>).<span class="f">fit</span>(xtr, ytr) <span class="c"># ⑤ Bagging 代表</span>
+<span class="b">print</span>(<span class="f">accuracy_score</span>(yte, rf.<span class="f">predict</span>(xte)))</pre>
+    </section>
+  </div>
+
+</main>
+
+
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>张量创建与类型转换</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1a1f2b;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:960px;margin:0 auto}
+.row{display:grid;gap:10px;align-items:stretch;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.two{grid-template-columns:1fr 1fr}
+.card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:14px;height:100%;min-width:0}
+.card-h{font-size:13.5px;font-weight:700;color:#2f6df6;letter-spacing:.04em;margin:0 0 9px;padding-bottom:6px;border-bottom:1px dashed #edf0f5}
+.card-h .star{font-size:11px;color:#d96a2b;letter-spacing:0;margin-left:6px}
+.cmp{width:100%;border-collapse:collapse;table-layout:fixed}
+.cmp th,.cmp td{border:1px solid #e4e7ed;padding:6px 8px;font-size:12px;line-height:1.5;text-align:left;vertical-align:top;word-break:break-word}
+.cmp th{background:#f7f9fc;color:#5b6474;font-weight:600;font-size:11.5px;text-align:center}
+.cmp td:first-child{width:74px;color:#1b3a72;font-weight:600;background:#fbfcfd}
+.cmp code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;color:#1b3a72;background:#eef3fe;padding:0 3px;border-radius:3px}
+pre.code{margin:8px 0 0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;line-height:1.62;background:#fafbfd;border:1px solid #e8ecf3;border-radius:5px;padding:7px 9px;overflow-x:auto;white-space:pre;color:#1a1f2b;max-width:100%}
+pre.code .k{color:#b03060}
+pre.code .f{color:#2f6df6}
+pre.code .b{color:#7a3c10}
+pre.code .n{color:#a85812}
+pre.code .c{color:#9199a8}
+.warn{margin-top:8px;padding:7px 10px;background:#fdf7ef;border-left:2px solid #e0a04a;border-radius:0 4px 4px 0;font-size:11.5px;color:#7a3c10;line-height:1.6}
+.warn b{color:#a85812}
+.warn code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;background:#fbeedd;padding:0 3px;border-radius:3px}
+.pill{display:inline-block;font-size:10px;font-weight:700;color:#a85812;background:#fdf1e6;border:1px solid #f6d9bd;border-radius:3px;padding:0 5px;margin-left:5px;vertical-align:middle}
+.share{display:flex;gap:10px;margin-top:2px}
+.share div{flex:1;border:1px solid #eceef3;border-radius:6px;padding:8px 10px;font-size:11.5px;line-height:1.6;color:#3c4557}
+.share div.same{background:#fdecea;border-color:#f3c9c4}
+.share div.copy{background:#f2fbf5;border-color:#cbe8d5}
+.share b{display:block;font-size:12px;margin-bottom:3px}
+.share div.same b{color:#b03060}
+.share div.copy b{color:#22703f}
+.share code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;background:#ffffff;border:1px solid #e6e9ef;padding:0 3px;border-radius:3px}
+.must{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.must span{font-size:11px;color:#1b3a72;background:#eef3fe;border:1px solid #dbe6f8;border-radius:4px;padding:3px 7px}
+.must span.hot{color:#a85812;background:#fdf1e6;border-color:#f6d9bd;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="row two">
+    <section class="card">
+      <div class="card-h">按规律造数：步长还是个数<span class="star">★★ 易混</span></div>
+      <table class="cmp">
+        <tr><th></th><th>arange 按步长</th><th>linspace 按个数</th></tr>
+        <tr>
+          <td>参数</td>
+          <td><code>(start, end, step)</code></td>
+          <td><code>(start, end, steps)</code></td>
+        </tr>
+        <tr>
+          <td>区间</td>
+          <td>左闭右开，<b>不含 end</b></td>
+          <td>左闭右闭，<b>含 end</b></td>
+        </tr>
+      </table>
+      <pre class="code"><span class="k">import</span> torch
+
+t1 = torch.<span class="f">arange</span>(<span class="n">0</span>, <span class="n">10</span>, <span class="n">2</span>)      <span class="c"># [0, 2, 4, 6, 8]</span>
+t2 = torch.<span class="f">linspace</span>(<span class="n">0</span>, <span class="n">10</span>, <span class="n">5</span>)    <span class="c"># [0, 2.5, 5, 7.5, 10]</span>
+<span class="b">print</span>(t1.dtype, t2.dtype)       <span class="c"># int64 float32</span></pre>
+      <p class="warn"><b>记法：</b>step 是“隔多远取一个”，steps 是“一共要几个”。一个右开、一个右闭，考试最爱混这两个。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-h">随机数的三种味道<span class="star">★★</span></div>
+      <table class="cmp">
+        <tr><th>函数</th><th>分布</th><th>取值</th></tr>
+        <tr><td><code>rand(2,3)</code></td><td>均匀分布</td><td>0~1 之间，全为正小数</td></tr>
+        <tr><td><code>randn(2,3)</code></td><td>标准正态 N(0,1)</td><td>有正有负，围绕 0 波动</td></tr>
+        <tr><td><code>randint(1,10,(2,3))</code></td><td>均匀整数</td><td>1~9，<b>右开不含 10</b></td></tr>
+      </table>
+      <pre class="code">torch.<span class="f">manual_seed</span>(<span class="n">666</span>)              <span class="c"># 先定种子，可复现</span>
+a = torch.<span class="f">rand</span>(<span class="n">2</span>, <span class="n">3</span>)                <span class="c"># 0~1 均匀</span>
+b = torch.<span class="f">randn</span>(<span class="n">2</span>, <span class="n">3</span>)               <span class="c"># 标准正态，有负</span>
+c = torch.<span class="f">randint</span>(<span class="n">1</span>, <span class="n">10</span>, (<span class="n">2</span>, <span class="n">3</span>))      <span class="c"># 1~9，右开</span></pre>
+      <p class="warn"><b>manual_seed(666)<span class="pill">必记</span></b>固定种子后每次运行都是同一批数。</p>
+    </section>
+  </div>
+
+  <div class="row two">
+    <section class="card">
+      <div class="card-h">按形状填满：zeros / ones / full</div>
+      <table class="cmp">
+        <tr><th>要一列形状</th><th>照着已有张量</th></tr>
+        <tr><td><code>zeros(2,3)</code> 全 0</td><td><code>zeros_like(t)</code> 形状同 t</td></tr>
+        <tr><td><code>ones(2,3)</code> 全 1</td><td><code>ones_like(t)</code> 形状同 t</td></tr>
+        <tr><td><code>full((2,3), 4)</code> 全 4</td><td><code>full_like(t, 5)</code> 形状同 t，值填 5</td></tr>
+      </table>
+      <pre class="code">t = torch.<span class="f">zeros</span>(<span class="n">2</span>, <span class="n">3</span>)               <span class="c"># 全 0，形状自己写</span>
+o = torch.<span class="f">ones</span>(<span class="n">2</span>, <span class="n">3</span>)                <span class="c"># 全 1</span>
+f = torch.<span class="f">full</span>((<span class="n">2</span>, <span class="n">3</span>), <span class="n">4</span>)            <span class="c"># 全 4，形状要元组</span>
+z = torch.<span class="f">zeros_like</span>(t)            <span class="c"># 形状抄 t，值全 0</span>
+v = torch.<span class="f">full_like</span>(t, <span class="n">5</span>)             <span class="c"># 形状抄 t，值填 5</span></pre>
+      <p class="warn"><b>规律：</b>带 <code>_like</code> 的只传“参考张量 + 值”（full_like 才传值），形状自动抄过来；不带的要自己写形状。别和 <code>torch.Tensor(2,3)</code> 搞混，那个是未初始化内存。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-h">改 dtype：认准 to()，其余是简写</div>
+      <table class="cmp">
+        <tr><th>写法</th><th>例子</th></tr>
+        <tr><td><code>t.to(torch.int64)</code> <b>推荐</b></td><td>一个接口通用所有类型</td></tr>
+        <tr><td><code>t.type(torch.float32)</code></td><td>老写法，效果一样</td></tr>
+        <tr><td>简写</td><td><code>half</code> 半精度 · <code>float</code> 单 · <code>double</code> 双 · <code>long</code> 整 · <code>int</code> · <code>short</code></td></tr>
+      </table>
+      <pre class="code">t = torch.<span class="f">tensor</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>])        <span class="c"># int64</span>
+t = t.<span class="f">to</span>(torch.float32)             <span class="c"># 推荐写法</span>
+y = torch.<span class="f">tensor</span>([<span class="n">0</span>, <span class="n">1</span>]).<span class="f">long</span>()   <span class="c"># 标签 → int64</span>
+w = torch.<span class="f">randn</span>(<span class="n">3</span>).<span class="f">double</span>()         <span class="c"># 简写 → float64</span>
+<span class="b">print</span>(t.dtype, y.dtype, w.dtype) <span class="c"># float32 int64 float64</span></pre>
+      <p class="warn"><b>为什么记：</b>标签一般用 <code>long</code>（int64），图像/模型参数常用 <code>float</code>（float32）；类型不对会直接报 RuntimeError，这是最常见的报错来源之一。</p>
+    </section>
+  </div>
+
+  <div class="row" style="grid-template-columns:1fr">
+    <section class="card">
+      <div class="card-h">Tensor 与 NumPy 互转：共享内存是最大的坑 <span class="star">★★★ 最高频</span></div>
+      <div class="share">
+        <div class="same">
+          <b>共享内存：改一个，两个都变</b>
+          <code>t.numpy()</code>　张量 → 数组<br>
+          <code>torch.from_numpy(n)</code>　数组 → 张量<br>
+          例如 t 的第 0 行第 0 列从 4 改成 10，原张量 t 也跟着变。
+        </div>
+        <div class="copy">
+          <b>不共享：拷贝一份，互不影响</b>
+          <code>torch.tensor(n)</code>　数组 → 张量<br>
+          想彻底断开就用 <code>.numpy().copy()</code><br>
+          改新张量，原数组保持原样。
+        </div>
+      </div>
+      <pre class="code"><span class="k">import</span> numpy <span class="k">as</span> np
+n = np.<span class="f">array</span>([[<span class="n">1</span>, <span class="n">2</span>], [<span class="n">3</span>, <span class="n">4</span>]])
+
+t = torch.<span class="f">from_numpy</span>(n)          <span class="c"># 共享内存，不拷贝</span>
+t[<span class="n">0</span>, <span class="n">0</span>] = <span class="n">10</span>
+<span class="b">print</span>(n[<span class="n">0</span>, <span class="n">0</span>])                  <span class="c"># 10 → 原数组被改了</span>
+
+m = torch.<span class="f">tensor</span>(n)              <span class="c"># 拷贝到新内存</span>
+m[<span class="n">0</span>, <span class="n">0</span>] = <span class="n">99</span>
+<span class="b">print</span>(n[<span class="n">0</span>, <span class="n">0</span>])                  <span class="c"># 仍是 10 → 没被改</span></pre>
+      <p class="warn"><b>一句话定死：</b>带 <code>from_numpy</code> 和 <code>.numpy()</code> 的都<b>共享</b>同一块内存；<code>torch.tensor()</code> 是<b>拷贝到新内存</b>。需要切开时主动 copy，别指望系统帮你。</p>
+      <div class="must">
+        <span class="hot">arange vs linspace（右开/右闭）</span>
+        <span class="hot">numpy()/from_numpy 共享内存</span>
+        <span class="hot">torch.tensor() 拷贝</span>
+        <span>manual_seed 复现</span>
+        <span>rand / randn / randint</span>
+        <span>zeros / ones / full + _like</span>
+        <span>t.to(dtype) 推荐</span>
+      </div>
+    </section>
+  </div>
+
+</main>
+</body>
+</html>
