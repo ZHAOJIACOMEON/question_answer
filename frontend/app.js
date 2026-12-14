@@ -236,13 +236,15 @@ async function openFixedModal() {
   if (!fixed.length) toast('还没有固定题目，可先点下方「从 question.md 同步」');
   const list = $('fixedList');
   list.innerHTML = '';
+  fixed.sort((a, b) => Number(a.answer_ref) - Number(b.answer_ref));
   fixed.forEach(card => {
     const row = el('div', 'fixed-item');
     row.dataset.id = card.id;
-    const dot = el('span', 'fixed-radio');
+    const num = el('span', 'fixed-num');
+    num.textContent = card.answer_ref || '';
     const text = el('span', 'fixed-item-text');
     text.textContent = card.question;
-    row.append(dot, text);
+    row.append(num, text);
     row.onclick = () => selectFixed(card.id);
     list.appendChild(row);
   });
