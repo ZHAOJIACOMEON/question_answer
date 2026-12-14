@@ -345,7 +345,7 @@ function renderFlow(card) {
     button.type = 'button';
     button.setAttribute('aria-pressed', String(added));
     const label = el('span');
-    label.textContent = added ? `已加入${deck.name}` : deck.name;
+    label.textContent = added ? `已加入${deck.name}` : `转至 · ${deck.name}`;
     button.append(label);
     button.onclick = () => withGlobalLoading(() => toggleFlow(card.id, deck.slug));
     actions.appendChild(button);

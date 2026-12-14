@@ -126,10 +126,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .brand-caption { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; letter-spacing: .09em; }
 .deck-tabs { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 40px; padding: 4px 8px 4px 4px; border: 1px solid rgba(255,255,255,.78); border-radius: 8px; background: rgba(255,255,255,.52); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 13px 30px rgba(93,76,59,.13); backdrop-filter: blur(22px) saturate(125%); -webkit-backdrop-filter: blur(22px) saturate(125%); }
 .tab-list { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 0 0 auto; }
-.tab { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: max-content; height: 28px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px; color: var(--ink-soft); background: transparent; cursor: pointer; white-space: nowrap; font-size: 12px; transition: all .2s ease; }
+.tab { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: max-content; height: 28px; padding: 0 26px 0 14px; border: 1px solid transparent; border-radius: 8px; color: var(--ink-soft); background: transparent; cursor: pointer; white-space: nowrap; font-size: 12px; transition: all .2s ease; }
 .tab:hover { color: var(--ink); border-color: rgba(45,51,48,.16); background: rgba(255,255,255,.48); }
 .tab.active { color: #fffaf4; border-color: var(--paper); background: var(--green); font-weight: 750; box-shadow: 0 5px 12px rgba(148,191,49,.42); }
-.tab .badge { color: currentColor; font-size: 11px; opacity: .65; }
+.tab .badge { position: absolute; top: 3px; right: 5px; display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 14px; padding: 0 4px; border-radius: 4px; color: #fff; font-size: 9px; font-weight: 600; line-height: 1; background: #a9a49a; }
+.tab.active .badge { background: #a9a49a; }
+.tab.active .badge { color: #fffaf4; background: rgba(255,255,255,.22); }
 .deck-icon { display: inline-grid; place-items: center; width: 15px; height: 15px; color: currentColor; font-size: 15px; line-height: 1; }
 .progress-cluster { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; color: var(--ink-soft); font-size: 11px; font-variant-numeric: tabular-nums; }
 .progress-meter { width: 76px; height: 3px; overflow: hidden; border-radius: 3px; background: rgba(45,51,48,.14); }
@@ -193,8 +195,8 @@ button { -webkit-tap-highlight-color: transparent; }
   .sun-dapples { animation: none; }
 }
 .flashcard:focus-visible { box-shadow: 0 0 0 4px rgba(212,124,97,.35), var(--shadow); }
-.question-panel { position: relative; z-index: 1; display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 0; padding: clamp(24px, 4vw, 52px); padding-right: 20px;transition: flex-basis .4s ease, padding .4s ease; }
-.card-question { max-width: 940px; color: #4b5560; font-size: clamp(28px, 3.5vw, 44px); line-height: 1.34; font-weight: 650; letter-spacing: -.012em; transition: font-size .38s ease, line-height .38s ease; }
+.question-panel { position: relative; z-index: 1; display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; align-items: center; min-height: 0; padding: clamp(24px, 4vw, 52px); padding-right: 20px;transition: flex-basis .4s ease, padding .4s ease; }
+.card-question { max-width: 940px; color: #4b5560; font-size: clamp(28px, 3.5vw, 50px); line-height: 1.34; font-weight: 650; letter-spacing: -.012em; transition: font-size .38s ease, line-height .38s ease; }
 .card-gesture { margin-top: 20px; padding-left: 4px; color: #a09b93; font-size: 12px; transition: opacity .2s ease, margin .35s ease; }
 .answer-panel { position: relative; z-index: 1; display: flex; flex: 0 1 0; flex-direction: column; min-height: 0; padding: 0 clamp(22px, 4vw, 48px); overflow: hidden; border-top: 1px solid transparent; opacity: 0; visibility: hidden; transition: flex-basis .4s ease, opacity .25s ease, padding .4s ease, border-color .3s ease, visibility 0s .4s; }
 .flashcard.answer-open .question-panel { flex: 0 0 auto; justify-content: flex-start; align-items: flex-start; padding: clamp(10px, 1.6vw, 16px) clamp(16px, 2.6vw, 28px) 6px; }

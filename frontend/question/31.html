@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>决策树剪枝</title>
+<title>决策树正则化与剪枝的关系</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -11,7 +11,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans G
 main{width:100%;max-width:960px;margin:0 auto}
 .row{display:grid;gap:10px;align-items:stretch;margin-bottom:10px}
 .row:last-child{margin-bottom:0}
-.two{grid-template-columns:1.06fr 1fr}
+.two{grid-template-columns:1fr 1.06fr}
 .card{background:#ffffff;border:1px solid #e4e7ed;border-radius:8px;padding:14px;height:100%;min-width:0}
 .card-h{font-size:13.5px;font-weight:700;color:#2f6df6;letter-spacing:.04em;margin:0 0 9px;padding-bottom:6px;border-bottom:1px dashed #edf0f5}
 .def p{margin:0 0 8px;font-size:13px;color:#3c4557;line-height:1.7}
@@ -52,25 +52,26 @@ pre{margin:0;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-
     </section>
 
     <section class="card">
-      <div class="card-h">两种剪法，别混</div>
-      <p class="rel" style="margin:0 0 9px">剪枝只是<b>决策树的正则化手段之一</b>；L1/L2、dropout、早停也属正则化，<b>不能把正则化说成剪枝</b>。</p>
+      <div class="card-h">两种剪法</div>
+      <p class="rel" style="margin:0 0 9px">剪枝只是<b>决策树的正则化手段之一</b>；<br>L1/L2、dropout、早停也属正则化，<b>不能把正则化说成剪枝</b>。</p>
       <div class="key">
         <div class="key-h">预剪枝 Pre-pruning</div>
         <p>建树时就喊停：<code>max_depth</code>、<code>min_samples_leaf</code>、<code>min_samples_split</code>。快，但可能停太早导致欠拟合。</p>
       </div>
       <div class="key">
         <div class="key-h">后剪枝 Post-pruning</div>
-        <p>先长完整棵树，再自底向上评估每片叶子的收益，砍掉不划算的。sklearn 用 <code>ccp_alpha</code>（对应上式 α），慢但通常更准。</p>
+        <p>先长完整棵树，再自底向上评估每片叶子的收益，砍掉不划算的。慢但通常更准。</p>
       </div>
       <div class="key">
-        <div class="key-h">这里的 α 不是学习率</div>
-        <p>它是<b>惩罚系数</b>：α↑ 叶子更少、树更矮；学习率 α 管的是梯度下降每步迈多大，两者毫无关系。</p>
+        <div class="key-h">惩罚系数α：树的坏分数 = 误差 + α × 叶子数（给一棵树打分的,分越低越好）</div>
+        <p>α↑ 叶子更少、树更矮、树的坏分数越低；</p>
       </div>
     </section>
   </div>
 
   <div class="row" style="grid-template-columns:1fr">
     <section class="card">
+      <pre><span class="c"># 决策树里剪枝的使用 通过"后剪枝"找最优 α,预剪枝作对比<br></span>
 <pre><span class="k">from</span> sklearn.datasets <span class="k">import</span> load_iris                       <span class="c"># ① 导包</span>
 <span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
 <span class="k">from</span> sklearn.tree <span class="k">import</span> DecisionTreeClassifier
@@ -81,11 +82,11 @@ xtr, xte, ytr, yte = <span class="f">train_test_split</span>(x, y, random_state=
 
 pre = <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="n">3</span>, min_samples_leaf=<span class="n">5</span>, random_state=<span class="n">42</span>) <span class="c"># ③ 预剪枝</span>
 pre.<span class="f">fit</span>(xtr, ytr)
-<span class="b">print</span>(<span class="f">accuracy_score</span>(yte, pre.<span class="f">predict</span>(xte)))
+<span class="b">print</span>(<span class="f">accuracy_score</span>(yte, pre.<span class="f">predict</span>(xte)))           <span class="c"># 计算准确率</span>
 
 full = <span class="f">DecisionTreeClassifier</span>(random_state=<span class="n">42</span>)           <span class="c"># ④ 先长完整树</span>
-path = full.<span class="f">cost_complexity_pruning_path</span>(xtr, ytr)          <span class="c"># 取候选 α</span>
-best_s, best_a = <span class="n">-1</span>, <span class="n">0</span>
+path = full.<span class="f">cost_complexity_pruning_path</span>(xtr, ytr)          <span class="c"># 取候选 α，sklearn 先算出"哪些 α 值得试",把候选清单列出来</span>
+best_s, best_a = <span class="n">-1</span>, <span class="n">0</span>          <span class="c">最优准确率 / 最优惩罚系数</span>
 <span class="k">for</span> a <span class="k">in</span> path.ccp_alphas:                                      <span class="c"># ⑤ 后剪枝：逐个试 α</span>
     m = <span class="f">DecisionTreeClassifier</span>(ccp_alpha=a, random_state=<span class="n">42</span>).<span class="f">fit</span>(xtr, ytr)
     s = <span class="f">accuracy_score</span>(yte, m.<span class="f">predict</span>(xte))

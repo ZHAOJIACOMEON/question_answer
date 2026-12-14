@@ -70,8 +70,9 @@ def init_db():
     # 内置题库（all 为虚拟「全部题库」，不真正存关联）
     for name, slug, desc, icon, is_all in [
         ("全部题库", "all", "所有卡片", "🗂️", 1),
-        ("疑难点题库", "difficult", "容易卡壳、需要反复过的题", "⚠️", 0),
-        ("高频面试题库", "interview", "面试常考、需要脱口而出的题", "🎯", 0),
+        ("疑难点", "difficult", "容易卡壳、需要反复过的题", "⚠️", 0),
+        ("高频面试", "interview", "面试常考、需要脱口而出的题", "🎯", 0),
+        ("易掌握", "easy", "已经掌握、用来巩固复习的题", "✅", 0),
     ]:
         c.execute(
             "INSERT OR IGNORE INTO decks (name, slug, description, icon, is_all) VALUES (?,?,?,?,?)",
