@@ -93,9 +93,9 @@ dt = <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="n">3</
 <span class="b">print</span>(<span class="f">accuracy_score</span>(yte, dt.<span class="f">predict</span>(xte)))
 
 vote = <span class="f">VotingClassifier</span>([                                     <span class="c"># ④ 集成：硬投票</span>
-    (<span class="s">'dt'</span>, <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="n">3</span>, random_state=<span class="n">42</span>)),
-    (<span class="s">'knn'</span>, <span class="f">KNeighborsClassifier</span>(n_neighbors=<span class="n">5</span>)),
-    (<span class="s">'lr'</span>, <span class="f">LogisticRegression</span>(max_iter=<span class="n">200</span>))
+    (<span class="s">'dt'</span>, <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="n">3</span>, random_state=<span class="n">42</span>)),   <span class="c"># 决策树投票</span>
+    (<span class="s">'knn'</span>, <span class="f">KNeighborsClassifier</span>(n_neighbors=<span class="n">5</span>)),   <span class="c"># K 近邻投票</span>
+    (<span class="s">'lr'</span>, <span class="f">LogisticRegression</span>(max_iter=<span class="n">200</span>))   <span class="c"># 逻辑回归投票</span>
 ], voting=<span class="s">'hard'</span>).<span class="f">fit</span>(xtr, ytr)
 <span class="b">print</span>(<span class="f">accuracy_score</span>(yte, vote.<span class="f">predict</span>(xte)))
 

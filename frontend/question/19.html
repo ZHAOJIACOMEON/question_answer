@@ -13,7 +13,7 @@
   *{box-sizing:border-box}
   body{margin:0;padding:0;color:var(--ink);line-height:1.55;
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-  main{width:100%;min-width:900px;max-width:1000px;margin:0 auto;padding:16px 18px 24px}
+  main{width:100%;min-width:900px;max-width:1000px;margin:0 auto;}
   .lead{font-size:13px;color:var(--ink-2);margin:0 0 10px}
   .lead b{color:var(--ink)}
 
@@ -36,9 +36,9 @@
   tr.r-amber td.k{color:var(--amber)} tr.r-blue td.k{color:var(--blue)}
 
   .sec{font-size:12.5px;font-weight:600;color:var(--ink-2);margin:12px 0 7px}
-  .diffs{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+  .diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:stretch}
   .diff{background:var(--card);border:1px solid var(--line);border-radius:9px;
-    padding:9px 12px;border-top:3px solid;display:flex;flex-direction:column}
+    padding:9px 12px;border-top:3px solid;display:flex;flex-direction:column;min-width:0}
   .diff.d-red{border-top-color:var(--red)} .diff.d-green{border-top-color:var(--green)}
   .diff.d-amber{border-top-color:var(--amber)} .diff.d-blue{border-top-color:var(--blue)}
   .diff h3{font-size:12.5px;font-weight:600;margin:0 0 3px}
@@ -51,7 +51,7 @@
     font-size:11px;line-height:1.6;color:#e8e8e4}
   .cm{color:#9b9b92}.kw{color:#f0997b}.fn{color:#85b7eb}.st{color:#c0dd97}.nu{color:#c0dd97}
 
-  .skeleton{margin-top:12px;max-height:330px;overflow-y:auto}
+  .skeleton{margin-top:12px}
   .slot{display:inline-block;background:#faeeda;color:#854f0b;font-weight:600;
     padding:1px 7px;border-radius:4px}
 
@@ -63,91 +63,53 @@
   .pen .prow{font-size:12px;color:#412402;padding:2px 0}
   .pen .prow code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--amber)}
   .pen .prow b{color:var(--amber)}
+
+  .fit-float{position:fixed;right:66px;bottom:16px;z-index:99;
+    background:rgba(28,28,26,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:9px 10px 8px;
+    box-shadow:0 6px 24px rgba(0,0,0,.3)}
+  .fit-float .ff-title{font-size:11px;color:#e8e8e4;font-weight:600;margin:0 0 6px;letter-spacing:.3px}
+  .fit-float .ff-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fit-float .ff-cell svg{display:block;width:158px;height:108px;background:rgba(255,255,255,.05);border-radius:6px}
 </style>
 </head>
 <body>
 <main>
   <div class="base">
-    <div class="bt">演示欠拟合、正好拟合、过拟合与 L1/L2 正则化。</div>
-    <div class="brow"><span>固定随机种子,让五次实验的噪声完全一样,结果才可比</span><code>np.random.seed(30)</code></div>
-    <div class="brow"><span>造 100 个特征点 x,均匀分布在 -3 到 3 之间</span><code>x = np.random.uniform(-3, 3, 100)</code></div>
-    <div class="brow"><span>按二次规律算出标签 y,再叠加随机噪声</span><code>y = 0.5*x**2 + x + 2 + np.random.normal(0,1,100)</code></div>
-    <div class="brow"><span>把一维 x 转成「多行一列」,sklearn 要求特征必须是二维</span><code>X = x.reshape(-1, 1)</code></div>
-    <div class="flowline">五个函数此后都按同一套流程走:特征工程 → 训练 → 预测/评估 → 绘图;只有「特征工程」和「模型选择」两处不同。</div>
-  </div>
-
-  <table>
-    <tr><th style="width:15%">案例</th><th style="width:26%">特征工程(唯一变量①)</th><th style="width:25%">模型(唯一变量②)</th><th>效果与原因</th></tr>
-    <tr class="r-red">
-      <td class="k">欠拟合</td>
-      <td><code>X</code> 仅 1 次项</td>
-      <td><code>LinearRegression()</code></td>
-      <td>直线够不着二次规律,训练集与测试集都差 → 模型太简单</td>
-    </tr>
-    <tr class="r-green">
-      <td class="k">正好拟合</td>
-      <td><code>[X, X²]</code> 2 列</td>
-      <td><code>LinearRegression()</code></td>
-      <td>二次特征对上二次真实规律,恰好抓住趋势、忽略噪声</td>
-    </tr>
-    <tr class="r-red">
-      <td class="k">过拟合</td>
-      <td><code>[X … X¹²]</code> 12 列</td>
-      <td><code>LinearRegression()</code></td>
-      <td>高阶项把噪声也背下来,曲线剧烈扭曲 → 模型太复杂</td>
-    </tr>
-    <tr class="r-amber">
-      <td class="k">Lasso (L1)</td>
-      <td><code>[X … X⁸]</code> 8 列</td>
-      <td><code>Lasso(alpha=0.01)</code></td>
-      <td>惩罚 <code>α·Σ|w|</code>,把不重要高阶项<b>权重压成 0</b> = 自动筛特征,模型稀疏</td>
-    </tr>
-    <tr class="r-blue">
-      <td class="k">Ridge (L2)</td>
-      <td><code>[X … X⁸]</code> 8 列</td>
-      <td><code>Ridge(alpha=0.1)</code></td>
-      <td>惩罚 <code>α·Σw²</code>,把高阶项<b>权重压小但不为 0</b>,曲线平滑稳定</td>
-    </tr>
-  </table>
-
-  <div class="pen">
-    <div class="pt">惩罚系数 α(sklearn 的 alpha 参数,也叫正则化强度)</div>
-    <div class="pf">损失 = MSE(拟合好坏) + α × 惩罚项(L1: Σ|w| / L2: Σw²)</div>
-    <div class="prow"><b>α 是乘在惩罚项前面的那个数</b>,控制惩罚力度;惩罚项本身是 Σ|w| 或 Σw²,两者别混。</div>
-    <div class="prow">α = 0 退回普通线性回归;α 越大 → 惩罚越重 → 权重越小 → 模型越简单,过头就变成欠拟合。</div>
-    <div class="prow">案例取值:<code>Lasso(alpha=0.01)</code> / <code>Ridge(alpha=0.1)</code>。<b>此 α 不是梯度下降的学习率</b>。</div>
+    <div class="bt">欠拟合：在训练集上表现不好，在测试集上表现不好</div>
+    <div class="bt">过拟合：在训练集上表现好，在测试集上表现不好</div>
+    <div class="bt">Lasso回归：使用 L1 正则化的线性回归模型 </div>
+    <div class="bt">Ridge回归：使用 L2 正则化的线性回归模型是岭回归，也叫Ridge回归</div>
   </div>
 
   <p class="sec">五个差异项(第 3~4 步:特征工程 + 模型实例化,五选一)</p>
   <div class="diffs">
     <div class="diff d-red">
-      <h3>差异项 ① 欠拟合</h3>
-      <div class="where">↓ 插入到通用骨架高亮行</div>
-      <div class="code"><pre><span class="cm"># 不加新特征,X 仍是一次项</span>
-model = <span class="fn">LinearRegression</span>()</pre></div>
+      <h3>① 欠拟合</h3>
+      <div class="where">训练集与测试集都差 → 模型太简单</div>
+      <div class="code"><pre>model = <span class="fn">LinearRegression</span>()</pre></div>
     </div>
     <div class="diff d-green">
-      <h3>差异项 ② 正好拟合</h3>
-      <div class="where">↓ 插入到通用骨架高亮行</div>
+      <h3>② 正好拟合</h3>
       <div class="code"><pre>X = np.hstack([X, X ** <span class="nu">2</span>])
 model = <span class="fn">LinearRegression</span>()</pre></div>
     </div>
     <div class="diff d-red">
-      <h3>差异项 ③ 过拟合</h3>
-      <div class="where">↓ 插入到通用骨架高亮行</div>
+      <h3>③ 过拟合</h3>
+      <div class="where">高阶项把噪声也背下来,曲线剧烈扭曲 → 模型太复杂</div>
       <div class="code"><pre>X = np.hstack([X, X ** <span class="nu">2</span>, X ** <span class="nu">3</span>, X ** <span class="nu">4</span>, X ** <span class="nu">5</span>, X ** <span class="nu">6</span>,
                X ** <span class="nu">7</span>, X ** <span class="nu">8</span>, X ** <span class="nu">9</span>, X ** <span class="nu">10</span>, X ** <span class="nu">11</span>, X ** <span class="nu">12</span>])
 model = <span class="fn">LinearRegression</span>()</pre></div>
     </div>
     <div class="diff d-amber">
-      <h3>差异项 ④ Lasso (L1)</h3>
-      <div class="where">↓ 插入到通用骨架高亮行</div>
+      <h3>④ Lasso (L1)</h3>
+      <div class="where">把不重要高阶项权重压成 0 = 自动筛特征,模型稀疏</div>
       <div class="code"><pre>X = np.hstack([X, X ** <span class="nu">2</span>, X ** <span class="nu">3</span>, X ** <span class="nu">4</span>, X ** <span class="nu">5</span>, X ** <span class="nu">6</span>, X ** <span class="nu">7</span>, X ** <span class="nu">8</span>])
 model = <span class="fn">Lasso</span>(alpha=<span class="nu">0.01</span>)</pre></div>
     </div>
     <div class="diff d-blue">
-      <h3>差异项 ⑤ Ridge (L2)</h3>
-      <div class="where">↓ 插入到通用骨架高亮行</div>
+      <h3>⑤ Ridge (L2)</h3>
+      <div class="where">把高阶项权重压小但不为 0,曲线平滑稳定</div>
       <div class="code"><pre>X = np.hstack([X, X ** <span class="nu">2</span>, X ** <span class="nu">3</span>, X ** <span class="nu">4</span>, X ** <span class="nu">5</span>, X ** <span class="nu">6</span>, X ** <span class="nu">7</span>, X ** <span class="nu">8</span>])
 model = <span class="fn">Ridge</span>(alpha=<span class="nu">0.1</span>)</pre></div>
     </div>
@@ -162,11 +124,11 @@ model = <span class="fn">Ridge</span>(alpha=<span class="nu">0.1</span>)</pre></
 <span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LinearRegression, Lasso, Ridge
 <span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mean_squared_error, mean_absolute_error, root_mean_squared_error
 
-<span class="cm"># 2 准备数据(共用,固定随机种子)</span>
+<span class="cm"># 2 准备数据(共用,固定随机种子,让五次实验的噪声完全一样,结果才可比)</span>
 np.random.seed(<span class="nu">30</span>)
-x = np.random.uniform(<span class="nu">-3</span>, <span class="nu">3</span>, <span class="nu">100</span>)
-y = <span class="nu">0.5</span> * x ** <span class="nu">2</span> + x + <span class="nu">2</span> + np.random.normal(<span class="nu">0</span>, <span class="nu">1</span>, <span class="nu">100</span>)
-X = x.reshape(<span class="nu">-1</span>, <span class="nu">1</span>)
+x = np.random.uniform(<span class="nu">-3</span>, <span class="nu">3</span>, <span class="nu">100</span>)      <span class="cm"> # 造 100 个特征点 x,均匀分布在 -3 到 3 之间</span>
+y = <span class="nu">0.5</span> * x ** <span class="nu">2</span> + x + <span class="nu">2</span> + np.random.normal(<span class="nu">0</span>, <span class="nu">1</span>, <span class="nu">100</span>)   <span class="cm"># 按二次规律算出标签 y,再叠加随机噪声</span>
+X = x.reshape(<span class="nu">-1</span>, <span class="nu">1</span>)    <span class="cm"># 把一维 x 转成「多行一列」,sklearn 要求特征必须是二维</span>
 
 <span class="slot"># ▼▼ 插入点:第 3~4 步,把【差异项①~⑤】之一放在这里(替换本行) ▼▼</span>
 
@@ -184,5 +146,6 @@ plt.show()</pre>
   </div>
 
 </main>
+<div class="fit-float"><div class="ff-title">四种拟合 · 同一批散点</div><div class="ff-grid"><div class="ff-cell"><svg viewBox="0 0 158 108" xmlns="http://www.w3.org/2000/svg"><text x="18" y="12" fill="#ef9a9a" font-size="10.5" font-weight="600" font-family="sans-serif">欠拟合</text><line x1="16" y1="90" x2="150" y2="90" stroke="rgba(255,255,255,.28)"/><line x1="16" y1="20" x2="16" y2="90" stroke="rgba(255,255,255,.28)"/><circle cx="88.2" cy="77.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="103.6" cy="69.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="44.1" cy="79.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="102.0" cy="65.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="148.5" cy="54.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="149.0" cy="31.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="48.5" cy="77.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="128.8" cy="52.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="96.3" cy="60.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="103.7" cy="78.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="87.7" cy="75.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="123.9" cy="57.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.0" cy="68.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.3" cy="76.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="101.6" cy="69.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="82.3" cy="80.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="57.4" cy="75.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="49.8" cy="90.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="26.8" cy="74.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="119.1" cy="56.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="70.9" cy="80.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="86.2" cy="82.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="41.0" cy="83.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="131.6" cy="57.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="143.1" cy="43.7" r="2" fill="rgba(255,255,255,.3)"/><circle cx="141.6" cy="43.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="142.6" cy="48.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="141.0" cy="42.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="50.0" cy="80.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.4" cy="60.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="107.9" cy="64.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="72.3" cy="86.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="46.2" cy="78.7" r="2" fill="rgba(255,255,255,.3)"/><circle cx="73.9" cy="74.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="115.1" cy="69.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="66.9" cy="85.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="99.8" cy="80.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="102.3" cy="64.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="109.1" cy="72.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="112.6" cy="60.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="144.2" cy="45.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="108.4" cy="68.9" r="2" fill="rgba(255,255,255,.3)"/><polyline points="16.0,90.0 18.7,90.0 21.4,90.0 24.0,90.0 26.7,90.0 29.4,90.0 32.1,90.0 34.8,89.9 37.4,89.0 40.1,88.0 42.8,87.1 45.5,86.1 48.2,85.2 50.8,84.2 53.5,83.3 56.2,82.3 58.9,81.4 61.6,80.4 64.2,79.5 66.9,78.5 69.6,77.6 72.3,76.6 75.0,75.6 77.6,74.7 80.3,73.7 83.0,72.8 85.7,71.8 88.4,70.9 91.0,69.9 93.7,69.0 96.4,68.0 99.1,67.1 101.8,66.1 104.4,65.2 107.1,64.2 109.8,63.3 112.5,62.3 115.2,61.4 117.8,60.4 120.5,59.5 123.2,58.5 125.9,57.6 128.6,56.6 131.2,55.6 133.9,54.7 136.6,53.7 139.3,52.8 142.0,51.8 144.6,50.9 147.3,49.9 150.0,49.0" fill="none" stroke="#ef9a9a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="83" y="102" fill="#ef9a9a" font-size="9.5" font-family="sans-serif" text-anchor="middle">一条直线，没拐弯</text></svg></div><div class="ff-cell"><svg viewBox="0 0 158 108" xmlns="http://www.w3.org/2000/svg"><text x="18" y="12" fill="#f0997b" font-size="10.5" font-weight="600" font-family="sans-serif">过拟合</text><line x1="16" y1="90" x2="150" y2="90" stroke="rgba(255,255,255,.28)"/><line x1="16" y1="20" x2="16" y2="90" stroke="rgba(255,255,255,.28)"/><circle cx="88.2" cy="77.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="103.6" cy="69.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="44.1" cy="79.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="102.0" cy="65.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="148.5" cy="54.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="149.0" cy="31.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="48.5" cy="77.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="128.8" cy="52.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="96.3" cy="60.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="103.7" cy="78.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="87.7" cy="75.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="123.9" cy="57.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.0" cy="68.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.3" cy="76.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="101.6" cy="69.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="82.3" cy="80.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="57.4" cy="75.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="49.8" cy="90.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="26.8" cy="74.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="119.1" cy="56.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="70.9" cy="80.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="86.2" cy="82.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="41.0" cy="83.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="131.6" cy="57.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="143.1" cy="43.7" r="2" fill="rgba(255,255,255,.3)"/><circle cx="141.6" cy="43.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="142.6" cy="48.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="141.0" cy="42.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="50.0" cy="80.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.4" cy="60.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="107.9" cy="64.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="72.3" cy="86.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="46.2" cy="78.7" r="2" fill="rgba(255,255,255,.3)"/><circle cx="73.9" cy="74.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="115.1" cy="69.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="66.9" cy="85.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="99.8" cy="80.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="102.3" cy="64.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="109.1" cy="72.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="112.6" cy="60.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="144.2" cy="45.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="108.4" cy="68.9" r="2" fill="rgba(255,255,255,.3)"/><polyline points="16.0,37.0 18.7,51.6 21.4,62.1 24.0,69.4 26.7,74.4 29.4,77.5 32.1,79.5 34.8,80.6 37.4,81.1 40.1,81.3 42.8,81.4 45.5,81.3 48.2,81.3 50.8,81.4 53.5,81.4 56.2,81.5 58.9,81.6 61.6,81.7 64.2,81.8 66.9,81.7 69.6,81.6 72.3,81.3 75.0,80.9 77.6,80.4 80.3,79.7 83.0,78.8 85.7,77.9 88.4,76.8 91.0,75.6 93.7,74.4 96.4,73.0 99.1,71.7 101.8,70.3 104.4,68.9 107.1,67.5 109.8,66.1 112.5,64.7 115.2,63.3 117.8,61.8 120.5,60.3 123.2,58.7 125.9,57.0 128.6,55.2 131.2,53.3 133.9,51.4 136.6,49.3 139.3,47.3 142.0,45.4 144.6,43.8 147.3,42.6 150.0,42.2" fill="none" stroke="#f0997b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="83" y="102" fill="#f0997b" font-size="9.5" font-family="sans-serif" text-anchor="middle">高阶摇摆追噪声</text></svg></div><div class="ff-cell"><svg viewBox="0 0 158 108" xmlns="http://www.w3.org/2000/svg"><text x="18" y="12" fill="#85b7eb" font-size="10.5" font-weight="600" font-family="sans-serif">Lasso (L1)</text><line x1="16" y1="90" x2="150" y2="90" stroke="rgba(255,255,255,.28)"/><line x1="16" y1="20" x2="16" y2="90" stroke="rgba(255,255,255,.28)"/><circle cx="88.2" cy="77.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="103.6" cy="69.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="44.1" cy="79.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="102.0" cy="65.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="148.5" cy="54.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="149.0" cy="31.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="48.5" cy="77.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="128.8" cy="52.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="96.3" cy="60.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="103.7" cy="78.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="87.7" cy="75.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="123.9" cy="57.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.0" cy="68.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.3" cy="76.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="101.6" cy="69.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="82.3" cy="80.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="57.4" cy="75.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="49.8" cy="90.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="26.8" cy="74.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="119.1" cy="56.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="70.9" cy="80.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="86.2" cy="82.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="41.0" cy="83.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="131.6" cy="57.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="143.1" cy="43.7" r="2" fill="rgba(255,255,255,.3)"/><circle cx="141.6" cy="43.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="142.6" cy="48.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="141.0" cy="42.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="50.0" cy="80.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.4" cy="60.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="107.9" cy="64.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="72.3" cy="86.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="46.2" cy="78.7" r="2" fill="rgba(255,255,255,.3)"/><circle cx="73.9" cy="74.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="115.1" cy="69.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="66.9" cy="85.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="99.8" cy="80.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="102.3" cy="64.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="109.1" cy="72.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="112.6" cy="60.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="144.2" cy="45.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="108.4" cy="68.9" r="2" fill="rgba(255,255,255,.3)"/><polyline points="16.0,37.0 18.7,51.6 21.4,62.1 24.0,69.4 26.7,74.4 29.4,77.5 32.1,79.5 34.8,80.6 37.4,81.1 40.1,81.3 42.8,81.4 45.5,81.3 48.2,81.3 50.8,81.4 53.5,81.4 56.2,81.5 58.9,81.6 61.6,81.7 64.2,81.8 66.9,81.7 69.6,81.6 72.3,81.3 75.0,80.9 77.6,80.4 80.3,79.7 83.0,78.8 85.7,77.9 88.4,76.8 91.0,75.6 93.7,74.4 96.4,73.0 99.1,71.7 101.8,70.3 104.4,68.9 107.1,67.5 109.8,66.1 112.5,64.7 115.2,63.3 117.8,61.8 120.5,60.3 123.2,58.7 125.9,57.0 128.6,55.2 131.2,53.3 133.9,51.4 136.6,49.3 139.3,47.3 142.0,45.4 144.6,43.8 147.3,42.6 150.0,42.2" fill="none" stroke="rgba(255,255,255,.30)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,3"/><polyline points="16.0,74.7 18.7,75.6 21.4,76.5 24.0,77.2 26.7,77.9 29.4,78.6 32.1,79.2 34.8,79.7 37.4,80.1 40.1,80.5 42.8,80.8 45.5,81.0 48.2,81.2 50.8,81.3 53.5,81.4 56.2,81.3 58.9,81.2 61.6,81.1 64.2,80.9 66.9,80.6 69.6,80.2 72.3,79.8 75.0,79.3 77.6,78.8 80.3,78.2 83.0,77.5 85.7,76.7 88.4,75.9 91.0,75.0 93.7,74.1 96.4,73.1 99.1,72.0 101.8,70.8 104.4,69.6 107.1,68.3 109.8,67.0 112.5,65.6 115.2,64.1 117.8,62.6 120.5,60.9 123.2,59.3 125.9,57.5 128.6,55.7 131.2,53.8 133.9,51.9 136.6,49.9 139.3,47.8 142.0,45.7 144.6,43.5 147.3,41.2 150.0,38.9" fill="none" stroke="#85b7eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="83" y="102" fill="#85b7eb" font-size="9.5" font-family="sans-serif" text-anchor="middle">x³~x⁷ 系数 → 0</text></svg></div><div class="ff-cell"><svg viewBox="0 0 158 108" xmlns="http://www.w3.org/2000/svg"><text x="18" y="12" fill="#c0dd97" font-size="10.5" font-weight="600" font-family="sans-serif">Ridge (L2)</text><line x1="16" y1="90" x2="150" y2="90" stroke="rgba(255,255,255,.28)"/><line x1="16" y1="20" x2="16" y2="90" stroke="rgba(255,255,255,.28)"/><circle cx="88.2" cy="77.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="103.6" cy="69.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="44.1" cy="79.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="102.0" cy="65.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="148.5" cy="54.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="149.0" cy="31.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="48.5" cy="77.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="128.8" cy="52.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="96.3" cy="60.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="103.7" cy="78.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="87.7" cy="75.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="123.9" cy="57.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.0" cy="68.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.3" cy="76.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="101.6" cy="69.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="82.3" cy="80.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="57.4" cy="75.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="49.8" cy="90.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="26.8" cy="74.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="119.1" cy="56.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="70.9" cy="80.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="86.2" cy="82.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="41.0" cy="83.3" r="2" fill="rgba(255,255,255,.3)"/><circle cx="131.6" cy="57.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="143.1" cy="43.7" r="2" fill="rgba(255,255,255,.3)"/><circle cx="141.6" cy="43.2" r="2" fill="rgba(255,255,255,.3)"/><circle cx="142.6" cy="48.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="141.0" cy="42.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="50.0" cy="80.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="106.4" cy="60.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="107.9" cy="64.9" r="2" fill="rgba(255,255,255,.3)"/><circle cx="72.3" cy="86.6" r="2" fill="rgba(255,255,255,.3)"/><circle cx="46.2" cy="78.7" r="2" fill="rgba(255,255,255,.3)"/><circle cx="73.9" cy="74.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="115.1" cy="69.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="66.9" cy="85.8" r="2" fill="rgba(255,255,255,.3)"/><circle cx="99.8" cy="80.0" r="2" fill="rgba(255,255,255,.3)"/><circle cx="102.3" cy="64.1" r="2" fill="rgba(255,255,255,.3)"/><circle cx="109.1" cy="72.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="112.6" cy="60.4" r="2" fill="rgba(255,255,255,.3)"/><circle cx="144.2" cy="45.5" r="2" fill="rgba(255,255,255,.3)"/><circle cx="108.4" cy="68.9" r="2" fill="rgba(255,255,255,.3)"/><polyline points="16.0,75.1 18.7,75.9 21.4,76.6 24.0,77.3 26.7,78.0 29.4,78.6 32.1,79.1 34.8,79.5 37.4,79.9 40.1,80.3 42.8,80.5 45.5,80.8 48.2,80.9 50.8,81.0 53.5,81.1 56.2,81.0 58.9,81.0 61.6,80.8 64.2,80.6 66.9,80.4 69.6,80.0 72.3,79.7 75.0,79.2 77.6,78.7 80.3,78.2 83.0,77.6 85.7,76.9 88.4,76.2 91.0,75.4 93.7,74.5 96.4,73.6 99.1,72.6 101.8,71.6 104.4,70.5 107.1,69.3 109.8,68.1 112.5,66.9 115.2,65.5 117.8,64.1 120.5,62.7 123.2,61.2 125.9,59.6 128.6,58.0 131.2,56.3 133.9,54.5 136.6,52.7 139.3,50.9 142.0,48.9 144.6,47.0 147.3,44.9 150.0,42.8" fill="none" stroke="#c0dd97" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="83" y="102" fill="#c0dd97" font-size="9.5" font-family="sans-serif" text-anchor="middle">高阶压小不为 0</text></svg></div></div></div>
 </body>
 </html>
