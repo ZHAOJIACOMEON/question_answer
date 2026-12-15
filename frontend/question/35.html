@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>常见激活函数 · 特点速查</title>
+<style>
+  :root{
+    --ink:#202124; --ink2:#5f6368; --ink3:#9aa0a6; --line:#e3e5e8;
+    --purple:#7b3fe4; --red:#d93025; --blue:#1a73e8; --green:#188038;
+    --code-bg:#f7f8fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);line-height:1.7;font-size:12.5px}
+  .wrap{max-width:1280px;margin:0 auto;padding:16px 20px 28px}
+
+  header h1{font-size:17px;margin:0 0 0;font-weight:650}
+  header p{margin:0 0 16px;font-size:12px;color:var(--ink2)}
+
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:stretch}
+  .card{min-width:0;height:100%;border:1px solid var(--line);border-top:3px solid;border-radius:10px;
+    padding:10px 13px 11px;background:#fff}
+  .card.p{border-top-color:var(--purple)} .card.r{border-top-color:var(--red)}
+  .card.b{border-top-color:var(--blue)} .card.g{border-top-color:var(--green)}
+
+  .card h2{font-size:14.5px;margin:0 0 2px;font-weight:650}
+  .card .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--ink2);margin-bottom:7px}
+  .card .val b{color:var(--ink);font-weight:600}
+
+  ul.pts{list-style:none;margin:0;padding:0}
+  ul.pts li{position:relative;padding-left:14px;margin:4px 0;font-size:12px;color:var(--ink2)}
+  ul.pts li::before{content:"";position:absolute;left:2px;top:10px;width:4px;height:4px;
+    border-radius:50%;background:var(--ink3)}
+  ul.pts li b{color:var(--ink);font-weight:600}
+  ul.pts li .warn{color:var(--red);font-weight:600}
+  ul.pts li .hl{color:var(--green);font-weight:600}
+
+  .sec{margin-top:20px}
+  .sec h3{font-size:14px;margin:0 0 9px;font-weight:650}
+  .choose{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .panel{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#fff}
+  .panel h4{font-size:12px;margin:0 0 6px;font-weight:650}
+  .panel.hid h4{color:var(--blue)} .panel.out h4{color:var(--green)}
+  .panel ul{list-style:none;margin:0;padding:0}
+  .panel li{position:relative;padding-left:14px;margin:5px 0;font-size:12px;color:var(--ink2)}
+  .panel li::before{content:"";position:absolute;left:2px;top:10px;width:4px;height:4px;border-radius:50%;background:var(--ink3)}
+  .panel li b{color:var(--ink)}
+
+  pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;
+    margin:8px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.6;
+    overflow-x:auto;white-space:pre;color:var(--ink)}
+  .kw{color:#c5221f} .fn{color:#1967d2} .cm{color:#80868b} .num{color:#a142f4}
+  .out{color:#188038}
+
+  table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;
+    border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  thead th{background:var(--code-bg);font-weight:600;color:var(--ink2);font-size:11.5px}
+  tbody tr:last-child td{border-bottom:0}
+  td:first-child{font-weight:600;white-space:nowrap}
+  .mut{color:var(--ink2)}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:#1967d2}
+
+  footer{margin-top:18px;font-size:12px;line-height:1.7;color:var(--ink2);
+    background:var(--code-bg);border-radius:10px;padding:11px 15px}
+  footer b{color:var(--ink)}
+  @media(max-width:720px){.choose{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>常见激活函数 · 非线性函数</h1>
+</header>
+
+<div class="grid">
+
+  <section class="card p">
+    <h2>Sigmoid</h2>
+    <div class="val">任意输入 → <b>(0, 1)</b></div>
+    <ul class="pts">
+      <li>输出可当<b>概率</b>用</li>
+      <li>只有 <b>[−6, 6]</b> 输出才有差异，<b>[−3, 3]</b> 最好</li>
+      <li>两端被压平：<span class="warn">100 和 10000 都≈1，信息丢失</span></li>
+      <li>导数 <b>(0, 0.25)</b> → <span class="warn">5 层内梯度消失</span></li>
+      <li>非零中心 → 只用于<b>二分类输出层</b></li>
+    </ul>
+  </section>
+
+  <section class="card r">
+    <h2>Tanh</h2>
+    <div class="val">任意输入 → <b>(−1, 1)</b></div>
+    <ul class="pts">
+      <li>以 <b>0 为中心</b>、0 点对称</li>
+      <li>输入 <b>&lt;−3 或 &gt;3</b> 被压成 −1 或 1</li>
+      <li>导数 <b>(0, 1)</b>，比 sigmoid 大 → <span class="hl">收敛更快</span></li>
+      <li>两端导数仍趋 0 → <span class="warn">仍会梯度消失</span></li>
+      <li>隐藏层用 tanh，输出层用 sigmoid</li>
+    </ul>
+  </section>
+
+  <section class="card b">
+    <h2>ReLU</h2>
+    <div class="val">&lt;0 → <b>0</b>　&gt;0 → <b>原样</b></div>
+    <ul class="pts">
+      <li>运算简单，<b>训练快</b></li>
+      <li>x&gt;0 梯度不衰减 → <span class="hl">缓解梯度消失</span></li>
+      <li>x&lt;0 权重不更新 → <span class="warn">神经元死亡</span></li>
+      <li>部分输出为 0 → <b>稀疏、缓解过拟合</b></li>
+      <li><b>最常用</b>，隐藏层首选</li>
+    </ul>
+  </section>
+
+  <section class="card g">
+    <h2>Softmax</h2>
+    <div class="val">logits → <b>(0, 1)</b>，总和 = <b>1</b></div>
+    <ul class="pts">
+      <li>输出当<b>概率</b>，取最大那类作预测</li>
+      <li>用于<b>多分类输出层</b></li>
+    </ul>
+  </section>
+
+</div>
+
+<div class="sec">
+  <h3>怎么选</h3>
+  <div class="choose">
+    <div class="panel hid">
+      <h4>隐藏层</h4>
+      <ul>
+        <li>优先 <b>ReLU</b></li>
+        <li>效果不好试 <b>Leaky ReLU</b></li>
+        <li>注意 <b>Dead ReLU</b>，别让太多神经元死掉</li>
+        <li>少用 sigmoid，可试 <b>tanh</b></li>
+      </ul>
+    </div>
+    <div class="panel out">
+      <h4>输出层</h4>
+      <ul>
+        <li>二分类 → <b>sigmoid</b></li>
+        <li>多分类 → <b>softmax</b></li>
+        <li>回归 → <b>identity</b>（不加激活）</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <h3>一表看全</h3>
+  <table>
+    <thead><tr><th>函数</th><th>输出</th><th>导数</th><th>要注意</th><th>用在哪</th></tr></thead>
+    <tbody>
+      <tr><td>Sigmoid</td><td>(0,1)</td><td>(0,0.25)</td><td class="mut">两端压平、梯度消失、非零中心</td><td>二分类输出</td></tr>
+      <tr><td>Tanh</td><td>(−1,1)</td><td>(0,1)</td><td class="mut">两侧梯度仍趋 0</td><td>隐藏层</td></tr>
+      <tr><td>ReLU</td><td>[0,+∞)</td><td>0 或 1</td><td class="mut">神经元死亡</td><td>隐藏层首选</td></tr>
+      <tr><td>Softmax</td><td>(0,1) 和为1</td><td>—</td><td class="mut">数值溢出风险</td><td>多分类输出</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="sec">
+  <h3>其他常见函数（课件未展开）</h3>
+  <table>
+    <thead><tr><th>函数</th><th>解决什么</th><th>用在哪</th><th>PyTorch</th></tr></thead>
+    <tbody>
+      <tr><td>Leaky ReLU</td><td class="mut">负数区留点梯度，避免神经元直接死</td><td>替代 ReLU</td><td><code>nn.LeakyReLU</code></td></tr>
+      <tr><td>PReLU</td><td class="mut">负半轴斜率自己学，更灵活</td><td>深网络</td><td><code>nn.PReLU</code></td></tr>
+      <tr><td>ELU</td><td class="mut">负半轴平滑，输出接近 0 均值</td><td>隐藏层</td><td><code>nn.ELU</code></td></tr>
+      <tr><td>Softplus</td><td class="mut">ReLU 的平滑版，处处可导</td><td>需平滑输出时</td><td><code>nn.Softplus</code></td></tr>
+      <tr><td>Swish / SiLU</td><td class="mut">平滑非单调，深层效果常更好</td><td>大模型隐藏层</td><td><code>nn.SiLU</code></td></tr>
+      <tr><td>GELU</td><td class="mut">比 ReLU 柔和，按概率放信号</td><td>BERT / GPT / ViT</td><td><code>nn.GELU</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<footer>
+  <b>梯度消失：</b>输入落到函数"平的地方"（sigmoid 两端、tanh 两侧）时导数接近 0，反向传播一层层连乘这些小数，几层后梯度就没了，前面的层学不动。ReLU 在 x&gt;0 时导数为 1，连乘不衰减，所以成了默认选择。
+</footer>
+
+</div>
+</body>
+</html>

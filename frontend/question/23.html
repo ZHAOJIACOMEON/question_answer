@@ -58,35 +58,12 @@ pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:9.5px;line
   <div class="row">
     <section class="card def">
       <div class="card-h">特征预处理：把原始特征变成模型能公平比较的数</div>
-      <p>收入按“元”、年龄按“岁”。预处理就是在建模前统一量纲；归一化和标准化都是这一步里的具体做法，</p>
-      <div class="f2">
-        <div class="fbox">
-          <b>归一化 Min-Max</b>
-          <div class="fml">x′ = (x − x<sub>min</sub>) / (x<sub>max</sub> − x<sub>min</sub>)</div>
-          <small>x<sub>min</sub>/x<sub>max</sub> 该特征的最小/最大值 · 结果落在 0~1</small>
-        </div>
-        <div class="fbox">
-          <b>标准化 Z-score</b>
-          <div class="fml">x′ = (x − μ) / σ</div>
-          <small>μ 均值、σ 标准差 · 结果均值为 0、方差为 1，不固定在 0~1</small>
-        </div>
-      </div>
+      <p>收入按“元”、年龄按“岁”。预处理就是在建模前统一量纲；归一化和标准化都是这一步里的具体做法。</p>
     </section>
   </div>
 
-  <div class="row r2">
+  <div class="row" style="grid-template-columns:1fr">
     <section class="card">
-      <div class="card-h">同一对新点，三种尺子给出不同近邻</div>
-      <div class="ctl">
-        <span class="seg"><button id="b0" class="on">原始</button><button id="b1">归一化</button><button id="b2">标准化</button></span>
-        <span>年收入 50100 元 · 年龄 45 岁</span>
-      </div>
-      <canvas id="cv" width="560" height="242"></canvas>
-      <p class="res" id="res">—</p>
-    </section>
-
-    <section class="card">
-      <div class="card-h">对比</div>
       <table>
         <tr><th></th><th>归一化</th><th>标准化</th></tr>
         <tr>
@@ -139,76 +116,6 @@ model.<span class="f">fit</span>(x_train, y_train)
 
 </main>
 
-<script>
-(function(){
-  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
-  var W=cv.width,H=cv.height,PAD=22;
-  var resEl=document.getElementById('res');
-  var BTN=[document.getElementById('b0'),document.getElementById('b1'),document.getElementById('b2')];
 
-  var INC=[20000,75000], AGE=[18,70], MU=[48000,35], SD=[15000,10];
-  var mode=0;
-
-  var pts=[];
-  function add(inc,age,c){pts.push({inc:inc,age:age,c:c})}
-  [[49200,44,0],[51000,46,0],[47800,43,0],[53000,35,1],[55100,33,1],[57500,36,1],
-   [31000,28,0],[62000,52,1],[27000,40,0],[68000,30,1],[43000,49,0],[59000,25,1]].forEach(function(t){add(t[0],t[1],t[2])});
-  var test={inc:50100,age:45}, A={inc:50100,age:45,c:0}, B={inc:53000,age:35,c:1};
-
-  function PX(v){return PAD+(v-INC[0])/(INC[1]-INC[0])*(W-2*PAD)}
-  function PY(v){return H-PAD-(v-AGE[0])/(AGE[1]-AGE[0])*(H-2*PAD)}
-
-  function tr(p){
-    if(mode===0) return [p.inc,p.age];
-    if(mode===1) return [(p.inc-INC[0])/(INC[1]-INC[0]), (p.age-AGE[0])/(AGE[1]-AGE[0])];
-    return [(p.inc-MU[0])/SD[0], (p.age-MU[1])/SD[1]];
-  }
-  function dist(p,q){
-    var a=tr(p),b=tr(q);
-    return Math.sqrt((a[0]-b[0])*(a[0]-b[0])+(a[1]-b[1])*(a[1]-b[1]));
-  }
-  function fmt(v){return v>=100?v.toFixed(0):v.toFixed(2)}
-
-  function draw(){
-    ctx.clearRect(0,0,W,H);
-    ctx.fillStyle='#fcfdff'; ctx.fillRect(0,0,W,H);
-    ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
-    for(var g=1;g<=4;g++){
-      var x=PAD+(W-2*PAD)*g/5, y=PAD+(H-2*PAD)*g/5;
-      ctx.beginPath(); ctx.moveTo(x,PAD); ctx.lineTo(x,H-PAD); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(PAD,y); ctx.lineTo(W-PAD,y); ctx.stroke();
-    }
-
-    var COL=['#2f6df6','#e07b39'];
-    pts.forEach(function(p){
-      ctx.beginPath(); ctx.arc(PX(p.inc),PY(p.age),3.6,0,Math.PI*2);
-      ctx.fillStyle=COL[p.c]; ctx.fill();
-    });
-
-    var dA=dist(test,A), dB=dist(test,B), near=dA<dB?A:B, far=dA<dB?B:A;
-    var tx=PX(test.inc), ty=PY(test.age), nx=PX(near.inc), ny=PY(near.age);
-
-    ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(nx,ny);
-    ctx.strokeStyle='#2f6df6'; ctx.lineWidth=2; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(nx,ny,9,0,Math.PI*2); ctx.strokeStyle=COL[near.c]; ctx.lineWidth=2.4; ctx.stroke();
-
-    ctx.beginPath(); ctx.moveTo(tx,ty-9); ctx.lineTo(tx+8,ty+6); ctx.lineTo(tx-8,ty+6); ctx.closePath();
-    ctx.fillStyle='#1a1f2b'; ctx.fill();
-
-    var label=['原始（元 / 岁）','归一化（都到 0~1）','标准化（均值 0、方差 1）'][mode];
-    resEl.innerHTML='<b>'+label+'</b>　到 A（收入几乎相同、年龄差 10）d='+fmt(dA)+'；到 B（收入差 2900、年龄相同）d='+fmt(dB)+'　→ 最近的是 <b>'+(near===A?'A 蓝':'B 橙')+'</b>';
-  }
-
-  BTN.forEach(function(b,i){
-    b.addEventListener('click',function(){
-      mode=i;
-      BTN.forEach(function(x,j){x.className=j===i?'on':''});
-      draw();
-    });
-  });
-
-  draw();
-})();
-</script>
 </body>
 </html>
