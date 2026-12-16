@@ -31,7 +31,7 @@ pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;lin
 .f{color:#2f6df6}
 .b{color:#b03060}
 .mt{display:flex;gap:9px;padding:0 0 8px;margin-bottom:8px;border-bottom:1px dashed #e4e7ed}
-.mt b{flex:none;width:78px;font-size:11.5px;color:#1b3a72;line-height:1.4}
+.mt b{flex:none;width:70px;font-size:11.5px;color:#1b3a72;line-height:1.4}
 .mt span{font-size:11.5px;color:#3c4557}
 .mt span i{font-style:normal;font-family:"Times New Roman",Georgia,serif;font-size:12px;color:#1b3a72}
 .elbow{display:block;width:100%;height:auto;margin-top:2px}
@@ -83,35 +83,18 @@ pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;lin
         <button id="again">重播</button>
       </div>
       <canvas id="cv" width="560" height="280"></canvas>
+      <div class="mt" style="margin-top:9px">
+        <b>SSE</b>
+        <span>簇内平方和：越小越紧；</span>
+      </div>
+      <div class="mt" style="border-bottom:0;margin-bottom:0;padding-bottom:0">
+        <b>CH 系数</b>
+        <span>簇间离散度：越大越开；</span>
+      </div>
     </section>
 
     <section class="card">
-      <div class="card-h">建模五步</div>
-      <div class="step">
-        <span class="bd">1</span>
-        <p><b>造数据</b>　make_blobs 出 1000 个 2 维点，真中心 4 个。</p>
-      </div>
-      <div class="step">
-        <span class="bd">2</span>
-        <p><b>建模型</b>　只写参数不计算：n_clusters=5、max_iter=100。</p>
-      </div>
-      <div class="step">
-        <span class="bd">3</span>
-        <p><b>训练加预测</b>　fit_predict 一步跑完，返回 1000 个堆号。</p>
-      </div>
-      <div class="step">
-        <span class="bd">4</span>
-        <p><b>读指标</b>　inertia_ 看堆紧不紧，CH 看堆分得开不开。</p>
-      </div>
-      <div class="step">
-        <span class="bd">5</span>
-        <p><b>上色看图</b>　scatter 的 c 传 y_pred，肉眼验证有没有劈开。</p>
-      </div>
-    </section>
-  </div>
-
-  <div class="row">
-    <section class="card">
+      <div class="card-h">对应代码</div>
 <pre><span class="k">import</span> os
 os.environ[<span class="s">"OMP_NUM_THREADS"</span>] = <span class="s">"4"</span>            <span class="c"># 允许 OpenMP 用 4 线程</span>
 
@@ -133,45 +116,6 @@ y_pred = model.<span class="f">fit_predict</span>(x)                 <span class
 
 plt.<span class="f">scatter</span>(x[:, <span class="n">0</span>], x[:, <span class="n">1</span>], c=y_pred)       <span class="c"># 5 按堆号上色</span>
 plt.<span class="f">show</span>()</pre>
-    </section>
-
-    <section class="card">
-      <div class="card-h">两个数，各管一件事</div>
-      <div class="mt">
-        <b>SSE 　inertia_</b>
-        <span>每个点到所属质心的距离平方之和 <i>Σ‖x − μ‖²</i>，越小越紧；但 k 一变大它必然更小。</span>
-      </div>
-      <div class="mt" style="border-bottom:0;margin-bottom:4px;padding-bottom:0">
-        <b>CH 系数</b>
-        <span>簇间离散度 ÷ 簇内凝聚度，越大越开；不用调参，可跨不同的 k 直接比。</span>
-      </div>
-      <svg class="elbow" viewBox="0 0 340 168" role="img" aria-label="SSE 随 k 变化的肘部示意">
-        <line x1="20" y1="130" x2="322" y2="130" stroke="#d7dce6" stroke-width="1"></line>
-        <line x1="20" y1="20" x2="20" y2="130" stroke="#d7dce6" stroke-width="1"></line>
-        <text x="20" y="14" font-size="9" fill="#8b93a3">SSE</text>
-        <text x="300" y="146" font-size="9" fill="#8b93a3">k 值</text>
-
-        <polyline points="20,22.2 62.9,72.8 105.7,101.4 148.6,115.9 191.4,119.4 234.3,120.3 277.1,121 320,121.4"
-                  fill="none" stroke="#2f6df6" stroke-width="2" stroke-linejoin="round"></polyline>
-
-        <circle cx="20" cy="22.2" r="2.6" fill="#2f6df6"></circle>
-        <circle cx="62.9" cy="72.8" r="2.6" fill="#2f6df6"></circle>
-        <circle cx="105.7" cy="101.4" r="2.6" fill="#2f6df6"></circle>
-        <circle cx="191.4" cy="119.4" r="2.6" fill="#2f6df6"></circle>
-        <circle cx="234.3" cy="120.3" r="2.6" fill="#2f6df6"></circle>
-        <circle cx="277.1" cy="121" r="2.6" fill="#2f6df6"></circle>
-        <circle cx="320" cy="121.4" r="2.6" fill="#2f6df6"></circle>
-
-        <line x1="148.6" y1="115.9" x2="148.6" y2="130" stroke="#e0a04a" stroke-width="1" stroke-dasharray="3 3"></line>
-        <circle cx="148.6" cy="115.9" r="5.2" fill="none" stroke="#d96a2b" stroke-width="2"></circle>
-        <text x="158" y="112" font-size="9.5" fill="#a85812" font-weight="700">拐点 k=4</text>
-        <text x="158" y="123" font-size="8.5" fill="#8b93a3">再往上几乎不降</text>
-
-        <text x="16" y="146" font-size="9" fill="#8b93a3">1</text>
-        <text x="144" y="146" font-size="9" fill="#8b93a3">4</text>
-        <text x="314" y="146" font-size="9" fill="#8b93a3">8</text>
-        <text x="20" y="160" font-size="8.5" fill="#a7aebb">曲线形状示意，数值随数据变</text>
-      </svg>
     </section>
   </div>
 
