@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型训练中的三个概念是什么？</title>
+<style>
+  /* 所有颜色都是具体值,不依赖任何外部主题,复制即用 */
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --warn:#d97706; --warn-bg:#fffbeb;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:1080px;margin:0 auto}
+
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px;}
+  .sec-h::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;}
+  section{margin-top:14px;}
+
+  .lead{margin:0 0 12px;color:var(--ink-2);font-size:12.5px;}
+  .lead b{color:var(--ink);}
+  .lead .en{color:var(--brand);font-weight:600;}
+
+  /* 三概念卡一行 */
+  .tri{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .concept{background:#fff;border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:10px;padding:10px 12px;min-width:0;}
+  .concept.c2{border-top-color:var(--cyan);}
+  .concept.c3{border-top-color:var(--warn);}
+  .concept h4{margin:0;font-size:13.5px;font-weight:700;color:var(--brand);}
+  .concept.c2 h4{color:var(--cyan);}
+  .concept.c3 h4{color:var(--warn);}
+  .concept .en{font-size:10.5px;color:var(--ink-3);margin:1px 0 6px;}
+  .concept p{margin:0;font-size:11.5px;color:var(--ink-2);}
+  .concept p b{color:var(--ink);}
+  .meta{display:inline-block;margin-top:7px;font-size:10px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--brand-bg);color:var(--brand);}
+  .concept.c2 .meta{background:var(--cyan-bg);color:var(--cyan);}
+  .concept.c3 .meta{background:var(--warn-bg);color:var(--warn);}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+  .card svg{display:block;width:100%;max-width:660px;height:auto;margin:0 auto;}
+
+  /* 关系图 + 算例 左右布局 */
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-top:14px;}
+  .pair>section{margin-top:0;min-width:0;}
+
+  /* 算例表 */
+  table{width:100%;border-collapse:collapse;font-size:11.5px;}
+  th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);}
+  th{background:var(--bg);color:var(--ink-2);font-weight:600;width:38%;}
+  td b{color:var(--brand);}
+  tr:last-child td,tr:last-child th{border-bottom:none;}
+  .hl{background:var(--brand-bg);}
+
+  /* 坑提示 */
+  .warn-card{background:var(--warn-bg);border:1px solid #fde68a;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:11.5px;color:#78350f;}
+  .warn-card b{color:#92400e;}
+  .warn-card code{font-family:"SF Mono",Menlo,Consolas,monospace;background:#fff;border-radius:4px;padding:1px 5px;}
+
+  .foot{margin:14px 0 4px;font-size:10.5px;color:var(--ink-3);text-align:center;}
+  @media(max-width:680px){.tri,.pair{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+
+  <p class="lead">训练模型就是<b>把数据分批喂进去、边喂边改参数</b>。</p>
+
+  <div class="tri">
+    <div class="concept">
+      <h4>Epoch · 训练轮次</h4>
+      <div class="en">使用全部数据对模型进行一次完整训练</div>
+      <p>把所有训练样本<b>完整地过一遍</b>模型，叫一个 Epoch。一遍不够就多来几遍。</p>
+      <span class="meta">搬砖：全部搬完一趟</span>
+    </div>
+    <div class="concept c2">
+      <h4>Batch size · 批大小</h4>
+      <div class="en">每次喂给模型的样本数量</div>
+      <p>一次只喂<b>一小批</b>样本进去，喂完根据误差更新一次参数。太大内存扛不住，太小训练太慢。</p>
+      <span class="meta">搬砖：一次抱多少块</span>
+    </div>
+    <div class="concept c3">
+      <h4>Iteration · 迭代次数</h4>
+      <div class="en">用一个 Batch 完成一次参数更新</div>
+      <p>喂一个 batch、更新一次参数，算<b>一次迭代</b>。一个 Epoch 里迭代几次，就有几个 Batch。</p>
+      <span class="meta">搬砖：抱一趟算一次</span>
+    </div>
+  </div>
+
+  <!-- 关系图 + 算例：左右布局 -->
+  <div class="pair">
+  <section>
+    <h3 class="sec-h">一张图看懂三者关系</h3>
+    <div class="card">
+      <svg viewBox="0 0 660 300" role="img" aria-label="50000 条数据切成 196 个 batch，每批更新一次参数为一次 iteration，全部喂完为 1 个 epoch">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="#9b9b92" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <rect x="30" y="34" width="330" height="188" rx="18" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+        <text x="48" y="58" font-size="12.5" font-weight="700" fill="#4f46e5">1 个 Epoch · 50000 条全部过一遍</text>
+        <g stroke="#c7d2fe" stroke-width="1">
+          <rect x="48" y="72" width="294" height="32" rx="7" fill="#fff"/>
+          <rect x="48" y="112" width="294" height="32" rx="7" fill="#fff"/>
+          <rect x="48" y="172" width="294" height="32" rx="7" fill="#fff"/>
+        </g>
+        <g font-size="11" fill="#1f1f1c">
+          <text x="60" y="92" dominant-baseline="central">Batch 1 · 256 条</text>
+          <text x="60" y="132" dominant-baseline="central">Batch 2 · 256 条</text>
+          <text x="60" y="192" dominant-baseline="central">Batch 196 · 余下 80 条</text>
+        </g>
+        <text x="195" y="162" font-size="11" fill="#9b9b92" text-anchor="middle">··· 共 196 份 ···</text>
+        <line x1="364" y1="128" x2="418" y2="128" stroke="#9b9b92" stroke-width="1.5" marker-end="url(#ah)"/>
+        <text x="391" y="118" font-size="10.5" fill="#6b6b64" text-anchor="middle">喂 1 份</text>
+        <rect x="422" y="100" width="208" height="56" rx="9" fill="#fff" stroke="#fdba74" stroke-width="1"/>
+        <text x="526" y="120" font-size="13" font-weight="700" fill="#d97706" text-anchor="middle" dominant-baseline="central">模型</text>
+        <text x="526" y="139" font-size="11" fill="#6b6b64" text-anchor="middle" dominant-baseline="central">更新一次参数</text>
+        <text x="526" y="176" font-size="11.5" font-weight="700" fill="#d97706" text-anchor="middle">= 1 Iteration</text>
+        <text x="30" y="253" font-size="13" font-weight="700" fill="#1f1f1c">196 份 Batch → 196 次更新 → 1 个 Epoch</text>
+        <text x="30" y="278" font-size="11.5" fill="#6b6b64">重复 10 轮 → 196 × 10 = 1960 次 Iteration</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 算例 -->
+  <section>
+    <h3 class="sec-h">算例：50000 条样本，batch size = 256</h3>
+    <div class="card">
+      <table>
+        <tr><th>每个 Epoch 训练的图片数量</th><td>50000 条（全部数据过一遍）</td></tr>
+        <tr><th>训练集的 Batch 个数</th><td>⌈50000 ÷ 256⌉ = <b>196</b>（195 个满批 + 余下 80 条凑 1 批）</td></tr>
+        <tr class="hl"><th>每个 Epoch 的 Iteration 个数</th><td>196（一批更新一次参数）</td></tr>
+        <tr class="hl"><th>10 个 Epoch 的 Iteration 个数</th><td>196 × 10 = <b>1960</b></td></tr>
+      </table>
+      <div class="warn-card">
+        <b>一个容易踩的坑：</b>常见写法 <code>50000/256+1=196</code> 并不严谨。50000 ÷ 256 = 195.3125，正确做法是<b>向上取整</b>得 196，不是"商再加 1"。这次结果凑巧对了——换成 51200 ÷ 256 = 200 整除的 case，按"+1"就会算成 201，就错了。记公式：<b>批数 = ⌈样本数 ÷ batch size⌉</b>。
+      </div>
+    </div>
+  </section>
+  </div><!-- /pair -->
+
+  <div class="foot">一句话记住：Epoch 是"过几遍"，Batch size 是"每口吃多少"，Iteration 是"一共吃了几口"</div>
+
+</main>
+</body>
+</html>

@@ -238,7 +238,8 @@ function render(){
 function clearDragOver(){ list.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over')); }
 
 function collect(){
-  return questions.map(q => ({ id:q.id, title:q.title, tags:q.tags || [], status:q.status || 'pending', is_new:false }));
+  // 保留 is_new：新增题（id=0, is_new=true）需要后端分配稳定 id 并生成 html
+  return questions.map(q => ({ id:q.id, title:q.title, tags:q.tags || [], status:q.status || 'pending', is_new: !!q.is_new }));
 }
 
 async function save(){

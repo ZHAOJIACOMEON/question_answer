@@ -10,20 +10,123 @@
     --bg:#f6f6f3; --card:#ffffff;
     --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
     --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --warn:#d97706; --warn-bg:#fffbeb;
+    --code-bg:#0f172a;
   }
   *{box-sizing:border-box}
   body{
-    margin:0; padding:24px; color:var(--ink);
+    margin:0; padding:20px; color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     line-height:1.6;
   }
-  main{max-width:760px;margin:0 auto}
+  main{max-width:1080px;margin:0 auto}
+
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px;}
+  .sec-h::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;}
+
+  .lead{margin:0 0 12px;color:var(--ink-2);font-size:12.5px;}
+  .lead b{color:var(--ink);}
+  .lead .en{color:var(--brand);font-weight:600;}
+
+  /* 三卡一行 */
+  .loss-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .loss{background:#fff;border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:10px;padding:10px 12px;min-width:0;}
+  .loss.mae{border-top-color:var(--warn);}
+  .loss.smooth{border-top-color:#0891b2;}
+  .loss h4{margin:0;font-size:13.5px;font-weight:700;color:var(--brand);}
+  .loss.mae h4{color:var(--warn);}
+  .loss.smooth h4{color:#0891b2;}
+  .loss .en{font-size:10.5px;color:var(--ink-3);margin:1px 0 6px;}
+  .formula{background:var(--bg);border-radius:6px;padding:5px 8px;font-size:11.5px;font-family:"SF Mono",Menlo,Consolas,monospace;color:var(--ink);overflow:auto;white-space:nowrap;}
+  .api{margin-top:6px;font-size:11px;font-family:"SF Mono",Menlo,Consolas,monospace;color:#c792ea;}
+  .api .f{color:#82aaff;}
+  .loss p{margin:6px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .loss p b{color:var(--ink);}
+  .tag{display:inline-block;margin-top:6px;font-size:10px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--brand-bg);color:var(--brand);}
+  .loss.mae .tag{background:var(--warn-bg);color:var(--warn);}
+  .loss.smooth .tag{background:#ecfeff;color:#0891b2;}
+
+  section{margin-top:14px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+  .card svg{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;}
+
+  .foot{margin:14px 0 4px;font-size:10.5px;color:var(--ink-3);text-align:center;}
+
+  @media(max-width:680px){.loss-grid{grid-template-columns:1fr;}}
 </style>
 </head>
 <body>
 <main>
-  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
-  <p>待补充：回归任务的损失函数有哪些？</p>
+
+  <p class="lead">回归预测的是<b>连续值</b>，损失函数衡量「预测值和真实值差多少」。常用三种：<b>MSE / MAE / SmoothL1</b>——核心区别就在<b>怎么罚误差、对异常值敏不敏感</b>。</p>
+
+  <div class="loss-grid">
+    <div class="loss">
+      <h4>MSE · 均方误差</h4>
+      <div class="en">Mean Squared Error · L2 Loss</div>
+      <div class="formula">loss = (1/n)·Σ(y − ŷ)²</div>
+      <div class="api"><span class="f">nn</span>.MSELoss()</div>
+      <p>误差<b>平方</b>再平均。处处可导、梯度随误差增大，最常用；但平方会<b>放大异常值</b>的影响。</p>
+      <span class="tag">默认首选</span>
+    </div>
+    <div class="loss mae">
+      <h4>MAE · 平均绝对误差</h4>
+      <div class="en">Mean Absolute Error · L1 Loss</div>
+      <div class="formula">loss = (1/n)·Σ|y − ŷ|</div>
+      <div class="api"><span class="f">nn</span>.L1Loss()</div>
+      <p>误差取<b>绝对值</b>再平均。不放大异常值，<b>抗噪更强</b>；但 0 点不可导、梯度恒定，收敛慢。</p>
+      <span class="tag">抗异常值</span>
+    </div>
+    <div class="loss smooth">
+      <h4>SmoothL1 · 平滑 L1</h4>
+      <div class="en">Smooth L1 / Huber Loss</div>
+      <div class="formula">|x|&lt;1: 0.5x²　否则: |x|−0.5</div>
+      <div class="api"><span class="f">nn</span>.SmoothL1Loss()</div>
+      <p>MSE 和 MAE 的<b>折中</b>：误差小用平方（收敛快），误差大用线性（抗异常值）。检测框回归常用。</p>
+      <span class="tag">两者折中</span>
+    </div>
+  </div>
+
+  <!-- 损失曲线对比 -->
+  <section>
+    <h3 class="sec-h">一张图看懂三者区别</h3>
+    <div class="card">
+      <svg viewBox="0 0 460 190" role="img" aria-label="MSE、MAE、SmoothL1 三种损失函数随误差增大的惩罚曲线对比">
+        <!-- 坐标轴 -->
+        <line x1="46" y1="150" x2="446" y2="150" stroke="#9b9b92" stroke-width="1.2"/>
+        <line x1="46" y1="150" x2="46" y2="18" stroke="#9b9b92" stroke-width="1.2"/>
+        <text x="446" y="166" text-anchor="end" font-size="10.5" fill="#6b6b64">误差 |y − ŷ| →</text>
+        <text x="40" y="16" text-anchor="end" font-size="10.5" fill="#6b6b64">损失</text>
+        <!-- 网格 -->
+        <g stroke="#e6e5df" stroke-width="1">
+          <line x1="46" y1="110" x2="446" y2="110"/>
+          <line x1="46" y1="70" x2="446" y2="70"/>
+          <line x1="46" y1="30" x2="446" y2="30"/>
+        </g>
+        <!-- MSE 抛物线（二次，最陡） -->
+        <path d="M46 150 Q 200 150 400 22" fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- SmoothL1 分段（近二次、远线性） -->
+        <path d="M46 150 Q 130 150 205 96 L 400 40" fill="none" stroke="#0891b2" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- MAE 直线（线性） -->
+        <path d="M46 150 L 400 62" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- 图例 -->
+        <g font-size="11" font-weight="600">
+          <line x1="60" y1="26" x2="84" y2="26" stroke="#4f46e5" stroke-width="2.5"/>
+          <text x="90" y="30" fill="#4f46e5">MSE 二次增长</text>
+          <line x1="210" y1="26" x2="234" y2="26" stroke="#0891b2" stroke-width="2.5"/>
+          <text x="240" y="30" fill="#0891b2">SmoothL1 折中</text>
+          <line x1="360" y1="26" x2="384" y2="26" stroke="#d97706" stroke-width="2.5"/>
+          <text x="390" y="30" fill="#d97706">MAE 线性</text>
+        </g>
+      </svg>
+      <p style="margin:6px 0 0;font-size:11.5px;color:#6b6b64;">误差越大，<b style="color:#1f1f1c">MSE 罚得越狠</b>（平方），所以异常值一捣乱梯度就被带偏；<b style="color:#1f1f1c">MAE 匀速罚</b>，稳但收敛慢；<b style="color:#0891b2">SmoothL1 近处像 MSE、远处像 MAE</b>，两头的好处都占。</p>
+    </div>
+  </section>
+
+  <div class="foot">回归损失一句话：干净数据用 MSE，异常值多用 MAE，两头兼顾用 SmoothL1</div>
+
 </main>
 </body>
 </html>

@@ -198,78 +198,46 @@ def calc_x(conn, card_id):
 
 
 # ---------- API ----------
+# 每张卡「最近一次答题结果」子查询：1=会, 0=不会, NULL=从没答过。
+# 前台三个标签据此筛选：会的 = 最近结果为 1；不会的 = 其余（0 或没答过）。
+LAST_RESULT_SQL = "(SELECT r.result FROM reviews r WHERE r.card_id = c.id ORDER BY r.id DESC LIMIT 1)"
+
+
 @app.get("/api/decks")
 def list_decks():
-    """题库列表（动态，新增题库只需往 decks 表插一行）"""
+    """前台三个固定标签：全部题库 / 会的 / 不会的。
+
+    「会的」= 该卡最近一次答题点为「会」；其余（最近为「不会」或从没答过）都算「不会的」。
+    """
     conn = get_conn()
-    rows = conn.execute("""
-        SELECT d.*, COUNT(cd.card_id) AS count
-        FROM decks d LEFT JOIN card_decks cd ON d.id = cd.deck_id
-        GROUP BY d.id ORDER BY d.id
-    """).fetchall()
     total = conn.execute("SELECT COUNT(*) n FROM cards").fetchone()["n"]
+    known = conn.execute(
+        f"SELECT COUNT(*) n FROM cards c WHERE {LAST_RESULT_SQL} = 1"
+    ).fetchone()["n"]
     conn.close()
-    result = []
-    for r in rows:
-        item = dict(r)
-        if item["is_all"]:
-            item["count"] = total
-        result.append(item)
-    return result
+    return [
+        {"slug": "all", "name": "全部题库", "count": total, "icon": "🗂️", "is_all": 1},
+        {"slug": "known", "name": "会的", "count": known, "icon": "✅", "is_all": 0},
+        {"slug": "unknown", "name": "不会的", "count": total - known, "icon": "❓", "is_all": 0},
+    ]
 
 
 @app.get("/api/cards")
-def list_cards(deck: str = "all"):
+def list_cards(mastery: str = "all"):
+    """按掌握度取卡片：all=全部，known=会的（最近答题为会），unknown=不会的（其余）。"""
     conn = get_conn()
-    if deck == "all":
-        rows = conn.execute("SELECT * FROM cards ORDER BY id DESC").fetchall()
+    if mastery == "known":
+        rows = conn.execute(
+            f"SELECT c.* FROM cards c WHERE {LAST_RESULT_SQL} = 1 ORDER BY c.id DESC"
+        ).fetchall()
+    elif mastery == "unknown":
+        rows = conn.execute(
+            f"SELECT c.* FROM cards c WHERE IFNULL({LAST_RESULT_SQL}, 0) = 0 ORDER BY c.id DESC"
+        ).fetchall()
     else:
-        rows = conn.execute("""
-            SELECT c.* FROM cards c
-            JOIN card_decks cd ON c.id = cd.card_id
-            JOIN decks d ON d.id = cd.deck_id
-            WHERE d.slug = ? ORDER BY c.id DESC
-        """, (deck,)).fetchall()
+        rows = conn.execute("SELECT * FROM cards ORDER BY id DESC").fetchall()
     conn.close()
     return [dict(r) for r in rows]
-
-
-@app.get("/api/cards/{card_id}/decks")
-def card_decks(card_id: int):
-    """某卡片当前所在题库的 slug 列表（用于按钮高亮）"""
-    conn = get_conn()
-    rows = conn.execute("""
-        SELECT d.slug FROM decks d
-        JOIN card_decks cd ON d.id = cd.deck_id
-        WHERE cd.card_id = ?
-    """, (card_id,)).fetchall()
-    conn.close()
-    return [r["slug"] for r in rows]
-
-
-@app.post("/api/cards/{card_id}/toggle/{deck_slug}")
-def toggle_deck(card_id: int, deck_slug: str):
-    """流转：把卡片加入/移出某题库（toggle），返回加入状态"""
-    conn = get_conn()
-    deck = conn.execute("SELECT * FROM decks WHERE slug=? AND is_all=0", (deck_slug,)).fetchone()
-    if not deck:
-        conn.close()
-        raise HTTPException(404, "题库不存在")
-    if not conn.execute("SELECT 1 FROM cards WHERE id=?", (card_id,)).fetchone():
-        conn.close()
-        raise HTTPException(404, "卡片不存在")
-    exists = conn.execute(
-        "SELECT 1 FROM card_decks WHERE card_id=? AND deck_id=?", (card_id, deck["id"])
-    ).fetchone()
-    if exists:
-        conn.execute("DELETE FROM card_decks WHERE card_id=? AND deck_id=?", (card_id, deck["id"]))
-        added = False
-    else:
-        conn.execute("INSERT INTO card_decks (card_id, deck_id) VALUES (?,?)", (card_id, deck["id"]))
-        added = True
-    conn.commit()
-    conn.close()
-    return {"deck": deck_slug, "added": added}
 
 
 QUESTION_MD = FRONTEND_DIR / "question" / "question.md"
@@ -577,22 +545,23 @@ def submit_review(review: ReviewIn):
 
 
 @app.get("/api/draw")
-def draw(deck: str = "all", mode: str = "curve", exclude: int = 0):
+def draw(mastery: str = "all", mode: str = "curve", exclude: int = 0):
     """记忆曲线抽卡：只从到期的卡里抽，生疏的排前面，同级随机。mode=random 兜底纯随机。
-    exclude=当前卡 id，抽下一张时排除它，避免答完/手动抽题又抽回同一张。"""
+    exclude=当前卡 id，抽下一张时排除它，避免答完/手动抽题又抽回同一张。
+    候选范围按掌握度：all=全部，known=会的，unknown=不会的。"""
     import random
     conn = get_conn()
     tick = get_tick(conn)
 
-    # 候选卡 id（沿用题库筛选口径）
-    if deck == "all":
-        ids = [r["id"] for r in conn.execute("SELECT id FROM cards").fetchall()]
+    # 候选卡 id（按掌握度筛选：全部 / 会的 / 不会的）
+    if mastery == "known":
+        ids = [r["id"] for r in conn.execute(
+            f"SELECT c.id FROM cards c WHERE {LAST_RESULT_SQL} = 1").fetchall()]
+    elif mastery == "unknown":
+        ids = [r["id"] for r in conn.execute(
+            f"SELECT c.id FROM cards c WHERE IFNULL({LAST_RESULT_SQL}, 0) = 0").fetchall()]
     else:
-        ids = [r["id"] for r in conn.execute("""
-            SELECT c.id FROM cards c
-            JOIN card_decks cd ON c.id=cd.card_id
-            JOIN decks d ON d.id=cd.deck_id
-            WHERE d.slug=?""", (deck,)).fetchall()]
+        ids = [r["id"] for r in conn.execute("SELECT id FROM cards").fetchall()]
     state_rows = conn.execute(
         "SELECT card_id, level, due_tick FROM card_state"
     ).fetchall()

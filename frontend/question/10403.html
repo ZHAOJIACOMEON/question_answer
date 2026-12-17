@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梯度下降的优化方法有什么？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --warn:#d97706; --warn-bg:#fffbeb;
+    --good:#059669; --good-bg:#ecfdf5;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:1080px;margin:0 auto}
+
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px;}
+  .sec-h::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;}
+  section{margin-top:14px;}
+  .lead{margin:0 0 12px;color:var(--ink-2);font-size:12.5px;}
+  .lead b{color:var(--ink);}
+
+  /* 三个困境 一行三列 */
+  .trap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .trap{background:#fff;border:1px solid var(--line);border-top:3px solid var(--warn);border-radius:10px;padding:10px 12px;min-width:0;}
+  .trap h4{margin:0;font-size:13px;font-weight:700;color:var(--warn);}
+  .trap p{margin:6px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .trap p b{color:var(--ink);}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+  .card svg{display:block;width:100%;max-width:660px;height:auto;margin:0 auto;}
+
+  /* 三困境 + 地形图 左右布局 */
+  .pair{display:grid;grid-template-columns:1.1fr 0.9fr;gap:14px;align-items:stretch;margin-top:14px;}
+  .pair>section{margin-top:0;min-width:0;display:flex;flex-direction:column;}
+  .pair .trap-grid{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr;flex:1;}
+  .pair>section>.card{flex:1;}
+
+  /* 四种优化方法 一行四个 */
+  .opt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .opt{background:#fff;border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:10px;padding:10px 12px;min-width:0;}
+  .opt.g2{border-left-color:var(--cyan);}
+  .opt.g3{border-left-color:var(--warn);}
+  .opt.g4{border-left-color:var(--good);}
+  .opt h4{margin:0;font-size:13.5px;font-weight:700;color:var(--brand);}
+  .opt.g2 h4{color:var(--cyan);}
+  .opt.g3 h4{color:var(--warn);}
+  .opt.g4 h4{color:var(--good);}
+  .opt .en{font-size:10.5px;color:var(--ink-3);margin:1px 0 6px;}
+  .opt p{margin:0;font-size:11.5px;color:var(--ink-2);}
+  .opt p b{color:var(--ink);}
+  .tag{display:inline-block;margin-top:6px;font-size:10px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--brand-bg);color:var(--brand);}
+  .opt.g2 .tag{background:var(--cyan-bg);color:var(--cyan);}
+  .opt.g3 .tag{background:var(--warn-bg);color:var(--warn);}
+  .opt.g4 .tag{background:var(--good-bg);color:var(--good);}
+
+  /* 指数加权平均 EMA */
+  .ema{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .ema .card h4{margin:0 0 6px;font-size:13px;color:var(--brand);}
+  .ema .card p{margin:0 0 6px;font-size:11.5px;color:var(--ink-2);}
+  .ema .card p b{color:var(--ink);}
+  .decay{display:flex;gap:6px;align-items:flex-end;margin-top:8px;}
+  .decay .bar{flex:1;text-align:center;font-size:9.5px;color:var(--ink-3);}
+  .decay .bar i{display:block;height:22px;border-radius:4px;background:var(--brand);margin-bottom:3px;}
+  .formula{background:var(--bg);border-radius:6px;padding:7px 10px;font-size:12px;font-family:"SF Mono",Menlo,Consolas,monospace;color:var(--ink);margin:6px 0;overflow:auto;white-space:nowrap;}
+  .varlist{margin:6px 0 0;padding-left:18px;font-size:11.5px;color:var(--ink-2);}
+  .varlist li{margin:2px 0;}
+
+  /* RMSProp 步骤 */
+  .steps-list{margin:0;padding-left:20px;font-size:11.5px;color:var(--ink-2);}
+  .steps-list li{margin:4px 0;}
+  .steps-list code{font-family:"SF Mono",Menlo,Consolas,monospace;color:var(--brand);}
+  .formulas{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);}
+  .formulas .formula{margin:4px 0;background:var(--brand-bg);}
+
+  .foot{margin:14px 0 4px;font-size:10.5px;color:var(--ink-3);text-align:center;}
+  @media(max-width:900px){.pair{grid-template-columns:1fr;}.pair .trap-grid{grid-template-columns:repeat(3,1fr);}}
+  @media(max-width:760px){.trap-grid,.opt-grid,.ema{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+
+  <p class="lead">梯度下降不是每次都顺风顺水——路上可能卡在<b>平缓区</b>、踩进<b>鞍点</b>、困在<b>局部最小值</b>。为此人们给梯度下降加了各种"外挂"：<b>Momentum / AdaGrad / RMSprop / Adam</b>。</p>
+
+  <!-- 三困境 + 地形图：左右布局 -->
+  <div class="pair">
+  <section>
+    <h3 class="sec-h">梯度下降可能碰到的三种困境</h3>
+    <div class="trap-grid">
+      <div class="trap">
+        <h4>① 碰到平缓区域</h4>
+        <p>这里坡度很缓，<b>梯度值很小</b>，参数每步只挪一点点，<b>优化变得很慢</b>，像车陷泥地。</p>
+      </div>
+      <div class="trap">
+        <h4>② 碰到"鞍点"</h4>
+        <p>马鞍中心那个点，<b>梯度为 0</b>，算法以为到头了就停住——其实换个方向还能往下走，<b>参数卡死</b>。</p>
+      </div>
+      <div class="trap">
+        <h4>③ 碰到局部最小值</h4>
+        <p>困在一个小坑底，四周都比它高，梯度也是 0，但这个坑<b>不是全局最优</b>，参数因此不最优。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 地形图 -->
+  <section>
+    <h3 class="sec-h">一张图看懂三种困境卡在哪</h3>
+    <div class="card">
+      <svg viewBox="0 0 660 250" role="img" aria-label="损失地形剖面：平缓区域梯度小、局部最小值梯度为零但非最优、鞍点梯度为零可继续下降">
+        <!-- 坐标轴 -->
+        <line x1="40" y1="200" x2="630" y2="200" stroke="#9b9b92" stroke-width="1"/>
+        <line x1="40" y1="200" x2="40" y2="20" stroke="#9b9b92" stroke-width="1"/>
+        <text x="630" y="218" text-anchor="end" font-size="10.5" fill="#6b6b64">参数 w →</text>
+        <text x="34" y="18" text-anchor="end" font-size="10.5" fill="#6b6b64">损失 L</text>
+        <!-- 损失曲线：陡降→平缓→小坑→小坡→降到全局最低 -->
+        <path d="M55 60 C 95 62, 120 74, 160 92 C 200 108, 235 112, 270 112 C 292 112, 300 100, 315 100 C 330 100, 338 128, 365 128 C 392 128, 400 96, 425 96 C 445 96, 452 116, 470 116 C 495 116, 520 150, 560 172 C 590 186, 610 190, 628 191"
+              fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- 平缓区标注 -->
+        <circle cx="240" cy="112" r="4.5" fill="#d97706" stroke="#fff" stroke-width="1.2"/>
+        <line x1="240" y1="108" x2="205" y2="52" stroke="#d97706" stroke-width="0.8"/>
+        <text x="200" y="46" font-size="11" font-weight="700" fill="#d97706" text-anchor="end">① 平缓区：梯度小，走得慢</text>
+        <!-- 局部最小标注 -->
+        <circle cx="365" cy="128" r="4.5" fill="#0891b2" stroke="#fff" stroke-width="1.2"/>
+        <line x1="365" y1="132" x2="365" y2="166" stroke="#0891b2" stroke-width="0.8"/>
+        <text x="365" y="180" font-size="11" font-weight="700" fill="#0891b2" text-anchor="middle">② 局部最小：卡在小坑，非最优</text>
+        <!-- 鞍点标注 -->
+        <circle cx="425" cy="96" r="4.5" fill="#059669" stroke="#fff" stroke-width="1.2"/>
+        <line x1="425" y1="92" x2="470" y2="52" stroke="#059669" stroke-width="0.8"/>
+        <text x="476" y="48" font-size="11" font-weight="700" fill="#059669">③ 鞍点：梯度为0，换个方向还能降</text>
+        <!-- 全局最低 -->
+        <text x="628" y="205" font-size="10.5" fill="#6b6b64" text-anchor="end">全局最优 →</text>
+      </svg>
+    </div>
+  </section>
+  </div><!-- /pair -->
+
+  <!-- 优化方法 -->
+  <section>
+    <h3 class="sec-h">针对这些问题：四种梯度下降优化方法</h3>
+    <div class="opt-grid">
+      <div class="opt">
+        <h4>Momentum · 动量</h4>
+        <div class="en">惯性加速</div>
+        <p>参数更新时<b>带上一步的方向</b>，像推箱子下坡攒了惯性，能<b>冲过平缓区和小坑</b>。主要治"走得慢"和"卡局部最小"。</p>
+        <span class="tag">加惯性 · 冲得动</span>
+      </div>
+      <div class="opt g2">
+        <h4>AdaGrad · 自适应梯度</h4>
+        <div class="en">每个参数各自的学习率</div>
+        <p>为<b>每个参数单独调学习率</b>：常更新的参数步子越走越小，稀疏参数步子大。缺点是后期学习率<b>只会变小</b>，可能提前停。</p>
+        <span class="tag">分参数调步长</span>
+      </div>
+      <div class="opt g3">
+        <h4>RMSprop · 均方根传播</h4>
+        <div class="en">改进 AdaGrad</div>
+        <p>用<b>滑动平均</b>代替累计平方梯度，解决 AdaGrad 学习率单调衰减的问题，让步子<b>不会越走越小直到停滞</b>。</p>
+        <span class="tag">修 AdaGrad 的衰减</span>
+      </div>
+      <div class="opt g4">
+        <h4>Adam · 自适应矩估计</h4>
+        <div class="en">Momentum + RMSprop 合体</div>
+        <p>既<b>带动量</b>又<b>自适应学习率</b>，兼顾两者优点、收敛快且稳，是目前<b>最常用的默认优化器</b>。</p>
+        <span class="tag">默认首选</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 指数加权平均 EMA -->
+  <section>
+    <h3 class="sec-h">底层零件：指数加权平均（EMA / 指数移动平均）</h3>
+    <div class="ema">
+      <div class="card">
+        <h4>是什么：近的权重高，远的权重低</h4>
+        <p>参考各个数值时，<b>每个数值权重不同</b>——离得越近贡献越大（权重越大），离得越远贡献越小（权重越小）。</p>
+        <p>比如<b>明天气温</b>和昨天关系很大，和一个月前关系就小得多。</p>
+        <div class="decay">
+          <div class="bar"><i style="opacity:1"></i>昨天</div>
+          <div class="bar"><i style="opacity:.78"></i>前天</div>
+          <div class="bar"><i style="opacity:.55"></i>3天前</div>
+          <div class="bar"><i style="opacity:.34"></i>一周前</div>
+          <div class="bar"><i style="opacity:.15"></i>一个月前</div>
+        </div>
+      </div>
+      <div class="card">
+        <h4>公式与三个符号</h4>
+        <div class="formula">S<sub>t</sub> = Y<sub>t</sub>　(t=0)</div>
+        <div class="formula">S<sub>t</sub> = β·S<sub>t−1</sub> + (1−β)·Y<sub>t</sub>　(t&gt;0)</div>
+        <ul class="varlist">
+          <li><code>S<sub>t</sub></code>：指数加权平均值</li>
+          <li><code>Y<sub>t</sub></code>：t 时刻的值</li>
+          <li><code>β</code>：权重系数，<b>β 越大平均越平缓</b>（看得越远）</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">一句话记住：平缓区/鞍点/局部最小是三道坎，Momentum 加惯性、AdaGrad/RMSprop 调步长、Adam 合体通吃</div>
+
+</main>
+</body>
+</html>

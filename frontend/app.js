@@ -3,17 +3,12 @@ const API_BASES = ['8123', '18123'].includes(location.port)
   ? ['', 'http://127.0.0.1:8123', 'http://127.0.0.1:18123']
   : ['http://127.0.0.1:8123', 'http://127.0.0.1:18123'];
 let activeApiBase = API_BASES[0];
-const deckIconClasses = {
-  all: 'icon-tiku',
-  difficult: 'icon-yiwen',
-  interview: 'icon-icongaopinshixiang'
-};
+// 前台只有三个固定标签：全部题库 / 会的 / 不会的（见 backend /api/decks）。
 let decks = [];
 let cards = [];
 let currentDeck = 'all';
 let currentIndex = 0;
 let showingAnswer = false;
-let cardDecksMap = {};
 let fixedMode = false;
 let fixedChoiceId = null;
 // 抽卡调度开关：默认走记忆曲线，URL 带 ?draw=random 时退回纯随机兜底。
@@ -234,6 +229,13 @@ function toast(message, kind = '') {
   toast.timer = setTimeout(() => element.classList.remove('show'), 2200);
 }
 
+// 标签前的线性图标：内联 stroke（描边）SVG，颜色随文字 currentColor，hover/active 自动跟随。
+const DECK_ICONS = {
+  all:     '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+  known:   '<circle cx="12" cy="12" r="10"/><polyline points="16 9 11 14 8 11"/>',
+  unknown: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+};
+
 async function loadDecks() {
   decks = await api('/api/decks');
   const tabs = $('tabs');
@@ -242,8 +244,10 @@ async function loadDecks() {
     const button = el('button', 'tab' + (deck.slug === currentDeck ? ' active' : ''));
     button.type = 'button';
     button.setAttribute('aria-pressed', String(deck.slug === currentDeck));
-    const icon = el('span', `iconfont deck-icon ${deckIconClasses[deck.slug] || 'icon-tiku'}`);
+    const icon = el('span', 'deck-icon');
     icon.setAttribute('aria-hidden', 'true');
+    // 线性描边图标（viewBox 24），颜色继承 currentColor。
+    icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="100%" height="100%">${DECK_ICONS[deck.slug] || DECK_ICONS.all}</svg>`;
     const name = el('span');
     name.textContent = deck.name;
     const count = el('span', 'badge');
@@ -262,22 +266,17 @@ async function loadDecks() {
 
 async function loadCards(preferredCardId = null) {
   fixedMode = false;
-  cards = await api('/api/cards?deck=' + encodeURIComponent(currentDeck));
+  cards = await api('/api/cards?mastery=' + encodeURIComponent(currentDeck));
   if (preferredCardId !== null) {
     currentIndex = Math.max(0, cards.findIndex(card => String(card.id) === preferredCardId));
   }
   if (currentIndex >= cards.length) currentIndex = Math.max(0, cards.length - 1);
-  const entries = await Promise.all(cards.map(async card => {
-    try { return [card.id, await api(`/api/cards/${card.id}/decks`)]; }
-    catch { return [card.id, []]; }
-  }));
-  cardDecksMap = Object.fromEntries(entries);
   render();
 }
 
 async function openFixedModal() {
   let fixed;
-  try { fixed = (await api('/api/cards?deck=all')).filter(card => card.answer_type === 'component'); }
+  try { fixed = (await api('/api/cards?mastery=all')).filter(card => card.answer_type === 'component'); }
   catch (error) { return toast(error.message); }
   if (!fixed.length) toast('还没有固定题目，可先点击下方「同步题目」');
   const list = $('fixedList');
@@ -319,12 +318,11 @@ async function startFixedStudy() {
   if (fixedChoiceId == null) return toast('请选择一道固定题目');
   let card;
   try {
-    const all = await api('/api/cards?deck=all');
+    const all = await api('/api/cards?mastery=all');
     card = all.find(item => item.id === fixedChoiceId);
   } catch (error) { return toast(error.message); }
   if (!card) return toast('该固定题目已不存在');
   cards = [card];
-  cardDecksMap = {};
   fixedMode = true;
   currentIndex = 0;
   showingAnswer = false;
@@ -362,9 +360,8 @@ function render() {
 
   if (!total) {
     $('cardQuestion').textContent = '这里还没有卡片';
-    $('answerComponent').show({ type: 'text', value: currentDeck === 'all' ? '这个题库还没有卡片。' : '去「全部题库」选择卡片，再加入这个题库。' });
+    $('answerComponent').show({ type: 'text', value: currentDeck === 'all' ? '这个题库还没有卡片。' : '这个分类还没有卡片。' });
     $('cardNote').textContent = '';
-    $('flowActions').innerHTML = '';
     setAnswerOpen(false);
     return;
   }
@@ -378,40 +375,12 @@ function render() {
   $('cardNote').textContent = card.note || '';
   const isComponent = (card.answer_type || 'text') === 'component' && /^\d{2,}$/.test(card.answer_ref || '');
   $('popoutBtn').hidden = !isComponent;
-  renderFlow(card);
   setAnswerOpen(showingAnswer);
 
   const wrap = $('cardWrap');
   wrap.classList.remove('enter');
   void wrap.offsetWidth;
   wrap.classList.add('enter');
-}
-
-function renderFlow(card) {
-  const actions = $('flowActions');
-  actions.innerHTML = '';
-  decks.filter(deck => !deck.is_all).forEach(deck => {
-    const added = (cardDecksMap[card.id] || []).includes(deck.slug);
-    const button = el('button', 'flow-btn' + (added ? ' added' : ''));
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(added));
-    const label = el('span');
-    label.textContent = added ? `已加入${deck.name}` : `转至 · ${deck.name}`;
-    button.append(label);
-    button.onclick = () => withGlobalLoading(() => toggleFlow(card.id, deck.slug));
-    actions.appendChild(button);
-  });
-}
-
-async function toggleFlow(cardId, slug) {
-  try {
-    const result = await api(`/api/cards/${cardId}/toggle/${slug}`, { method: 'POST' });
-    const deck = decks.find(item => item.slug === slug);
-    cardDecksMap[cardId] = await api(`/api/cards/${cardId}/decks`);
-    renderFlow(cards[currentIndex]);
-    await loadDecks();
-    toast(result.added ? `已加入${deck?.name || slug}` : `已移出${deck?.name || slug}`);
-  } catch (error) { toast(error.message); }
 }
 
 function setAnswerOpen(show) {
@@ -442,6 +411,9 @@ async function submitReview(result) {
     } else {
       toast('已记下 · 这张会尽快再出现', 'comet');
     }
+    // 刷新三个标签的计数与当前列表（刚答的题可能已离开「会/不会」分类），再抽下一张。
+    await loadDecks();
+    await loadCards();
     await drawNext(card.id);          // 排除刚答的这张，避免抽回同一题卡死
   } catch (error) {
     toast(error.message);
@@ -452,7 +424,7 @@ async function submitReview(result) {
 // excludeId=要排除的卡（刚答过的/当前的），防止抽回同一张导致刷新和抽题都卡住。
 async function drawNext(excludeId = null) {
   const excludeParam = excludeId != null ? `&exclude=${encodeURIComponent(excludeId)}` : '';
-  const data = await api(`/api/draw?deck=${encodeURIComponent(currentDeck)}&mode=${drawMode}${excludeParam}`);
+  const data = await api(`/api/draw?mastery=${encodeURIComponent(currentDeck)}&mode=${drawMode}${excludeParam}`);
   const idx = cards.findIndex(card => String(card.id) === String(data.card_id));
   if (idx < 0) return;                    // 卡片不在当前列表（如刚被删），不动
   currentIndex = idx;

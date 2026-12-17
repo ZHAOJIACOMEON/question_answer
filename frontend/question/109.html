@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>交叉熵损失函数是什么</title>
+<style>
+  :root{
+    --ink:#1e293b;
+    --ink-soft:#475569;
+    --line:#e2e8f0;
+    --brand:#4f46e5;
+    --brand-soft:#eef2ff;
+    --good:#059669;
+    --good-bg:#ecfdf5;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 内容区：仅安全宽度，无 padding、无背景色 */
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px;}
+  .sec-h::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;}
+
+  .lead{margin:14px 0 0;color:var(--ink-soft);}
+  .lead b{color:var(--ink);}
+  .lead .hl{color:var(--brand);font-weight:700;}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch;margin-top:14px;}
+  .duo>section{min-width:0;display:flex;flex-direction:column;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;flex:1;display:flex;flex-direction:column;justify-content:center;}
+  /* 图表缩小宽高、居中 */
+  .card svg{display:block;width:100%;max-width:350px;height:auto;margin:0 auto;}
+  .cap{font-size:11px;color:var(--ink-soft);margin:0 0 6px;}
+  .cap b{color:var(--brand);}
+
+  /* 曲线四点 */
+  .pts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .pt{background:#fff;border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:10px;padding:9px 11px;}
+  .pt .p{font-size:12px;font-weight:700;color:var(--brand);}
+  .pt .v{font-size:11px;color:var(--ink-soft);margin-top:3px;}
+  .pt .v b{color:var(--ink);}
+  .pt:last-child{border-top-color:var(--good);}
+  .pt:last-child .p{color:var(--good);}
+
+  section{margin-top:14px;}
+
+  .note{margin:14px 0 0;background:var(--good-bg);border:1px solid #c6ead9;border-left:3px solid var(--good);border-radius:9px;padding:9px 13px;font-size:12px;color:var(--ink-soft);}
+  .note b{color:var(--good);}
+
+  .foot{margin:14px 0 20px;font-size:11px;color:#94a3b8;text-align:center;}
+
+  @media(max-width:820px){
+    .duo{grid-template-columns:1fr;}
+    .pts{grid-template-columns:repeat(2,1fr);}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lead">交叉熵损失函数（Cross Entropy Loss）<b>不是某一个具体的公式，而是一条评分规则</b>：模型对正确答案押的概率越高，罚得越轻；押得越低，罚得越狠。罚分就是 <span class="hl">−log(p)</span>——p 是你给<b>那个正确类别</b>打的概率。</p>
+
+  <div class="duo">
+
+    <!-- 左：评分机制 -->
+    <section>
+      <h3 class="sec-h">它在罚什么：只看你给正确答案打的分</h3>
+      <div class="card">
+        <svg viewBox="0 0 440 215" role="img" aria-label="交叉熵评分机制：模型给三个类别打概率，只揪出正确答案那格，罚分等于负对数">
+          <text x="100" y="18" font-size="11" fill="#475569">模型给 3 类的概率</text>
+          <line x1="26" y1="150" x2="212" y2="150" stroke="#e2e8f0" stroke-width="0.4"/>
+          <rect x="38" y="50" width="40" height="100" rx="4" fill="#059669"/>
+          <rect x="94" y="117" width="40" height="33" rx="4" fill="#cbd5e1"/>
+          <rect x="150" y="132" width="40" height="18" rx="4" fill="#cbd5e1"/>
+          <text x="58" y="42" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">正确答案</text>
+          <text x="58" y="166" text-anchor="middle" font-size="10.5" fill="#475569">猫 0.7</text>
+          <text x="114" y="166" text-anchor="middle" font-size="10.5" fill="#475569">狗 0.2</text>
+          <text x="170" y="166" text-anchor="middle" font-size="10.5" fill="#475569">鸟 0.1</text>
+          <line x1="216" y1="95" x2="246" y2="95" stroke="#94a3b8" stroke-width="0.8"/>
+          <circle cx="278" cy="95" r="34" fill="#eef2ff" stroke="#4f46e5" stroke-width="0.7"/>
+          <text x="278" y="95" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="#4f46e5">p = 0.7</text>
+          <line x1="316" y1="95" x2="342" y2="95" stroke="#94a3b8" stroke-width="0.8"/>
+          <rect x="346" y="70" width="88" height="50" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.4"/>
+          <text x="390" y="89" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">罚分 = −log(p)</text>
+          <text x="390" y="107" text-anchor="middle" font-size="10.5" fill="#475569">≈ 0.36</text>
+          <text x="220" y="200" text-anchor="middle" font-size="11" fill="#475569">押对概率越高 → 罚分越小；押得越低 → 罚得越狠</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 右：罚分曲线 -->
+    <section>
+      <h3 class="sec-h">罚分曲线：押得越错，罚得越狠</h3>
+      <div class="card">
+        <p class="cap">横轴 = 给正确答案的概率 p，纵轴 = 罚分 <b>−log(p)</b></p>
+        <svg viewBox="0 0 440 205" role="img" aria-label="交叉熵罚分曲线：概率越接近1罚分越接近0，越接近0罚分越陡增">
+          <line x1="46" y1="165" x2="428" y2="165" stroke="#94a3b8" stroke-width="0.6"/>
+          <line x1="46" y1="165" x2="46" y2="20" stroke="#94a3b8" stroke-width="0.6"/>
+          <text x="428" y="182" text-anchor="end" font-size="10.5" fill="#475569">概率 p →</text>
+          <text x="40" y="18" text-anchor="end" font-size="10.5" fill="#475569">罚分</text>
+          <g stroke="#e2e8f0" stroke-width="0.4">
+            <line x1="46" y1="120" x2="428" y2="120"/>
+            <line x1="46" y1="75" x2="428" y2="75"/>
+            <line x1="46" y1="30" x2="428" y2="30"/>
+          </g>
+          <polyline points="50,30 62,51 69,61 108,93 147,111 186,124 225,134 264,142 303,149 342,155 381,160 420,165" fill="none" stroke="#4f46e5" stroke-width="1.4" stroke-linejoin="round"/>
+          <g font-size="10.5" fill="#475569">
+            <circle cx="50" cy="30" r="3" fill="#059669"/>
+            <text x="58" y="27">p→0 罚分爆炸</text>
+            <circle cx="225" cy="134" r="3" fill="#4f46e5"/>
+            <text x="233" y="131">0.5 → 0.69</text>
+            <circle cx="303" cy="149" r="3" fill="#4f46e5"/>
+            <text x="311" y="146">0.7 → 0.36</text>
+            <circle cx="420" cy="165" r="3" fill="#059669"/>
+            <text x="412" y="156" text-anchor="end">p=1 → 0</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 曲线四点 -->
+  <section>
+    <h3 class="sec-h">曲线上四个点，一眼看懂</h3>
+    <div class="pts">
+      <div class="pt">
+        <div class="p">p = 1　完全押对</div>
+        <div class="v">罚分 <b>0</b>，一点不扣</div>
+      </div>
+      <div class="pt">
+        <div class="p">p = 0.7</div>
+        <div class="v">罚 <b>0.36</b>，轻描淡写</div>
+      </div>
+      <div class="pt">
+        <div class="p">p = 0.5　瞎猜</div>
+        <div class="v">罚 <b>0.69</b></div>
+      </div>
+      <div class="pt">
+        <div class="p">p → 0　自信押错</div>
+        <div class="v">罚分<b>往无穷冲</b></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="note"><b>为什么用 log：</b>这条"错得越离谱罚得越狠"的陡峭曲线，逼着模型<b>又快又准地改正自信错误</b>；而且 log 把概率的连乘变成加法，<b>梯度好算、数值更稳定</b>。</p>
+
+  <div class="foot">交叉熵 = 拿"你对正确答案的把握程度"扣分　·　押对几乎不罚，押错往死里罚</div>
+
+</div>
+</body>
+</html>

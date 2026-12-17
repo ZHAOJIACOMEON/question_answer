@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>反向传播BP算法是什么？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --warn:#d97706; --warn-bg:#fffbeb;
+    --good:#059669; --good-bg:#ecfdf5;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:1080px;margin:0 auto}
+
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px;}
+  .sec-h::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;}
+  section{margin-top:14px;}
+  .lead{margin:0 0 12px;color:var(--ink-2);font-size:12.5px;}
+  .lead b{color:var(--ink);}
+  .lead .en{color:var(--brand);font-weight:600;}
+
+  /* 四步循环卡 */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .step{background:#fff;border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:10px;padding:10px 12px;min-width:0;}
+  .step:nth-child(3){border-top-color:var(--warn);}
+  .step:nth-child(4){border-top-color:var(--good);}
+  .step .no{font-size:10px;font-weight:700;color:var(--ink-3);letter-spacing:1px;}
+  .step h4{margin:2px 0 5px;font-size:13.5px;font-weight:700;color:var(--brand);}
+  .step:nth-child(3) h4{color:var(--warn);}
+  .step:nth-child(4) h4{color:var(--good);}
+  .step p{margin:0;font-size:11.5px;color:var(--ink-2);}
+  .step p b{color:var(--ink);}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+  .card svg{display:block;width:100%;max-width:660px;height:auto;margin:0 auto;}
+
+  /* 链式法则 */
+  .chain{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;}
+  .formula{background:var(--bg);border-radius:6px;padding:8px 10px;font-size:12px;font-family:"SF Mono",Menlo,Consolas,monospace;color:var(--ink);overflow:auto;white-space:nowrap;}
+  .chain .card p{margin:6px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .chain .card p b{color:var(--ink);}
+
+  /* 一去一回图 + 链式法则 左右布局 */
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-top:14px;}
+  .pair>section{margin-top:0;min-width:0;}
+  .pair .chain{grid-template-columns:1fr;gap:10px;}
+
+  /* 对比表 */
+  table{width:100%;border-collapse:collapse;font-size:11.5px;}
+  th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);}
+  th{background:var(--bg);color:var(--ink-2);font-weight:600;width:20%;}
+  td b{color:var(--brand);}
+  tr:last-child td,tr:last-child th{border-bottom:none;}
+
+  .foot{margin:14px 0 4px;font-size:10.5px;color:var(--ink-3);text-align:center;}
+  @media(max-width:760px){.steps{grid-template-columns:1fr 1fr;}.chain,.pair{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+
+  <p class="lead"><b>反向传播（Backpropagation，BP）：</b>算法利用链式法则对神经网络中的各个节点的权重进行更新。</p>
+
+  <!-- 四步循环 -->
+  <section>
+    <h3 class="sec-h">一次完整的训练：四个步骤循环</h3>
+    <div class="steps">
+      <div class="step">
+        <h4>1.前向传播 · 猜</h4>
+        <p>输入 x 逐层<b>加权求和 + 激活</b>，一路算到输出，得到预测值 ŷ。此时参数先不动。</p>
+      </div>
+      <div class="step">
+        <h4>2.算损失 · 判错</h4>
+        <p>拿预测 ŷ 和真实答案 y 比，用损失函数算出<b>差多少</b>（loss）。</p>
+      </div>
+      <div class="step">
+        <h4>3.反向传播 · 追责</h4>
+        <p>从 loss 出发<b>由后往前</b>，用链式法则算出每个参数对错误负多大责任——这就是<b>梯度</b>。</p>
+      </div>
+      <div class="step">
+        <h4>4.更新参数 · 改</h4>
+        <p>按梯度方向把 w、b 调一调（梯度下降）。下一轮再猜，就会<b>更准一点</b>。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 一去一回图 + 链式法则：左右布局 -->
+  <div class="pair">
+  <section>
+    <h3 class="sec-h">一张图看懂"一去一回"</h3>
+    <div class="card">
+      <svg viewBox="0 0 660 262" role="img" aria-label="前向传播从左到右算预测，反向传播从右到左算梯度，形成一去一回的循环">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <line x1="125" y1="130" x2="265" y2="130" stroke="#c7d2fe" stroke-width="1.5"/>
+        <line x1="395" y1="130" x2="535" y2="130" stroke="#c7d2fe" stroke-width="1.5"/>
+        <g stroke="#c7d2fe" stroke-width="0.5">
+          <line x1="125" y1="94" x2="265" y2="94"/>
+          <line x1="395" y1="94" x2="535" y2="94"/>
+        </g>
+        <rect x="35" y="104" width="90" height="52" rx="9" fill="#eef2ff" stroke="#4f46e5" stroke-width="1"/>
+        <text x="80" y="130" font-size="12" font-weight="700" fill="#4f46e5" text-anchor="middle" dominant-baseline="central">输入 x</text>
+        <rect x="265" y="98" width="130" height="64" rx="9" fill="#eef2ff" stroke="#4f46e5" stroke-width="1"/>
+        <text x="330" y="120" font-size="12" font-weight="700" fill="#4f46e5" text-anchor="middle" dominant-baseline="central">隐藏层</text>
+        <text x="330" y="140" font-size="10.5" fill="#6b6b64" text-anchor="middle" dominant-baseline="central">Σwx + b → 激活</text>
+        <rect x="535" y="104" width="90" height="52" rx="9" fill="#eef2ff" stroke="#4f46e5" stroke-width="1"/>
+        <text x="580" y="130" font-size="12" font-weight="700" fill="#4f46e5" text-anchor="middle" dominant-baseline="central">输出 ŷ</text>
+        <line x1="80" y1="88" x2="580" y2="88" stroke="#4f46e5" stroke-width="2" marker-end="url(#ah)"/>
+        <text x="330" y="74" font-size="12" font-weight="700" fill="#4f46e5" text-anchor="middle">① 前向传播：算出预测 ŷ（去）</text>
+        <line x1="580" y1="188" x2="80" y2="188" stroke="#d97706" stroke-width="2" marker-end="url(#ah)"/>
+        <text x="330" y="215" font-size="12" font-weight="700" fill="#d97706" text-anchor="middle">③ 反向传播：算出梯度 ∂L/∂w（回）</text>
+        <text x="580" y="170" font-size="11" fill="#6b6b64" text-anchor="middle">② 和真实 y 比 → loss</text>
+        <text x="80" y="170" font-size="11" fill="#6b6b64" text-anchor="middle">④ 按梯度改 w、b</text>
+        <text x="330" y="248" font-size="11" fill="#9b9b92" text-anchor="middle">改完参数，下一轮重新前向传播 → 预测更准一点，如此反复</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 链式法则 -->
+  <section>
+    <h3 class="sec-h">核心机制：链式法则（Chain Rule）</h3>
+    <div class="chain">
+      <div class="card">
+        <h4 style="margin:0 0 6px;font-size:13px;color:var(--brand);">为什么能"倒着"算？</h4>
+        <p>网络是一层套一层的函数：</p>
+        <div class="formula" style="margin-top:8px;">∂L/∂w = (∂L/∂ŷ) × (∂ŷ/∂z) × (∂z/∂w)</div>
+        <p>从后往前，每层的导数<b>算一次就存着</b>，传给上一层接着乘——这正是"反向传播"名字的由来，也避免了重复计算。</p>
+      </div>
+      <div class="card">
+        <h4 style="margin:0 0 6px;font-size:13px;color:var(--warn);">打个比方：流水线追责</h4>
+        <p>一条流水线：原料 → 加工 → 组装 → 出厂，最后成品<b>不合格</b>。质检从成品往回查：</p>
+        <p>· 先看组装这步贡献了多少问题；<br>· 再往回算加工那步的责任；<br>· 一直追到每个工位，按责任大小<b>调整各自的工序</b>。</p>
+        <p>反向传播干的就是这事——<b>损失是"不合格品"，梯度是"每个工位背多少锅"</b>，改参数就是"调工序"。</p>
+      </div>
+    </div>
+  </section>
+  </div><!-- /pair -->
+
+  <div class="foot">一句话记住：前向猜答案 → 算损失判错 → 反向找锅（梯度）→ 按锅改参数，循环往复直到猜得够准</div>
+
+</main>
+</body>
+</html>
