@@ -224,6 +224,15 @@ answer-component iframe { display: block; width: 100%; height: 100%; min-height:
 .pin-button { padding: 7px 14px; border: 1px solid rgba(45,51,48,.24); border-radius: 8px; color: var(--ink-soft); background: rgba(255,250,240,1); cursor: pointer; font-size: 12px; box-shadow: 0 4px 10px rgba(77,59,43,.08); transition: all .18s ease; }
 .pin-button:hover { border-color: var(--peach); background: #fffdf8; color: var(--ink); transform: translateY(-1px); }
 .pin-button.active { border-color: transparent; color: #fffaf4; background: linear-gradient(135deg, var(--peach) 0%, var(--peach-deep) 100%); box-shadow: 0 5px 12px rgba(166,83,67,.3); }
+/* 掌握情况按钮：默认隐藏（未翻面），答案展开后淡入；未展开时禁用。 */
+.review-actions { display: flex; align-items: center; gap: 8px; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .25s ease, transform .25s ease, visibility 0s .25s; }
+.review-actions.is-ready { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.review-btn { padding: 7px 15px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font-size: 12px; color: #fffaf4; box-shadow: 0 4px 10px rgba(77,59,43,.12); transition: all .18s ease; }
+.review-know { background: linear-gradient(135deg, var(--olive) 0%, #8fa383 100%); }
+.review-know:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(107,127,92,.32); }
+.review-unknown { background: linear-gradient(135deg, var(--peach) 0%, var(--peach-deep) 100%); }
+.review-unknown:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(166,83,67,.32); }
+.review-btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; transform: none; }
 .fixed-modal { width: min(560px, 100%); }
 .fixed-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 56vh; overflow: auto; padding: 2px; }
 .fixed-item { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid #ece2d5; border-radius: 12px; cursor: pointer; transition: all .15s ease; }
@@ -239,8 +248,32 @@ answer-component iframe { display: block; width: 100%; height: 100%; min-height:
 .flow-btn { min-width: 105px; padding: 7px 14px; border: 1px solid rgba(45,51,48,.24); border-radius: 8px; color: var(--ink-soft); background: rgba(255,255,255,1); cursor: pointer; font-size: 11px; transition: all .2s ease; }
 .flow-btn:hover { border-color: var(--blue); color: #435b6b; background: #fff; transform: translateY(-1px); }
 .flow-btn.added { border: 1px solid rgba(45,51,48,.24); color: var(--ink-soft); background: rgba(255,250,240,1); font-weight: 750; }
-.toast { position: fixed; left: 50%; bottom: 25px; z-index: 50; padding: 10px 16px; border-radius: 8px; color: #fffaf2; background: var(--ink); box-shadow: 0 9px 24px rgba(65,48,37,.22); font-size: 13px; opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: all .25s ease; }
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* toast：水平垂直居中 */
+.toast { position: fixed; left: 50%; top: 50%; z-index: 50; padding: 12px 20px; border-radius: 10px; color: #fffaf2; background: var(--ink); box-shadow: 0 12px 32px rgba(65,48,37,.28); font-size: 14px; text-align: center; opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(.9); transition: opacity .25s ease, transform .25s cubic-bezier(.2,.9,.3,1.3); }
+.toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.toast-text { position: relative; z-index: 1; white-space: nowrap; }
+
+/* 胜利庆祝：星星 + 小心心向外绽放后上浮消散 */
+.toast-celebrate { overflow: visible; }
+.toast-particles { position: absolute; inset: 0; pointer-events: none; }
+.toast-particles i { position: absolute; left: 50%; top: 50%; font-size: var(--fs, 14px); font-style: normal; line-height: 1; color: var(--col, #ffd98a); opacity: 0; animation: sparkleRise 1.6s ease-out var(--delay, 0s) forwards; }
+@keyframes sparkleRise {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(0); }
+  25% { opacity: 1; transform: translate(calc(-50% + var(--mx)), calc(-50% + var(--my))) scale(1.3) rotate(20deg); }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(.8) rotate(-15deg); }
+}
+
+/* 流星：多道光斜向划过并拖尾 */
+.toast-comet { overflow: visible; }
+.toast-comets { position: absolute; inset: 0; pointer-events: none; }
+.toast-comets i { position: absolute; left: var(--left, 24%); top: var(--top, -14px); width: var(--size, 6px); height: var(--size, 6px); border-radius: 50%; background: #cfe8ff; box-shadow: 0 0 8px 2px rgba(160,205,255,.7), -26px 13px 0 -1px rgba(190,225,255,.55), -50px 25px 0 -2px rgba(210,235,255,.32); opacity: 0; animation: meteorShoot 1.5s ease-in var(--delay, 0s) forwards; }
+@keyframes meteorShoot {
+  0% { opacity: 0; transform: translate(0, 0); }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, -90px), var(--dy, 92px)); }
+}
 .modal-mask { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; padding: 18px; background: rgba(47,37,31,.38); backdrop-filter: blur(6px); }
 .modal-mask.show { display: grid; animation: fadeIn .2s ease; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }

@@ -59,6 +59,32 @@ def init_db():
         FOREIGN KEY (card_id) REFERENCES cards(id) ON DELETE CASCADE,
         FOREIGN KEY (deck_id) REFERENCES decks(id) ON DELETE CASCADE
     );
+    -- 答题流水：每条 = 一条训练样本。刻意不设外键，删卡不删样本。
+    CREATE TABLE IF NOT EXISTS reviews (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        card_id INTEGER NOT NULL,
+        result INTEGER NOT NULL,        -- 1=会, 0=不会
+        tick_at INTEGER NOT NULL,       -- 答题时的全局 tick
+        x_gap INTEGER NOT NULL,         -- 答题前：距上次复习过了几次答题
+        x_accuracy REAL NOT NULL,       -- 答题前：历史答对率
+        x_streak INTEGER NOT NULL,      -- 答题前：连续答对次数
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_reviews_card ON reviews(card_id);
+    -- 每张卡的调度状态（当前值，会被覆盖更新）
+    CREATE TABLE IF NOT EXISTS card_state (
+        card_id INTEGER PRIMARY KEY,   -- 无外键：删卡后状态留着，不牵连样本
+        level INTEGER NOT NULL DEFAULT 1,
+        due_tick INTEGER NOT NULL DEFAULT 0,
+        streak INTEGER NOT NULL DEFAULT 0,
+        reviews_count INTEGER NOT NULL DEFAULT 0
+    );
+    -- 全局刻度：按"答题次数"计时，不用日期
+    CREATE TABLE IF NOT EXISTS meta (
+        key TEXT PRIMARY KEY,
+        value INTEGER NOT NULL
+    );
+    INSERT OR IGNORE INTO meta (key, value) VALUES ('tick', 0);
     """)
     # Add answer-component fields to existing databases without rewriting old card records.
     columns = {row[1] for row in c.execute("PRAGMA table_info(cards)").fetchall()}
@@ -133,6 +159,38 @@ def validate_card_answer(card: CardIn):
     component_path = FRONTEND_DIR / "question" / f"{card.answer_ref}.html"
     if not component_path.is_file():
         raise HTTPException(404, f"答案组件 {card.answer_ref}.html 不存在")
+
+
+# ---------- 复习 / 样本：数据模型与特征计算 ----------
+class ReviewIn(BaseModel):
+    card_id: int
+    result: int                      # 1=会, 0=不会
+
+# 各关卡答对后，距下次出场要经历的答题次数
+LEVEL_INTERVALS = {1: 10, 2: 1, 3: 3, 4: 7}   # L1 冷却 10 场，避免答错的题下一场就被抽回来霸屏
+
+
+def get_tick(conn):
+    """全局答题计数器：已完成多少次答题（按次数计时，不用日期）。"""
+    row = conn.execute("SELECT value FROM meta WHERE key='tick'").fetchone()
+    return row["value"] if row else 0
+
+
+def calc_x(conn, card_id):
+    """答题前算三个输入特征。铁律：只用历史，绝不掺入本次结果，否则数据泄漏。"""
+    state = conn.execute(
+        "SELECT streak FROM card_state WHERE card_id=?", (card_id,)
+    ).fetchone()
+    streak = state["streak"] if state else 0
+    hist = conn.execute(
+        "SELECT result, tick_at FROM reviews WHERE card_id=? ORDER BY id", (card_id,)
+    ).fetchall()
+    if not hist:
+        return 0, 0.5, 0                      # 冷启动默认值
+    wins = sum(1 for r in hist if r["result"] == 1)
+    accuracy = wins / len(hist)
+    gap = get_tick(conn) - hist[-1]["tick_at"]
+    return gap, accuracy, streak
 
 
 # ---------- API ----------
@@ -303,6 +361,160 @@ def stats():
     """).fetchall()
     conn.close()
     return {"total": total, "decks": [dict(r) for r in rows]}
+
+
+@app.post("/api/reviews")
+def submit_review(review: ReviewIn):
+    """答一张卡：一条事务同时写样本(reviews)、更新状态(card_state)、推进 tick。"""
+    conn = get_conn()
+    c = conn.cursor()
+    try:
+        if review.result not in (0, 1):
+            raise HTTPException(400, "result 只能是 0(不会) 或 1(会)")
+        if not c.execute("SELECT 1 FROM cards WHERE id=?", (review.card_id,)).fetchone():
+            raise HTTPException(404, "卡片不存在")
+
+        tick = get_tick(conn)
+        # 1) 答题前的 x 快照（防泄漏的关键：在写本次结果之前算）
+        gap, accuracy, streak = calc_x(conn, review.card_id)
+        c.execute(
+            """INSERT INTO reviews (card_id, result, tick_at, x_gap, x_accuracy, x_streak)
+               VALUES (?,?,?,?,?,?)""",
+            (review.card_id, review.result, tick, gap, accuracy, streak),
+        )
+
+        # 2) 按对错升降级，算下次到期 tick
+        state = c.execute(
+            "SELECT level FROM card_state WHERE card_id=?", (review.card_id,)
+        ).fetchone()
+        level = state["level"] if state else 1
+        if review.result == 1:                       # 会：升一级，封顶 L4
+            new_level = min(level + 1, 4)
+            new_streak = streak + 1
+        else:                                        # 不会：打回 L1
+            new_level = 1
+            new_streak = 0
+        due_tick = (tick + 1) + LEVEL_INTERVALS[new_level]
+
+        c.execute(
+            """INSERT INTO card_state (card_id, level, due_tick, streak, reviews_count)
+               VALUES (?,?,?,?,1)
+               ON CONFLICT(card_id) DO UPDATE SET
+                 level=excluded.level, due_tick=excluded.due_tick,
+                 streak=excluded.streak, reviews_count=card_state.reviews_count+1""",
+            (review.card_id, new_level, due_tick, new_streak),
+        )
+        # 3) 全局 tick +1
+        c.execute("UPDATE meta SET value=value+1 WHERE key='tick'")
+        conn.commit()
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception as exc:
+        conn.rollback()
+        raise HTTPException(500, f"记录答题失败: {exc}")
+    finally:
+        conn.close()
+    return {"card_id": review.card_id, "result": review.result,
+            "level": new_level, "due_tick": due_tick, "tick": tick + 1}
+
+
+@app.get("/api/draw")
+def draw(deck: str = "all", mode: str = "curve", exclude: int = 0):
+    """记忆曲线抽卡：只从到期的卡里抽，生疏的排前面，同级随机。mode=random 兜底纯随机。
+    exclude=当前卡 id，抽下一张时排除它，避免答完/手动抽题又抽回同一张。"""
+    import random
+    conn = get_conn()
+    tick = get_tick(conn)
+
+    # 候选卡 id（沿用题库筛选口径）
+    if deck == "all":
+        ids = [r["id"] for r in conn.execute("SELECT id FROM cards").fetchall()]
+    else:
+        ids = [r["id"] for r in conn.execute("""
+            SELECT c.id FROM cards c
+            JOIN card_decks cd ON c.id=cd.card_id
+            JOIN decks d ON d.id=cd.deck_id
+            WHERE d.slug=?""", (deck,)).fetchall()]
+    state_rows = conn.execute(
+        "SELECT card_id, level, due_tick FROM card_state"
+    ).fetchall()
+    # 每张卡最近一次答题结果：0=错（要插队优先），1=对
+    last_rows = conn.execute("""
+        SELECT r.card_id, r.result FROM reviews r
+        JOIN (SELECT card_id, MAX(id) mid FROM reviews GROUP BY card_id) m
+          ON r.id = m.mid
+    """).fetchall()
+    conn.close()
+
+    if not ids:
+        raise HTTPException(404, "当前题库没有卡片")
+
+    # 排除当前卡：候选里去掉 exclude，但题库只有这一张时不排除，避免无卡可抽。
+    candidates = [cid for cid in ids if cid != exclude] if exclude else ids
+    if not candidates:
+        candidates = ids
+
+    if mode == "random":                             # 兜底：退化为原来的纯随机
+        card_id = random.choice(candidates)
+        return {"card_id": card_id, "mode": "random", "level": None, "pool": len(candidates)}
+
+    level_map = {r["card_id"]: r["level"] for r in state_rows}
+    due_map = {r["card_id"]: r["due_tick"] for r in state_rows}
+    wrong_map = {r["card_id"]: r["result"] for r in last_rows}
+    stated_ids = {r["card_id"] for r in state_rows}
+
+    # 第一优先：新卡（从没答过、无状态的题）先过一遍，避免少数错题把新题全饿死。
+    # 用户能持续筛出"未标注"的新题；一张卡答过（无论对错）就有了状态，离开新卡池。
+    fresh = [cid for cid in candidates if cid not in stated_ids]
+    if fresh:
+        card_id = random.choice(fresh)
+        return {"card_id": card_id, "mode": "curve", "level": 1,
+                "pool": len(fresh), "tick": tick, "source": "new"}
+
+    # 第二优先：新卡都标注过了，才进入复习——从到期卡里抽，生疏优先、错题插队。
+    due_pool = [cid for cid in candidates if due_map.get(cid, 0) <= tick]
+    pool = due_pool if due_pool else candidates      # 极端情况兜底，避免无卡可抽
+    groups = {}
+    for cid in pool:
+        groups.setdefault(level_map.get(cid, 1), []).append(cid)
+    min_level = min(groups)
+    top = groups[min_level]
+    wrong = [cid for cid in top if wrong_map.get(cid) == 0]
+    card_id = random.choice(wrong) if wrong else random.choice(top)
+    return {"card_id": card_id, "mode": "curve", "level": min_level,
+            "pool": len(pool), "tick": tick, "wrong_first": bool(wrong),
+            "source": "review"}
+
+
+@app.get("/api/dataset")
+def dataset():
+    """导出训练样本：x 三特征 + y 结果。"""
+    conn = get_conn()
+    rows = conn.execute(
+        """SELECT card_id, result, x_gap, x_accuracy, x_streak, tick_at, created_at
+           FROM reviews ORDER BY id"""
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+@app.get("/api/cards/{card_id}/stats")
+def card_stats(card_id: int):
+    """单张卡的掌握状态，供页面显示 level。"""
+    conn = get_conn()
+    if not conn.execute("SELECT 1 FROM cards WHERE id=?", (card_id,)).fetchone():
+        conn.close()
+        raise HTTPException(404, "卡片不存在")
+    row = conn.execute(
+        "SELECT level, due_tick, streak, reviews_count FROM card_state WHERE card_id=?",
+        (card_id,),
+    ).fetchone()
+    conn.close()
+    if not row:
+        return {"card_id": card_id, "level": 1, "due_tick": 0,
+                "streak": 0, "reviews_count": 0}
+    return {"card_id": card_id, **dict(row)}
 
 
 # 前端静态页面（放在 API 路由之后挂载，避免拦截 /api）

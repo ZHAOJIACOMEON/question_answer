@@ -1,0 +1,392 @@
+[
+  {
+    "id": 1,
+    "title": "线性关系如何理解？",
+    "tags": [
+      "基础概念"
+    ],
+    "status": "done"
+  },
+  {
+    "id": 2,
+    "title": "回归和分类如何理解？",
+    "tags": [
+      "基础概念"
+    ],
+    "status": "done"
+  },
+  {
+    "id": 3,
+    "title": "机器学习发展史",
+    "tags": [
+      "发展史"
+    ],
+    "status": "done"
+  },
+  {
+    "id": 4,
+    "title": "AI发展三要素",
+    "tags": [
+      "基础概念"
+    ],
+    "status": "done"
+  },
+  {
+    "id": 5,
+    "title": "数据集分类、如何划分？",
+    "tags": [
+      "数据"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 6,
+    "title": "有监督学习、无监督学习、半监督学习的优势？",
+    "tags": [
+      "基础概念"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 7,
+    "title": "算法分类：强化学习是什么？",
+    "tags": [
+      "算法分类"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 8,
+    "title": "常见的机器学习算法有哪些？",
+    "tags": [
+      "算法分类"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 9,
+    "title": "特征工程指什么？",
+    "tags": [
+      "特征工程"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 10,
+    "title": "拟合是什么？",
+    "tags": [
+      "基础概念"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 11,
+    "title": "线性回归API-根据数据预测体重",
+    "tags": [
+      "线性回归",
+      "API"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 12,
+    "title": "损失函数为了解决什么问题？",
+    "tags": [
+      "损失函数"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 13,
+    "title": "导数的定义",
+    "tags": [
+      "数学基础"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 14,
+    "title": "偏导数的定义",
+    "tags": [
+      "数学基础"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 15,
+    "title": "梯度下降公式",
+    "tags": [
+      "优化"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 16,
+    "title": "梯度下降法分类以及各个公式",
+    "tags": [
+      "优化"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 17,
+    "title": "梯度下降法与正规方程法的异同点",
+    "tags": [
+      "优化"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 18,
+    "title": "波士顿房价预测：正规方程API和梯度下降API",
+    "tags": [
+      "线性回归",
+      "API"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 19,
+    "title": "欠拟合API、过拟合API、Lasso回归、Ridge回归",
+    "tags": [
+      "正则化",
+      "API"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 20,
+    "title": "正则化是什么？",
+    "tags": [
+      "正则化"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 21,
+    "title": "K-近邻算法，KNN公式是什么？",
+    "tags": [
+      "KNN"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 22,
+    "title": "KNN算法的分类和回归流程",
+    "tags": [
+      "KNN"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 23,
+    "title": "特征预处理为什么要进行归一化和标准化？",
+    "tags": [
+      "特征工程"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 24,
+    "title": "特征预处理的正态分布是什么？",
+    "tags": [
+      "特征工程"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 25,
+    "title": "利用KNN算法对鸢尾花分类",
+    "tags": [
+      "KNN",
+      "实战"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 26,
+    "title": "什么是交叉验证？什么是网格搜索？",
+    "tags": [
+      "交叉验证"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 27,
+    "title": "利用KNN算法对鸢尾花分类 – 交叉验证网格搜索",
+    "tags": [
+      "KNN",
+      "交叉验证",
+      "实战"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 28,
+    "title": "分类评估方法 – 混淆矩阵是什么？",
+    "tags": [
+      "评估"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 29,
+    "title": "决策树是什么？",
+    "tags": [
+      "决策树"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 30,
+    "title": "决策树的分类与回归案例",
+    "tags": [
+      "决策树",
+      "实战"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 31,
+    "title": "决策树正则化与剪枝的关系",
+    "tags": [
+      "决策树",
+      "正则化"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 32,
+    "title": "集成学习是什么？",
+    "tags": [
+      "集成学习"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 33,
+    "title": "随机森林完成分类任务",
+    "tags": [
+      "随机森林",
+      "实战"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 34,
+    "title": "如何创建张量？",
+    "tags": [
+      "PyTorch"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 35,
+    "title": "常见的激活函数有哪些？",
+    "tags": [
+      "神经网络"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 100,
+    "title": "聚类算法如何分类？",
+    "tags": [
+      "聚类"
+    ],
+    "status": "done"
+  },
+  {
+    "id": 101,
+    "title": "聚类算法的KMeans模型数据探索聚类API",
+    "tags": [
+      "聚类",
+      "KMeans",
+      "API"
+    ],
+    "status": "done"
+  },
+  {
+    "id": 102,
+    "title": "SSE和肘部法是什么？",
+    "tags": [
+      "聚类",
+      "评估"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 103,
+    "title": "SSE和肘方法API?",
+    "tags": [
+      "聚类",
+      "API"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 104,
+    "title": "单个神经元是什么？",
+    "tags": [
+      "神经网络"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 105,
+    "title": "如何构建神经网络模型？",
+    "tags": [
+      "神经网络",
+      "实战"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 106,
+    "title": "神经网络训练为什么要进行参数初始化？",
+    "tags": [
+      "神经网络"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 107,
+    "title": "神经网络本身的优缺点是什么？",
+    "tags": [
+      "神经网络"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 108,
+    "title": "分类任务的损失函数组合有哪些？",
+    "tags": [
+      "损失函数"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 109,
+    "title": "交叉熵损失函数是什么？",
+    "tags": [
+      "损失函数"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 110,
+    "title": "回归任务的损失函数有哪些？",
+    "tags": [
+      "损失函数"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": 10401,
+    "title": "神经网络的组成是什么？",
+    "tags": [
+      "神经网络"
+    ],
+    "status": "pending"
+  }
+]

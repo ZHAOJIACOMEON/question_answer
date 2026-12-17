@@ -1,0 +1,351 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如何构建神经网络模型 · PyTorch 实战</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --ink:#1e293b;
+    --ink-soft:#475569;
+    --line:#e2e8f0;
+    --brand:#4f46e5;
+    --brand-soft:#eef2ff;
+    --good:#059669;
+    --good-bg:#ecfdf5;
+    --bad:#dc2626;
+    --bad-bg:#fef2f2;
+    --code-bg:#0f172a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* 内容区：仅设置安全宽度，禁止 padding、禁止背景色 */
+  .wrap{
+    max-width:1280px;
+    margin:0 auto;
+  }
+
+  /* 整页左右两栏 1:1；右侧只有代码卡 */
+  .layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-top:14px;}
+  .left-col{display:flex;flex-direction:column;gap:14px;min-width:0;}
+  .right-col{min-width:0;}
+  .left-col>section,.right-col>section{margin-top:0;}
+
+  .sec-h{
+    display:flex;align-items:center;gap:8px;
+    font-size:14px;font-weight:700;margin:0 0 8px;
+  }
+  .sec-h::before{
+    content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;
+  }
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+  }
+
+  /* 核心骨架：① ② 合在一张卡片里，内部上下排列 */
+  .duo-card{display:flex;flex-direction:column;gap:10px;}
+  .method b{display:block;font-size:14px;color:var(--brand);margin-bottom:2px;}
+  .method span{font-size:12.5px;color:var(--ink-soft);}
+  .method+.method{border-top:1px dashed var(--line);padding-top:10px;}
+
+  /* 步骤 */
+  .steps{display:flex;gap:0;align-items:stretch;flex-wrap:wrap;}
+  .step{
+    flex:1;min-width:0;border:1px solid var(--line);
+    background:#fff;
+    padding:9px 8px 9px 12px;position:relative;
+  }
+  .step:first-child{border-radius:10px 0 0 10px;}
+  .step:last-child{border-radius:0 10px 10px 0;}
+  .step + .step{border-left:none;}
+  .step .step-hd{display:flex;align-items:center;white-space:nowrap;}
+  .step i{
+    flex:none;display:inline-block;font-style:normal;font-size:11px;font-weight:700;
+    color:#fff;background:var(--brand);border-radius:50%;
+    width:18px;height:18px;line-height:18px;text-align:center;margin-right:5px;
+  }
+  .step b{font-size:12.5px;white-space:nowrap;}
+  .step p{margin:4px 0 0;font-size:11px;color:var(--ink-soft);line-height:1.4;}
+
+  /* 优缺点：同行放置 */
+  .pros-con{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .pc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;}
+  .pc h4{margin:0;padding:7px 12px;font-size:12.5px;}
+  .pc.good h4{background:var(--good-bg);color:var(--good);}
+  .pc.bad h4{background:var(--bad-bg);color:var(--bad);}
+  .pc ol,.pc ul{margin:0;padding:8px 12px 8px 30px;}
+  .pc li{font-size:12px;margin:2px 0;}
+  .pc.good li::marker{color:var(--good);font-weight:700;}
+  .pc.bad li::marker{color:var(--bad);font-weight:700;}
+
+  /* 代码 */
+  pre.code{
+    margin:0;background:var(--code-bg);color:#e2e8f0;
+    border-radius:10px;padding:14px 16px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;line-height:1.6;
+    tab-size:4;
+  }
+  .cm{color:#64748b;font-style:italic;}
+  .kw{color:#c084fc;}
+  .cls{color:#67e8f9;}
+  .fn{color:#60a5fa;}
+  .pre{color:#7dd3fc;}
+  .num{color:#f472b6;}
+  .str{color:#fbbf24;}
+
+  /* 代码框 + 右下角悬浮运行结果小图 */
+  .code-wrap{position:relative;}
+  .chart-float{
+    position:absolute;right:10px;bottom:10px;width:212px;
+    background:#fff;border:1px solid var(--line);border-radius:6px;
+    padding:6px;box-shadow:0 4px 16px rgba(15,23,42,.22);
+    pointer-events:none;
+  }
+  .chart-float svg{display:block;width:100%;height:auto;}
+
+  /* 参数表 */
+  table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;}
+  th{background:#f8fafc;font-weight:700;color:var(--ink);}
+  td code{background:#f1f5f9;border-radius:4px;padding:1px 5px;color:var(--brand);}
+
+  .foot{margin:16px 0 22px;font-size:11px;color:#94a3b8;text-align:center;}
+
+  @media(max-width:820px){
+    .layout{grid-template-columns:1fr;}
+    .pros-con{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="layout">
+
+  <!-- 左栏 -->
+  <div class="left-col">
+
+    <!-- 核心骨架：① ② 合一张卡 -->
+    <section>
+      <h3 class="sec-h">核心骨架：所有模型都继承 nn.Module，只需重写两个方法</h3>
+      <div class="card duo-card">
+        <div class="method">
+          <b>① __init__() —— （定义层：定义各层并初始化）</b>
+          <span>实例化每一层 <code>nn.Linear(in, out)</code>，并用 <code>nn.init.*</code> 初始化权重与偏置。</span>
+        </div>
+        <div class="method">
+          <b>② forward() —— （串起来：把输入串到输出）</b>
+          <span>接收输入x，按「加权求和 → 激活函数」逐层计算，最后输出结果.调<code>model(x)</code>时自动触发。</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 搭建五步流程 -->
+    <section>
+      <h3 class="sec-h">搭建五步流程</h3>
+      <div class="steps">
+        <div class="step"><div class="step-hd"><i>1</i><b>继承</b></div><p>class MyNet<br>(nn.Module)</p></div>
+        <div class="step"><div class="step-hd"><i>2</i><b>定义层</b></div><p>nn.Linear<br>逐层实例化</p></div>
+        <div class="step"><div class="step-hd"><i>3</i><b>初始化</b></div><p>xavier / kaiming<br>偏置置 0</p></div>
+        <div class="step"><div class="step-hd"><i>4</i><b>写前向</b></div><p>forward 中<br>串层 + 激活</p></div>
+        <div class="step"><div class="step-hd"><i>5</i><b>训练查参</b></div><p>model(x)<br>summary 看参数</p></div>
+      </div>
+    </section>
+
+    <!-- 神经网络优缺点 -->
+    <section>
+      <h3 class="sec-h">神经网络优缺点</h3>
+      <div class="pros-con">
+        <div class="pc good">
+          <h4>优点</h4>
+          <ol>
+            <li>精度高</li>
+            <li>可以近似任意的非线性函数</li>
+            <li>有大量的框架和库可以调用</li>
+          </ol>
+        </div>
+        <div class="pc bad">
+          <h4>缺点</h4>
+          <ul>
+            <li>黑箱，可解释性差</li>
+            <li>训练时间长，需要大量算力</li>
+            <li>网络结构复杂，需要调整超参</li>
+            <li>小数据集上表现不佳，容易过拟合</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 训练闭环流程图 -->
+    <section>
+      <h3 class="sec-h">真正的训练：一个反复跑的闭环</h3>
+      <svg viewBox="0 0 600 344" width="100%" role="img" aria-label="训练闭环流程图" style="display:block">
+        <rect x="0" y="6" width="474" height="50" rx="8" fill="var(--brand-soft)" stroke="var(--brand)" stroke-width="0.5"/>
+        <text x="14" y="27" font-size="13" font-weight="700" fill="var(--brand)">① 初始化 · 只做一次</text>
+        <text x="14" y="45" font-size="11.5" fill="var(--ink-soft)">建模型 · 填 weight/bias · 定义 criterion 和 optimizer</text>
+
+        <text x="0" y="86" font-size="13" font-weight="700" fill="var(--ink)">② 训练循环 · 重复几十上百轮</text>
+        <rect x="0" y="98" width="474" height="212" rx="10" fill="#ffffff" stroke="var(--line)" stroke-width="0.5"/>
+
+        <rect x="14" y="110" width="420" height="36" rx="6" fill="#f8fafc" stroke="var(--line)" stroke-width="0.5"/>
+        <text x="26" y="132" font-size="12" font-family="SF Mono,Menlo,Consolas,monospace" fill="var(--ink)">y_pre = model(x)</text>
+        <text x="422" y="132" font-size="11" fill="var(--ink-soft)" text-anchor="end">你原来就有 · 前向</text>
+
+        <rect x="14" y="154" width="420" height="36" rx="6" fill="var(--good-bg)" stroke="var(--good)" stroke-width="0.5"/>
+        <text x="26" y="176" font-size="12" font-family="SF Mono,Menlo,Consolas,monospace" fill="var(--ink)">loss = criterion(y_pre, y_true)</text>
+        <text x="422" y="176" font-size="11" fill="var(--good)" text-anchor="end">算出损失</text>
+
+        <rect x="14" y="198" width="420" height="36" rx="6" fill="var(--good-bg)" stroke="var(--good)" stroke-width="0.5"/>
+        <text x="26" y="220" font-size="12" font-family="SF Mono,Menlo,Consolas,monospace" fill="var(--ink)">loss.backward()</text>
+        <text x="422" y="220" font-size="11" fill="var(--good)" text-anchor="end">反向传播算梯度</text>
+
+        <rect x="14" y="242" width="420" height="36" rx="6" fill="var(--good-bg)" stroke="var(--good)" stroke-width="0.5"/>
+        <text x="26" y="264" font-size="12" font-family="SF Mono,Menlo,Consolas,monospace" fill="var(--ink)">optimizer.step()</text>
+        <text x="422" y="264" font-size="11" fill="var(--good)" text-anchor="end">更新权重</text>
+
+        <path d="M224 146 L224 153 M224 190 L224 197 M224 234 L224 241" fill="none" stroke="var(--line)" stroke-width="1"/>
+        <path d="M436 260 L460 260 L460 128 L432 128" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <path d="M432 128 L440 124 L440 132 Z" fill="var(--good)"/>
+        <text x="466" y="197" font-size="10.5" fill="var(--ink-soft)">下一轮</text>
+
+        <text x="0" y="334" font-size="11" fill="var(--ink-soft)">每轮把权重拧一点，loss 越来越小；跑够轮数才停——这才是训练</text>
+      </svg>
+    </section>
+
+  </div><!-- /left-col -->
+
+  <!-- 右栏：只有代码卡 -->
+  <div class="right-col">
+    <section>
+      <h3 class="sec-h">代码演示：搭建模型 + 参数计算</h3>
+<div class="code-wrap">
+<pre class="code"><code><span class="kw">class</span> <span class="cls">MyNet</span>(<span class="pre">nn.Module</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        <span class="fn">super</span>(MyNet, self).<span class="fn">__init__</span>()   <span class="cm"># 调用父类初始化</span>
+
+        <span class="cm"># 隐藏层1：3 → 3</span>
+        self.linear1 = <span class="pre">nn.Linear</span>(<span class="num">3</span>, <span class="num">3</span>)   <span class="cm"># 创建张量</span>
+        <span class="pre">nn.init</span>.<span class="fn">xavier_normal_</span>(self.linear1.weight)   <span class="cm"># 传入权重矩阵，使用xavier初始化；按正态分布随机填；得到一组好的起始数值，让信号在前向传播时别越传越大（爆炸）或越传越小（消失），训练能顺利往下走</span>
+        <span class="pre">nn.init</span>.<span class="fn">constant_</span>(self.linear1.bias, <span class="num">0</span>)   <span class="cm"># 传入偏置向量，偏置归零，标准起手式</span>
+
+        <span class="cm"># 隐藏层2：3 → 2</span>
+        self.linear2 = <span class="pre">nn.Linear</span>(<span class="num">3</span>, <span class="num">2</span>)
+        <span class="pre">nn.init</span>.<span class="fn">kaiming_normal_</span>(self.linear2.weight)    <span class="cm">按另一种正态分布随机填</span>
+        <span class="pre">nn.init</span>.<span class="fn">constant_</span>(self.linear2.bias, <span class="num">0</span>)
+
+        <span class="cm"># 输出层：2 → 2</span>
+        self.out = <span class="pre">nn.Linear</span>(<span class="num">2</span>, <span class="num">2</span>)
+        <span class="pre">nn.init</span>.<span class="fn">normal_</span>(self.out.weight)   <span class="cm"># 按正态分布随机填，默认均值 0、标准差 1</span>
+        <span class="pre">nn.init</span>.<span class="fn">constant_</span>(self.out.bias, <span class="num">0</span>)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        x = <span class="pre">torch.sigmoid</span>(self.linear1(x))   <span class="cm"># (样本数, 3) 先加权求和再逐元素激活。nn.Linear 是个能当函数用的对象（加括号它就跑）。括号触发调用链，加权求和是内置的</span>
+        x = <span class="pre">torch.relu</span>(self.linear2(x))      <span class="cm"># (样本数, 2) 先加权求和在激活</span>
+        x = self.out(x)                       <span class="cm"># (样本数, 2) 输出评分</span>
+        x = <span class="pre">torch.softmax</span>(x, dim=<span class="num">1</span>)       <span class="cm"># 多分类，按行算概率；因为x 形状 (5, 2) = (样本数, 类别数)；</span>
+        <span class="kw">return</span> x
+
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt   <span class="cm"># 画图用</span>
+
+<span class="cm"># ===== 2. 真正的训练：循环里 前向→算损失→反向→更新 =====</span>
+<span class="kw">def</span> <span class="fn">train</span>():
+    x = <span class="pre">torch.randn</span>(<span class="num">5</span>, <span class="num">3</span>)   <span class="cm"># 5 个样本，每个 3 个特征</span>
+    y_true = <span class="pre">torch.tensor</span>([<span class="num">0</span>, <span class="num">1</span>, <span class="num">0</span>, <span class="num">1</span>, <span class="num">1</span>])   <span class="cm"># 标准答案：这 5 个样本各属哪类</span>
+    model = <span class="fn">MyNet</span>()
+    criterion = <span class="pre">nn.CrossEntropyLoss</span>()   <span class="cm"># 评分规则：拿预测和答案比，算错多少；使用交叉熵损失函数计算。</span>
+    optimizer = <span class="pre">torch.optim.SGD</span>(model.parameters(), lr=<span class="num">0.01</span>)   <span class="cm"># 更新规则：怎么按错的方向拧权重</span>
+
+    epochs = []   <span class="cm"># 横轴：第几轮</span>
+    losses = []   <span class="cm"># 纵轴：那一轮的 loss</span>
+
+    <span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(<span class="num">100</span>):        <span class="cm"># 循环训练 100 轮，每轮把权重拧一点</span>
+        optimizer.zero_grad()        <span class="cm"># 梯度清零</span>
+
+        y_pre = model(x)             <span class="cm"># ① 前向：算预测 → (5, 2)</span>
+        loss = criterion(y_pre, y_true)   <span class="cm"># ② 算损失：预测 vs 答案</span>
+        loss.backward()              <span class="cm"># ③ 反向传播：算每个权重该往哪调</span>
+        optimizer.step()             <span class="cm"># ④ 更新权重：真的拧一下</span>
+
+        epochs.<span class="fn">append</span>(epoch)          <span class="cm"># 记下横轴：第几轮</span>
+        losses.<span class="fn">append</span>(loss.item())    <span class="cm"># 记下纵轴：这一轮的 loss（张量取成小数）</span>
+
+        <span class="kw">if</span> epoch % <span class="num">20</span> == <span class="num">0</span>:
+            <span class="fn">print</span>(epoch, loss.item())   <span class="cm"># 每 20 轮看一眼 loss 降没降</span>
+
+    <span class="cm"># 画 loss 下降曲线：横轴 epoch，纵轴 loss</span>
+    <span class="pre">plt</span>.<span class="fn">plot</span>(epochs, losses, c=<span class="str">"b"</span>, label=<span class="str">"loss"</span>)   <span class="cm"># 传两串数：轮次 + loss</span>
+    <span class="pre">plt</span>.<span class="fn">title</span>(<span class="str">"训练轮次epoch"</span>)
+    <span class="pre">plt</span>.<span class="fn">xlabel</span>(<span class="str">"次数"</span>)
+    <span class="pre">plt</span>.<span class="fn">ylabel</span>(<span class="str">"loss（损失）"</span>)
+    <span class="pre">plt</span>.<span class="fn">legend</span>()      <span class="cm"># 显示图例，右下角那个 loss 小框</span>
+    <span class="pre">plt</span>.<span class="fn">show</span>()
+
+<span class="cm">    # result = summary(          # 打印每层形状与参数量（已注释）
+    #     model,
+    #     input_size=(3,),   # 输入特征数量
+    #     batch_size=5,      # 样本大小
+    #     device="cpu"       # 芯片
+    # )</span>
+
+<span class="kw">if</span> __name__ == <span class="str">'__main__'</span>:
+    model = <span class="fn">MyNet</span>()
+    <span class="fn">print</span>(model)   <span class="cm"># 打印网络结构</span>
+    <span class="fn">train</span>()</code></pre>
+
+  <!-- 右下角悬浮：运行结果示例图（loss 下降曲线） -->
+  <div class="chart-float" aria-label="运行结果示例：loss 随训练轮次下降">
+    <svg viewBox="0 0 210 132" width="100%" role="img">
+      <rect x="0" y="0" width="210" height="132" fill="#fff"/>
+      <text x="105" y="13" text-anchor="middle" font-size="10.5" fill="#1e293b">训练轮次epoch</text>
+      <!-- 坐标轴 -->
+      <line x1="30" y1="22" x2="30" y2="106" stroke="#475569" stroke-width="1"/>
+      <line x1="30" y1="106" x2="200" y2="106" stroke="#475569" stroke-width="1"/>
+      <!-- y 轴刻度 -->
+      <text x="27" y="35" text-anchor="end" font-size="8" fill="#64748b">0.900</text>
+      <text x="27" y="59" text-anchor="end" font-size="8" fill="#64748b">0.899</text>
+      <text x="27" y="83" text-anchor="end" font-size="8" fill="#64748b">0.898</text>
+      <text x="27" y="107" text-anchor="end" font-size="8" fill="#64748b">0.897</text>
+      <!-- x 轴刻度 -->
+      <text x="30" y="117" text-anchor="middle" font-size="8" fill="#64748b">0</text>
+      <text x="72" y="117" text-anchor="middle" font-size="8" fill="#64748b">20</text>
+      <text x="115" y="117" text-anchor="middle" font-size="8" fill="#64748b">40</text>
+      <text x="157" y="117" text-anchor="middle" font-size="8" fill="#64748b">60</text>
+      <text x="200" y="117" text-anchor="middle" font-size="8" fill="#64748b">80</text>
+      <!-- loss 下降折线（缓慢下降，符合假数据的样子） -->
+      <polyline points="30,34 72,45 115,62 157,80 200,98" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="30" cy="34" r="1.9" fill="#2563eb"/>
+      <circle cx="72" cy="45" r="1.9" fill="#2563eb"/>
+      <circle cx="115" cy="62" r="1.9" fill="#2563eb"/>
+      <circle cx="157" cy="80" r="1.9" fill="#2563eb"/>
+      <circle cx="200" cy="98" r="1.9" fill="#2563eb"/>
+      <!-- 轴标签 -->
+      <text x="115" y="129" text-anchor="middle" font-size="8.5" fill="#475569">次数</text>
+      <text transform="translate(11,64) rotate(-90)" text-anchor="middle" font-size="8.5" fill="#475569">loss（损失）</text>
+      <!-- 图例 -->
+      <line x1="150" y1="27" x2="162" y2="27" stroke="#2563eb" stroke-width="1.6"/>
+      <text x="165" y="30" font-size="8.5" fill="#475569">loss</text>
+    </svg>
+  </div>
+</div>   <span># 真训练：跑 100 轮，loss 逐步下降，并画出下降曲线</span>
+    </section>
+  </div><!-- /right-col -->
+
+</div><!-- /layout -->
+
+  <div class="foot">输入 → 隐藏层(激活) → … → 输出(softmax)　·　继承 nn.Module，重写 __init__ 与 forward 即可</div>
+
+</div>
+</body>
+</html>

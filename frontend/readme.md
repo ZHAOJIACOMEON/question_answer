@@ -1,6 +1,8 @@
 # 记忆卡片
 
-一个用于**主动回忆训练**的抽认卡（Flashcard）应用。点击卡片翻面查看答案，支持把题目加入不同题库反复过，尤其适合机器学习面试与知识点背诵。
+**主动回忆训练**的抽卡答题记忆应用。
+支持把题目加入不同题库反复过。
+支持记忆曲线式复习。
 
 > 前端：原生 HTML / CSS / JavaScript　后端：FastAPI + SQLite
 
@@ -17,18 +19,6 @@
 **点击翻面 · 查看答案**
 
 ![查看答案](./screenshots/answer.png)
-
-**组件答案 · SVG 图示（iframe 渲染）**
-
-![组件答案](./screenshots/component.png)
-
-**题库流转 · 加入 / 移出题库**
-
-![题库流转](./screenshots/decks.png)
-
-**固定题目 · 选择并查看指定题**
-
-![固定题目](./screenshots/fixed.png)
 
 ---
 
@@ -123,6 +113,62 @@ python3 backend/sync_questions.py
 
 ---
 
+## 题目管理脚本
+
+`scripts/` 目录提供两个 Python 脚本，用于管理题目文件和同步到数据库。
+
+### `scripts/new-question.py` — 新建 / 重命名题目
+
+```bash
+# 以下命令都需要在根目录执行
+# 新建题目（指定编号，标题在前、编号在后）
+python scripts/new-question.py "题目标题" 36
+
+# 新建题目（自动取下一编号）
+python scripts/new-question.py --next "题目标题"
+
+# 新建题目（带标签，自动编号）
+python scripts/new-question.py --next "题目标题" --tags "基础概念,数学"
+# 方式 1：自动编号 + 标题
+python scripts/new-question.py --next "回归任务的损失函数有哪些？" --tags "损失函数"
+# 新建题目（带标签，指定编号）
+python scripts/new-question.py --next "回归任务的损失函数有哪些？" 1000 --tags "损失函数"
+
+# 方式 2：指定编号 + 标题（标题在前、编号在后）
+python scripts/new-question.py "下一道题目标题" 111
+
+# 重命名编号（自动移动 HTML 文件）
+python scripts/new-question.py --rename 36 100
+
+# 重命名 + 修改标题
+python scripts/new-question.py --rename 36 100 --title "新标题"
+```
+
+一条命令搞定所有文件：`question/NN.html` 模板 + `question.md` 条目 + `questions.json`。
+
+### `scripts/generate.py` — 批量生成 / 同步
+
+```bash
+# 生成缺失的 HTML 模板 + 重写 question.md
+python scripts/generate.py
+
+# 在指定编号后插入新题
+python scripts/generate.py --next 35 --next-title "新题目标题" --next-tags "标签"
+
+# 生成 + 同步到数据库
+python scripts/generate.py --sync-db
+```
+
+### 文件说明
+
+| 文件 | 作用 |
+| --- | --- |
+| `question/questions.json` | 统一数据源：编号、标题、标签、状态 |
+| `question/question.md` | 题目清单（由 `generate.py` 自动生成） |
+| `question/NN.html` | 每题的答案页面（可手动编辑，用 SVG / 图片等） |
+
+---
+
 ## 题目同步规则
 
 `frontend/question/question.md` 是题目清单的唯一数据源：每条带编号的题目（如 `1. 线性关系如何理解？`）对应 `frontend/question/01.html`。
@@ -141,14 +187,17 @@ python3 backend/sync_questions.py
 memory-cards/
 ├── backend/
 │   ├── main.py            # FastAPI 应用：题库 / 卡片 API + 前端静态托管
-│   ├── sync_questions.py  # 从 question.md 同步题目到数据库
+│   ├── sync_questions.py  # 从 question.md 同步题目到数据库（直接操作 DB）
 │   ├── requirements.txt
 │   └── cards.db           # SQLite 数据库
 └── frontend/
     ├── index.html         # 单页入口
     ├── app.js             # 前端逻辑
     ├── style.css
-    ├── question/          # 组件答案：NN.html（SVG 图示）+ question.md（题目清单）
+    ├── scripts/           # 题目管理脚本
+    │   ├── new-question.py   # 新建 / 重命名题目
+    │   └── generate.py       # 批量生成 HTML / 同步 question.md / 同步数据库
+    ├── question/          # 组件答案：NN.html（SVG 图示）+ question.md（题目清单）+ questions.json（数据源）
     └── screenshots/       # 页面截图
 ```
 

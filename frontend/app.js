@@ -16,6 +16,8 @@ let showingAnswer = false;
 let cardDecksMap = {};
 let fixedMode = false;
 let fixedChoiceId = null;
+// 抽卡调度开关：默认走记忆曲线，URL 带 ?draw=random 时退回纯随机兜底。
+const drawMode = new URLSearchParams(location.search).get('draw') === 'random' ? 'random' : 'curve';
 
 const $ = id => document.getElementById(id);
 const RANDOM_CARD_KEY = 'memory-cards.lastRandomCardId';
@@ -180,12 +182,56 @@ async function api(path, options) {
   throw lastError;
 }
 
-function toast(message) {
+// 庆祝粒子：[字符, 颜色, 绽放中点x, 中点y, 终点x, 终点y, 字号, 延迟]
+// 十二颗向四周扩散（上下左右都有），坐标单位为 px。想加颗数/改范围，改这个数组即可。
+const CELEBRATE_BITS = [
+  ['✦', '#ffd98a', -30, -24, -78, -72, 15, 0],
+  ['♥', '#ffa8b8', -18, -34, -42, -96, 14, .08],
+  ['✧', '#ffd98a', -6, -38, -12, -104, 13, .04],
+  ['♥', '#ffa8b8', 8, -34, 20, -96, 14, .12],
+  ['✦', '#ffd98a', 22, -26, 60, -78, 15, .06],
+  ['♡', '#ffa8b8', 32, -16, 88, -48, 14, .14],
+  ['✦', '#ffd98a', -38, 6, -96, 10, 13, .10],
+  ['♥', '#ffa8b8', 38, 8, 98, 14, 14, .18],
+  ['✧', '#ffd98a', -30, 22, -74, 58, 13, .16],
+  ['♡', '#ffa8b8', 30, 22, 76, 60, 14, .22],
+  ['★', '#ffd98a', -10, 28, -24, 72, 12, .20],
+  ['✦', '#ffd98a', 12, 28, 30, 74, 13, .26],
+];
+
+// 流星：[起点left%, 起点top px, 光点px, 水平位移, 垂直位移, 延迟]
+// 六道从更宽的横向范围划过，飞得更远。
+const COMET_BITS = [
+  [8, -18, 6, -128, 116, 0],
+  [24, -28, 5, -96, 140, .14],
+  [40, -12, 7, -112, 124, .07],
+  [58, -24, 4, -84, 150, .22],
+  [72, -10, 6, -120, 130, .16],
+  [88, -20, 5, -92, 146, .30],
+];
+
+// kind: 'celebrate' 庆祝粒子 / 'comet' 流星；其余按纯文本显示（防 XSS）。
+function toast(message, kind = '') {
   const element = $('toast');
-  element.textContent = message;
+  element.className = 'toast' + (kind ? ` toast-${kind}` : '');
+  if (kind === 'celebrate') {
+    const bits = CELEBRATE_BITS.map(([ch, col, mx, my, tx, ty, fs, delay]) =>
+      `<i style="--mx:${mx}px;--my:${my}px;--tx:${tx}px;--ty:${ty}px;--col:${col};--fs:${fs}px;--delay:${delay}s">${ch}</i>`
+    ).join('');
+    element.innerHTML = `<span class="toast-text">${escapeHtml(message)}</span>`
+      + `<span class="toast-particles" aria-hidden="true">${bits}</span>`;
+  } else if (kind === 'comet') {
+    const bits = COMET_BITS.map(([left, top, size, dx, dy, delay]) =>
+      `<i style="--left:${left}%;--top:${top}px;--size:${size}px;--dx:${dx}px;--dy:${dy}px;--delay:${delay}s"></i>`
+    ).join('');
+    element.innerHTML = `<span class="toast-text">${escapeHtml(message)}</span>`
+      + `<span class="toast-comets" aria-hidden="true">${bits}</span>`;
+  } else {
+    element.textContent = message;
+  }
   element.classList.add('show');
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => element.classList.remove('show'), 1900);
+  toast.timer = setTimeout(() => element.classList.remove('show'), 2200);
 }
 
 async function loadDecks() {
@@ -322,6 +368,9 @@ function render() {
   }
 
   const card = cards[currentIndex];
+  // 记住当前显示的卡：所有换卡路径（答题抽卡/跳过/切题库/固定题目）都经过 render，
+  // 一处写入即可保证刷新后恢复到这一张，而不是退回旧卡。
+  try { localStorage.setItem(RANDOM_CARD_KEY, String(card.id)); } catch { /* 禁用存储时忽略 */ }
   $('cardQuestion').textContent = card.question;
   $('answerComponent').show({ type: card.answer_type || 'text', ref: card.answer_ref, value: card.answer });
   $('cardNote').textContent = card.note || '';
@@ -369,6 +418,44 @@ function setAnswerOpen(show) {
   $('flashcard').setAttribute('aria-expanded', String(show));
   $('flashcard').setAttribute('aria-label', show ? '答案已展开，点击收起' : '点击查看答案');
   $('answerPanel').setAttribute('aria-hidden', String(!show));
+  // 掌握度按钮只在答案展开、且有卡可答时可用
+  const canReview = show && !!cards.length;
+  $('reviewActions').classList.toggle('is-ready', canReview);
+  $('knowBtn').disabled = !canReview;
+  $('unknownBtn').disabled = !canReview;
+}
+
+// 上报一次答题结果，记一条样本，然后按调度抽下一张。
+async function submitReview(result) {
+  const card = cards[currentIndex];
+  if (!card || !showingAnswer) return;
+  try {
+    await api('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ card_id: card.id, result }),
+    });
+    if (result === 1) {
+      toast('已记住 · 下次见面会晚些', 'celebrate');
+    } else {
+      toast('已记下 · 这张会尽快再出现', 'comet');
+    }
+    await drawNext(card.id);          // 排除刚答的这张，避免抽回同一题卡死
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+// 按记忆曲线抽下一张，定位到返回卡片在列表中的位置。
+// excludeId=要排除的卡（刚答过的/当前的），防止抽回同一张导致刷新和抽题都卡住。
+async function drawNext(excludeId = null) {
+  const excludeParam = excludeId != null ? `&exclude=${encodeURIComponent(excludeId)}` : '';
+  const data = await api(`/api/draw?deck=${encodeURIComponent(currentDeck)}&mode=${drawMode}${excludeParam}`);
+  const idx = cards.findIndex(card => String(card.id) === String(data.card_id));
+  if (idx < 0) return;                    // 卡片不在当前列表（如刚被删），不动
+  currentIndex = idx;
+  showingAnswer = false;
+  render();
 }
 
 function next() {
@@ -382,18 +469,17 @@ $('skipBtn').onclick = next;
 
 $('randomBtn').onclick = () => {
   if (fixedMode || !cards.length) return;
-  if (cards.length > 1) {
-    const offset = 1 + Math.floor(Math.random() * (cards.length - 1));
-    currentIndex = (currentIndex + offset) % cards.length;
-  }
-  try {
-    localStorage.setItem(RANDOM_CARD_KEY, String(cards[currentIndex].id));
-  } catch {
-    toast('浏览器未能保存本次抽题');
-  }
-  showingAnswer = false;
-  render();
+  withGlobalLoading(async () => {
+    try {
+      await drawNext(cards[currentIndex].id);   // 排除当前卡，保证一定换一张
+    } catch (error) {
+      toast(error.message);
+    }
+  });
 };
+
+$('knowBtn').onclick = () => withGlobalLoading(() => submitReview(1));
+$('unknownBtn').onclick = () => withGlobalLoading(() => submitReview(0));
 
 $('popoutBtn').onclick = event => {
   event.stopPropagation();
@@ -443,12 +529,18 @@ function showLoadError(error) {
   toast('加载失败：' + error.message);
 }
 
-function loadInitialDeck() {
+async function loadInitialDeck() {
   let savedId = null;
   try {
     savedId = localStorage.getItem(RANDOM_CARD_KEY);
   } catch { /* 浏览器禁用本地存储时从第一题开始。 */ }
-  return loadAll(savedId);
+  await loadAll(savedId);                       // 先恢复，作为抽卡失败时的兜底
+  // 刷新也走一次调度：新卡优先 + 排除上一张，避免停在少数几道错题上反复出现。
+  if (!fixedMode && cards.length) {
+    try {
+      await drawNext(savedId);
+    } catch { /* 调度失败就保留上面恢复的卡。 */ }
+  }
 }
 
 withGlobalLoading(loadInitialDeck).catch(showLoadError);
