@@ -279,15 +279,17 @@ async function openFixedModal() {
   let fixed;
   try { fixed = (await api('/api/cards?deck=all')).filter(card => card.answer_type === 'component'); }
   catch (error) { return toast(error.message); }
-  if (!fixed.length) toast('还没有固定题目，可先点下方「从 question.md 同步」');
+  if (!fixed.length) toast('还没有固定题目，可先点击下方「同步题目」');
   const list = $('fixedList');
   list.innerHTML = '';
-  fixed.sort((a, b) => Number(a.answer_ref) - Number(b.answer_ref));
+  // 按前台题号（question_no = 题目在 questions.json 里的位置）排序；缺失时退回 answer_ref。
+  fixed.sort((a, b) => (Number(a.question_no) || Number(a.answer_ref) || 0)
+                      - (Number(b.question_no) || Number(b.answer_ref) || 0));
   fixed.forEach(card => {
     const row = el('div', 'fixed-item');
     row.dataset.id = card.id;
     const num = el('span', 'fixed-num');
-    num.textContent = card.answer_ref || '';
+    num.textContent = card.question_no != null ? card.question_no : (card.answer_ref || '');
     const text = el('span', 'fixed-item-text');
     text.textContent = card.question;
     row.append(num, text);

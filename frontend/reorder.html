@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>题目顺序编辑器</title>
+<style>
+  :root{
+    --bg:#f4ece0; --panel:#fffdf9; --ink:#33291d; --ink-2:#7c6a56; --ink-3:#b3a289;
+    --line:#ecdfce; --line-2:#f4ecdf;
+    --accent:#c26a3d; --accent-d:#a8552f; --accent-soft:#f7e7d9; --accent-ring:#eecdb4;
+    --danger:#c0503c; --danger-soft:#f9e5df;
+    --shadow:0 1px 2px rgba(80,50,25,.05), 0 8px 24px rgba(80,50,25,.07);
+    --shadow-sm:0 1px 2px rgba(80,50,25,.07);
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--ink); background:
+      radial-gradient(1200px 500px at 80% -10%, #efdcc6 0%, transparent 60%),
+      var(--bg);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.55; overflow:hidden;
+  }
+  /* 整页占满视口，纵向 flex：头部固定，列表填充剩余空间并内部滚动 */
+  main{
+    height:100vh; max-width:940px; margin:0 auto; padding:20px 22px 14px;
+    display:flex; flex-direction:column; gap:12px;
+  }
+
+  header{display:flex; align-items:center; gap:14px; flex-wrap:wrap; flex:none}
+  h1{font-size:19px; margin:0; font-weight:700; letter-spacing:.01em; display:flex; align-items:center; gap:9px}
+  h1 .dot{width:9px; height:9px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px var(--accent-soft)}
+  .count{font-size:12px; font-weight:500; color:var(--ink-2); background:var(--panel);
+    border:1px solid var(--line); padding:2px 9px; border-radius:20px}
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap; margin-left:auto}
+
+  button{
+    font:inherit; font-size:13px; cursor:pointer; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); padding:7px 13px; border-radius:9px;
+    transition:.15s; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+  }
+  button:hover{border-color:var(--accent-ring); box-shadow:var(--shadow-sm)}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600}
+  button.primary:hover{background:var(--accent-d); border-color:var(--accent-d)}
+  button.ghost-danger{color:var(--danger)}
+  button.ghost-danger:hover{border-color:var(--danger); background:var(--danger-soft)}
+
+  .hint{color:var(--ink-2); font-size:12.5px; margin:0; flex:none;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px}
+  .hint b{color:var(--ink)}
+  .hint code{background:#eff1ea; padding:1px 5px; border-radius:4px; font-size:11.5px}
+
+  #status{font-size:12.5px; min-height:18px; margin:0; flex:none; padding-left:2px; transition:.2s}
+  #status.ok{color:var(--accent)} #status.err{color:var(--danger)}
+
+  /* 列头：跟随滚动 */
+  .cols{
+    flex:none; display:grid; grid-template-columns:24px 34px 54px 78px 1fr 56px 96px;
+    gap:10px; align-items:center; padding:0 12px 4px; font-size:11px; color:var(--ink-3);
+    text-transform:uppercase; letter-spacing:.06em;
+  }
+
+  /* 列表滚动区：填充剩余高度，超出滚动 */
+  #list{
+    flex:1 1 auto; min-height:0; overflow-y:auto; margin:0; padding:2px 6px 2px 2px;
+    list-style:none; display:flex; flex-direction:column; gap:8px;
+  }
+  #list::-webkit-scrollbar{width:10px}
+  #list::-webkit-scrollbar-thumb{background:#d3d7cc; border-radius:10px; border:3px solid transparent; background-clip:content-box}
+  #list::-webkit-scrollbar-thumb:hover{background:#bfc4b6; background-clip:content-box; border:3px solid transparent}
+
+  .row{
+    display:grid; grid-template-columns:24px 34px 54px 78px 1fr 56px 96px;
+    gap:10px; align-items:center; background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius); padding:9px 12px; box-shadow:var(--shadow-sm);
+    transition:border-color .15s, box-shadow .15s, transform .1s, opacity .15s;
+  }
+  .row:hover{border-color:var(--accent-ring); box-shadow:var(--shadow)}
+  .row.dragging{opacity:.35}
+  .row.drag-over{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .handle{cursor:grab; color:var(--ink-3); user-select:none; font-size:15px; text-align:center; line-height:1}
+  .handle:active{cursor:grabbing}
+  .no{font-weight:700; width:30px; text-align:center; color:var(--accent);
+    background:var(--accent-soft); border-radius:7px; padding:2px 0; font-variant-numeric:tabular-nums}
+  .qid{color:var(--ink-3); font-size:12px; font-variant-numeric:tabular-nums}
+  .badge{
+    justify-self:start; font-size:11.5px; padding:3px 9px; border-radius:20px; cursor:pointer;
+    border:1px solid var(--line); background:#f2f3ee; color:var(--ink-2); transition:.15s;
+  }
+  .badge:hover{border-color:var(--accent-ring)}
+  .badge.done{background:var(--accent-soft); color:var(--accent); border-color:var(--accent-ring); font-weight:600}
+  .fields{display:flex; flex-direction:column; gap:3px; min-width:0}
+  .title-in{
+    font:inherit; font-weight:500; border:1px solid transparent; background:transparent; padding:3px 7px;
+    border-radius:7px; width:100%; transition:.15s;
+  }
+  .tags-in{font:inherit; font-size:12px; color:var(--ink-2); border:1px solid transparent;
+    background:transparent; padding:2px 7px; border-radius:7px; width:100%; transition:.15s}
+  .title-in:hover,.tags-in:hover{border-color:var(--line)}
+  .title-in:focus,.tags-in:focus{outline:none; border-color:var(--accent); background:#fff; box-shadow:0 0 0 3px var(--accent-soft)}
+  .nohl{justify-self:end; font-size:11px; color:var(--ink-3); display:flex; align-items:center; gap:4px}
+  .nohl.ok{color:var(--accent)}
+  .nohl.miss{color:var(--danger); font-weight:600}
+  .ops{justify-self:end; display:flex; gap:4px}
+  .ops button{padding:4px 9px; border-radius:7px; line-height:1.2; font-size:13px}
+  .empty{justify-content:center; color:var(--ink-3); display:block; text-align:center; padding:40px 0; box-shadow:none; border-style:dashed; background:transparent}
+
+  .add-box{flex:none; font-size:12px; color:var(--ink-3); padding-top:2px; display:flex; align-items:center; gap:6px}
+  .add-box code{background:#e6e8e0; padding:1px 5px; border-radius:4px; font-size:11px}
+
+  @media (max-width:720px){
+    .cols{display:none}
+    .row{grid-template-columns:20px 30px 1fr 74px; grid-auto-rows:auto}
+    .qid,.nohl{display:none}
+    .badge{grid-column:3}
+    .fields{grid-column:1 / -1; grid-row:2}
+    .ops{grid-column:4; grid-row:1}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span class="dot"></span>题目顺序编辑器 <span class="count" id="count">0 题</span></h1>
+    <div class="toolbar">
+      <button id="refreshBtn" title="重新从磁盘拉取">↻ 刷新</button>
+      <button id="addBtn" title="新增一道题目">＋ 新增</button>
+      <button id="saveBtn" class="primary" title="写回 questions.json 与 question.md">保存顺序</button>
+      <button id="syncBtn" title="把新顺序同步进数据库">⇅ 同步数据库</button>
+    </div>
+  </header>
+
+  <p class="hint">
+    拖动左侧 <b>⋮⋮</b> 或用 <b>↑↓</b> 调整顺序。<b>题号</b>按排列自动编号，<b>id</b> 是稳定编号（= html 文件名，永不改变）。
+    改完点 <b>保存顺序</b>，再点 <b>同步数据库</b>。删除只移出清单，html 文件会保留。
+  </p>
+
+  <div id="cols" class="cols">
+    <span></span><span>题号</span><span>id</span><span>状态</span><span>标题 / 标签</span><span style="text-align:right">html</span><span></span>
+  </div>
+  <div id="status"></div>
+
+  <ul id="list"></ul>
+
+  <div class="add-box">＋ 新增题目会在 <code>question/</code> 下生成 html 占位模板，保存后可去填内容。</div>
+</main>
+
+<script>
+let questions = [];
+let dragIndex = null;
+
+const $ = s => document.querySelector(s);
+const list = $('#list');
+const statusEl = $('#status');
+
+function setStatus(msg, kind){ statusEl.textContent = msg || ''; statusEl.className = kind || ''; }
+
+async function api(path, options){
+  const resp = await fetch(path, options);
+  const data = await resp.json().catch(() => ({}));
+  if(!resp.ok) throw new Error(data.detail || data.message || ('请求失败 ' + resp.status));
+  return data;
+}
+
+async function load(){
+  setStatus('加载中…');
+  try{
+    questions = await api('/api/questions');
+    render();
+    setStatus(`已加载 ${questions.length} 题`, 'ok');
+  }catch(e){ setStatus('加载失败：' + e.message, 'err'); }
+}
+
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function render(){
+  $('#count').textContent = `${questions.length} 题`;
+  list.innerHTML = '';
+  if(!questions.length){
+    list.innerHTML = '<li class="row empty">清单为空，点「＋ 新增」开始</li>';
+    return;
+  }
+  questions.forEach((q, i) => {
+    const li = document.createElement('li');
+    li.className = 'row';
+    li.draggable = true;
+    li.dataset.index = i;
+
+    li.innerHTML = `
+      <span class="handle" title="拖动排序">⋮⋮</span>
+      <span class="no">${i + 1}</span>
+      <span class="qid">#${q.id}</span>
+      <span class="badge ${q.status === 'done' ? 'done' : ''}" title="点击切换状态">${q.status === 'done' ? '已完成' : '待补充'}</span>
+      <span class="fields">
+        <input class="title-in" value="${esc(q.title)}" placeholder="题目标题">
+        <input class="tags-in" value="${esc((q.tags || []).join(', '))}" placeholder="标签，逗号分隔">
+      </span>
+      <span class="nohl ${q.html ? 'ok' : 'miss'}" title="${q.html ? 'html 已存在' : '缺少 html'}">${q.html ? 'html ✓' : 'html ✗'}</span>
+      <span class="ops">
+        <button data-act="up" title="上移">↑</button>
+        <button data-act="down" title="下移">↓</button>
+        <button data-act="del" class="ghost-danger" title="删除">✕</button>
+      </span>`;
+
+    li.querySelector('.badge').onclick = () => { q.status = q.status === 'done' ? 'pending' : 'done'; render(); };
+    li.querySelector('.title-in').oninput = e => q.title = e.target.value;
+    li.querySelector('.tags-in').oninput = e => q.tags = e.target.value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+
+    li.querySelectorAll('.ops button').forEach(btn => btn.onclick = () => {
+      const act = btn.dataset.act;
+      if(act === 'up' && i > 0){ [questions[i-1], questions[i]] = [questions[i], questions[i-1]]; render(); }
+      else if(act === 'down' && i < questions.length - 1){ [questions[i+1], questions[i]] = [questions[i], questions[i+1]]; render(); }
+      else if(act === 'del'){
+        if(confirm(`删除第 ${i + 1} 题「${q.title}」？（html 文件会保留）`)){ questions.splice(i, 1); render(); }
+      }
+    });
+
+    li.addEventListener('dragstart', ev => { dragIndex = i; li.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; });
+    li.addEventListener('dragend', () => { li.classList.remove('dragging'); clearDragOver(); });
+    li.addEventListener('dragover', ev => { ev.preventDefault(); li.classList.add('drag-over'); });
+    li.addEventListener('dragleave', () => li.classList.remove('drag-over'));
+    li.addEventListener('drop', ev => {
+      ev.preventDefault();
+      const to = Number(li.dataset.index);
+      if(dragIndex !== null && dragIndex !== to){
+        const [moved] = questions.splice(dragIndex, 1); questions.splice(to, 0, moved);
+      }
+      render();
+    });
+
+    list.appendChild(li);
+  });
+}
+
+function clearDragOver(){ list.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over')); }
+
+function collect(){
+  return questions.map(q => ({ id:q.id, title:q.title, tags:q.tags || [], status:q.status || 'pending', is_new:false }));
+}
+
+async function save(){
+  setStatus('保存中…');
+  try{
+    const res = await api('/api/questions/save', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(collect()),
+    });
+    setStatus(res.message + '（题号已按新顺序重排）', 'ok');
+    await load();
+  }catch(e){ setStatus('保存失败：' + e.message, 'err'); }
+}
+
+async function addNew(){
+  const title = prompt('新题目标题：');
+  if(title === null) return;
+  const tags = prompt('标签（逗号分隔，可空）：', '') || '';
+  questions.push({ id:0, title:title.trim(), tags:tags.split(/[,，]/).map(s => s.trim()).filter(Boolean),
+    status:'pending', html:false, is_new:true });
+  render();
+  setStatus('已添加新题，点「保存顺序」写入并生成 html 模板', 'ok');
+  list.scrollTop = list.scrollHeight;
+}
+
+async function syncDb(){
+  setStatus('同步数据库中…');
+  try{
+    const r = await api('/api/sync', {method:'POST'});
+    setStatus(`已同步数据库：新增 ${r.added}，更新 ${r.updated}，删除 ${r.removed || 0}，共 ${r.total} 张`, 'ok');
+  }catch(e){ setStatus('同步失败：' + e.message, 'err'); }
+}
+
+$('#refreshBtn').onclick = load;
+$('#addBtn').onclick = addNew;
+$('#saveBtn').onclick = save;
+$('#syncBtn').onclick = syncDb;
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单个神经元是什么</title>
+<style>
+  :root{
+    --ink:#1e293b;
+    --ink-soft:#475569;
+    --line:#e2e8f0;
+    --brand:#4f46e5;
+    --brand-soft:#eef2ff;
+    --good:#059669;
+    --good-bg:#ecfdf5;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 内容区：仅安全宽度，无 padding、无背景色 */
+  .wrap{max-width:1280px;margin:0 auto;}
+
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px;}
+  .sec-h::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;}
+
+  .lead{margin:10px 0 0;color:var(--ink-soft);}
+  .lead b{color:var(--ink);}
+  .lead .en{color:var(--brand);font-weight:600;}
+
+  section{margin-top:10px;}
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:10px;
+    padding:10px 14px;text-align:center;
+  }
+  .cap{font-size:11.5px;font-weight:600;color:var(--ink-soft);margin:0 0 6px;}
+  .cap b{color:var(--brand);}
+  svg{display:block;width:100%;max-width:640px;height:auto;margin:0 auto;}
+
+  /* 信号流向标注 */
+  .flow{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .flow span{font-size:11.5px;color:var(--ink-soft);background:var(--brand-soft);border-radius:6px;padding:3px 9px;}
+  .flow span b{color:var(--brand);}
+  .flow i{font-style:normal;color:var(--brand);font-weight:700;}
+
+  /* 一句话小结 */
+  .note{margin:10px 0 0;background:var(--good-bg);border:1px solid #c6ead9;border-left:3px solid var(--good);border-radius:9px;padding:7px 11px;font-size:12px;color:var(--ink-soft);}
+  .note b{color:var(--good);}
+
+  .foot{margin:10px 0 12px;font-size:11px;color:#94a3b8;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lead">人工神经网络（<span class="en">Artificial Neural Network</span>，简称 <b>ANN / NN</b>）是一种模仿生物神经网络结构和功能的计算模型。人脑可以看做由众多<b>神经元</b>连接而成的生物网络。</p>
+
+  <section>
+    <h3 class="sec-h">生物神经元：结构长什么样</h3>
+    <div class="card">
+      <p class="cap">电信号传递方向：<b>树突接收 → 细胞体整合 → 轴突输出</b></p>
+      <svg viewBox="0 18 440 158" role="img" aria-label="生物神经元结构示意：树突、细胞核、轴突、轴突末梢">
+        <!-- 树突：左侧发散 -->
+        <g stroke="#8b7fd4" stroke-width="3" stroke-linecap="round" fill="none">
+          <path d="M96 95 Q60 70 34 46 M96 95 Q58 82 24 76 M96 95 Q54 96 18 104 M96 95 Q58 112 30 134 M96 95 Q66 128 44 154"/>
+          <path d="M34 46 L22 34 M34 46 L20 50 M24 76 L12 68 M30 134 L18 142 M44 154 L38 168"/>
+        </g>
+        <!-- 轴突：向右延伸 -->
+        <line x1="132" y1="95" x2="356" y2="95" stroke="#8b7fd4" stroke-width="4" stroke-linecap="round"/>
+        <!-- 髓鞘 -->
+        <g fill="#f5d06b" stroke="#d9a941" stroke-width="1">
+          <ellipse cx="170" cy="95" rx="15" ry="10"/>
+          <ellipse cx="220" cy="95" rx="15" ry="10"/>
+          <ellipse cx="270" cy="95" rx="15" ry="10"/>
+          <ellipse cx="320" cy="95" rx="15" ry="10"/>
+        </g>
+        <!-- 轴突末梢：右侧分叉 -->
+        <g stroke="#8b7fd4" stroke-width="3" stroke-linecap="round" fill="none">
+          <path d="M356 95 Q380 78 400 62 M356 95 Q384 92 408 90 M356 95 Q380 112 400 128 M400 62 L412 52 M400 128 L412 140"/>
+        </g>
+        <!-- 细胞体 -->
+        <ellipse cx="114" cy="95" rx="26" ry="30" fill="#a99be0" stroke="#7c6fc9" stroke-width="1.5"/>
+        <!-- 细胞核 -->
+        <ellipse cx="114" cy="95" rx="11" ry="13" fill="#5fb8a0" stroke="#3f9c84" stroke-width="1"/>
+        <!-- 标注 -->
+        <g font-size="11" fill="#475569">
+          <text x="30" y="30">树突（接收输入）</text>
+          <text x="114" y="145" text-anchor="middle">细胞核</text>
+          <text x="245" y="82" text-anchor="middle">轴突</text>
+          <text x="400" y="158" text-anchor="middle">轴突末梢（输出）</text>
+        </g>
+      </svg>
+      <div class="flow">
+        <span><b>树突</b> 接收信号</span><i>→</i>
+        <span><b>细胞体</b> 聚集电荷</span><i>→</i>
+        <span>达到电位<b>激活</b></span><i>→</i>
+        <span><b>轴突</b> 发出信号</span>
+      </div>
+    </div>
+  </section>
+
+  <p class="note"><b>一句话记住：</b>单个神经元就是「<b>接收信号 → 不断累积 → 达到阈值才被激活 → 把信号传给下一个</b>」。神经网络不过是把成千上万个这样的神经元按层连起来，前一个的输出当后一个的输入。</p>
+
+  <div class="foot">ANN 模仿生物神经系统　·　单个神经元是它的最小结构单元</div>
+
+</div>
+</body>
+</html>

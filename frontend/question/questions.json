@@ -37,7 +37,7 @@
     "tags": [
       "数据"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 6,
@@ -45,7 +45,7 @@
     "tags": [
       "基础概念"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 7,
@@ -53,7 +53,7 @@
     "tags": [
       "算法分类"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 8,
@@ -61,7 +61,7 @@
     "tags": [
       "算法分类"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 9,
@@ -69,7 +69,7 @@
     "tags": [
       "特征工程"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 10,
@@ -77,7 +77,7 @@
     "tags": [
       "基础概念"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 11,
@@ -86,7 +86,7 @@
       "线性回归",
       "API"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 12,
@@ -94,7 +94,7 @@
     "tags": [
       "损失函数"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 13,
@@ -102,7 +102,7 @@
     "tags": [
       "数学基础"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 14,
@@ -110,7 +110,7 @@
     "tags": [
       "数学基础"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 15,
@@ -118,7 +118,7 @@
     "tags": [
       "优化"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 16,
@@ -126,7 +126,7 @@
     "tags": [
       "优化"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 17,
@@ -134,7 +134,7 @@
     "tags": [
       "优化"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 18,
@@ -143,7 +143,7 @@
       "线性回归",
       "API"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 19,
@@ -152,7 +152,7 @@
       "正则化",
       "API"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 20,
@@ -160,7 +160,7 @@
     "tags": [
       "正则化"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 21,
@@ -168,7 +168,7 @@
     "tags": [
       "KNN"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 22,
@@ -176,7 +176,7 @@
     "tags": [
       "KNN"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 23,
@@ -184,7 +184,7 @@
     "tags": [
       "特征工程"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 24,
@@ -192,7 +192,7 @@
     "tags": [
       "特征工程"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 25,
@@ -201,7 +201,7 @@
       "KNN",
       "实战"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 26,
@@ -209,7 +209,7 @@
     "tags": [
       "交叉验证"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 27,
@@ -219,7 +219,7 @@
       "交叉验证",
       "实战"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 28,
@@ -227,7 +227,7 @@
     "tags": [
       "评估"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 29,
@@ -235,7 +235,7 @@
     "tags": [
       "决策树"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 30,
@@ -244,7 +244,7 @@
       "决策树",
       "实战"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 31,
@@ -253,7 +253,7 @@
       "决策树",
       "正则化"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 32,
@@ -261,7 +261,7 @@
     "tags": [
       "集成学习"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 33,
@@ -270,7 +270,7 @@
       "随机森林",
       "实战"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 34,
@@ -278,7 +278,7 @@
     "tags": [
       "PyTorch"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 35,
@@ -286,7 +286,7 @@
     "tags": [
       "神经网络"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 100,
@@ -313,7 +313,7 @@
       "聚类",
       "评估"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 103,
@@ -322,7 +322,7 @@
       "聚类",
       "API"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 104,
@@ -330,7 +330,7 @@
     "tags": [
       "神经网络"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 105,
@@ -339,7 +339,7 @@
       "神经网络",
       "实战"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 106,
@@ -347,15 +347,15 @@
     "tags": [
       "神经网络"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
-    "id": 107,
-    "title": "神经网络本身的优缺点是什么？",
+    "id": 10401,
+    "title": "神经网络的组成是什么？",
     "tags": [
       "神经网络"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 108,
@@ -363,7 +363,7 @@
     "tags": [
       "损失函数"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": 109,
@@ -378,14 +378,6 @@
     "title": "回归任务的损失函数有哪些？",
     "tags": [
       "损失函数"
-    ],
-    "status": "pending"
-  },
-  {
-    "id": 10401,
-    "title": "神经网络的组成是什么？",
-    "tags": [
-      "神经网络"
     ],
     "status": "pending"
   }

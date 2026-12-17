@@ -21,6 +21,15 @@ QUESTION_DIR = Path(__file__).resolve().parent.parent / "question"
 QUESTION_MD = QUESTION_DIR / "question.md"
 QUESTIONS_JSON = QUESTION_DIR / "questions.json"
 
+# 公共读写/生成逻辑复用 qcommon，保证题号口径与 reorder.py 一致（题号 = 数组位置）。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import qcommon as q  # noqa: E402
+
+
+def generate_question_md(questions):
+    """从 questions.json 重新生成 question.md，题号 = 数组位置（1 基）。"""
+    q.regenerate_md(questions)
+
 HTML_TEMPLATE = '''\
 <!DOCTYPE html>
 <html lang="zh-CN">

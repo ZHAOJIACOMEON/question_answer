@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import sqlite3
+import json
 from pathlib import Path
 from typing import Optional
 import re
@@ -92,6 +93,9 @@ def init_db():
         c.execute("ALTER TABLE cards ADD COLUMN answer_type TEXT NOT NULL DEFAULT 'text'")
     if "answer_ref" not in columns:
         c.execute("ALTER TABLE cards ADD COLUMN answer_ref TEXT DEFAULT ''")
+    # 前台展示题号：与稳定 id（answer_ref）解耦，等于题目在 questions.json 里的位置，可随时调整。
+    if "question_no" not in columns:
+        c.execute("ALTER TABLE cards ADD COLUMN question_no INTEGER NOT NULL DEFAULT 0")
     conn.commit()
     # 内置题库（all 为虚拟「全部题库」，不真正存关联）
     for name, slug, desc, icon, is_all in [
@@ -269,23 +273,159 @@ def toggle_deck(card_id: int, deck_slug: str):
 
 
 QUESTION_MD = FRONTEND_DIR / "question" / "question.md"
+QUESTIONS_JSON = FRONTEND_DIR / "question" / "questions.json"
+
+# 新建题目时生成的 html 占位模板（与 frontend/scripts/qcommon.py 保持一致）。
+HTML_TEMPLATE_Q = '''\
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{title}</title>
+<style>
+  :root {{
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }}
+  *{{box-sizing:border-box}}
+  body{{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }}
+  main{{max-width:760px;margin:0 auto}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>待补充：{title}</p>
+</main>
+</body>
+</html>
+'''
+
+
+class QItem(BaseModel):
+    """网页编辑器提交的一道题（顺序即前台题号）。"""
+    id: int
+    title: str = ""
+    tags: list[str] = []
+    status: str = "pending"
+    is_new: bool = False          # 网页里新建的题目：由后端分配稳定 id 并生成 html
+
+
+def _ref(qid: int) -> str:
+    return f"{int(qid):02d}"
+
+
+def _regenerate_question_md(items: list[dict]):
+    """按 items 的数组顺序重写 question.md（题号 = 位置，1 基）。"""
+    lines = [
+        "答案展示规则：",
+        "1. 展示 iframe 字段对应的 html 页面；",
+        "",
+    ]
+    for i, item in enumerate(items, start=1):
+        lines.append(f"{i}. {item.get('title', '')}")
+    QUESTION_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+@app.get("/api/questions")
+def list_questions():
+    """返回题目清单（网页编辑器用）。顺序即前台题号；html 标记表示答案页面是否存在。"""
+    if not QUESTIONS_JSON.is_file():
+        raise HTTPException(404, "questions.json 不存在")
+    try:
+        data = json.loads(QUESTIONS_JSON.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise HTTPException(400, f"questions.json 解析失败: {exc}")
+    out = []
+    for pos, item in enumerate(data, start=1):
+        out.append({
+            "id": int(item["id"]),
+            "title": item.get("title", ""),
+            "tags": item.get("tags", []),
+            "status": item.get("status", "pending"),
+            "no": pos,
+            "html": (FRONTEND_DIR / "question" / f"{_ref(item['id'])}.html").is_file(),
+        })
+    return out
+
+
+@app.post("/api/questions/save")
+def save_questions(items: list[QItem]):
+    """保存网页编辑器里的题目顺序 / 标题 / 标签 / 状态，重写 questions.json 与 question.md。
+
+    - 已有 id：原地更新 title/tags/status，保持题目自带的稳定 id 不变。
+    - is_new=True：分配一个新的稳定 id（max+1），并生成 html 占位模板。
+    顺序严格按提交数组排列；前台题号 = 数组位置。
+    """
+    if not QUESTIONS_JSON.is_file():
+        raise HTTPException(404, "questions.json 不存在")
+    try:
+        current = json.loads(QUESTIONS_JSON.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise HTTPException(400, f"questions.json 解析失败: {exc}")
+
+    by_id = {int(q["id"]): q for q in current}
+    next_id = max(by_id, default=0) + 1
+
+    rebuilt = []
+    created_html = []
+    for it in items:
+        if it.is_new:
+            qid = next_id
+            next_id += 1
+            q = {"id": qid, "title": it.title.strip(),
+                 "tags": [t.strip() for t in it.tags if t.strip()],
+                 "status": it.status if it.status in ("pending", "done") else "pending"}
+            html_path = FRONTEND_DIR / "question" / f"{_ref(qid)}.html"
+            if not html_path.exists():
+                html_path.write_text(HTML_TEMPLATE_Q.format(title=q["title"]), encoding="utf-8")
+                created_html.append(_ref(qid))
+        else:
+            qid = int(it.id)
+            if qid not in by_id:
+                raise HTTPException(400, f"题目 {qid} 不存在")
+            q = by_id[qid]                      # 保留其它字段
+            q["title"] = it.title.strip()
+            q["tags"] = [t.strip() for t in it.tags if t.strip()]
+            q["status"] = it.status if it.status in ("pending", "done") else q.get("status", "pending")
+        rebuilt.append(q)
+
+    QUESTIONS_JSON.write_text(
+        json.dumps(rebuilt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    _regenerate_question_md(rebuilt)
+    return {"count": len(rebuilt), "created_html": created_html,
+            "message": f"已保存 {len(rebuilt)} 题" + (f"，新建 html: {', '.join(created_html)}" if created_html else "")}
 
 
 @app.post("/api/sync")
 def sync_questions():
-    """从 question/question.md 解析固定题目并同步到卡片库（component 类型，按编号对应 NN.html）。"""
-    if not QUESTION_MD.is_file():
-        raise HTTPException(404, "question.md 不存在")
-    pattern = re.compile(r"^\s*(\d+)\.\s+(\S.*?)\s*$")
+    """从 questions.json 同步固定题目到卡片库。
+
+    questions.json 是题目清单的唯一数据源。每道题的稳定 id 对应 question/NN.html，
+    并作为卡片的 answer_ref（身份）；前台题号等于它在数组里的位置，写入 question_no。
+    这样随意调整题目顺序只改 question_no，id、html、已加入的题库归类都不受影响。
+    """
+    if not QUESTIONS_JSON.is_file():
+        raise HTTPException(404, "questions.json 不存在")
+    try:
+        items = json.loads(QUESTIONS_JSON.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise HTTPException(400, f"questions.json 解析失败: {exc}")
+
     added = updated = skipped = 0
     conn = get_conn()
     c = conn.cursor()
-    for line in QUESTION_MD.read_text(encoding="utf-8").splitlines():
-        m = pattern.match(line)
-        if not m:
-            continue
-        ref = f"{int(m.group(1)):02d}"
-        question = m.group(2).strip()
+    for pos, item in enumerate(items, start=1):
+        ref = f"{int(item['id']):02d}"          # 稳定 id -> NN，html 文件名 + 卡片身份
+        question = (item.get("title") or "").strip()
+        question_no = pos                        # 前台题号 = 数组位置
         # 只有存在对应 NN.html 的题目才作为 component 卡片写入
         if not (FRONTEND_DIR / "question" / f"{ref}.html").is_file():
             skipped += 1
@@ -295,20 +435,37 @@ def sync_questions():
         ).fetchone()
         if existing:
             c.execute(
-                "UPDATE cards SET question=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                (question, existing["id"]),
+                "UPDATE cards SET question=?, question_no=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                (question, question_no, existing["id"]),
             )
             updated += 1
         else:
             c.execute(
-                "INSERT INTO cards (question, answer, answer_type, answer_ref, note) VALUES (?,?,?,?,?)",
-                (question, "", "component", ref, ""),
+                "INSERT INTO cards (question, answer, answer_type, answer_ref, question_no, note) "
+                "VALUES (?,?,?,?,?,?)",
+                (question, "", "component", ref, question_no, ""),
             )
             added += 1
+    # 删除已不在 questions.json 中的旧 component 卡片（保留非 component 卡片与其题库归类）
+    refs = [f"{int(item['id']):02d}" for item in items
+            if (FRONTEND_DIR / "question" / f"{int(item['id']):02d}.html").is_file()]
+    if refs:
+        placeholders = ",".join("?" * len(refs))
+        stale = c.execute(
+            f"SELECT COUNT(*) n FROM cards WHERE answer_type='component' AND answer_ref NOT IN ({placeholders})",
+            refs,
+        ).fetchone()["n"]
+        c.execute(
+            f"DELETE FROM cards WHERE answer_type='component' AND answer_ref NOT IN ({placeholders})",
+            refs,
+        )
+    else:
+        stale = 0
     conn.commit()
     total = c.execute("SELECT COUNT(*) n FROM cards").fetchone()["n"]
     conn.close()
-    return {"added": added, "updated": updated, "skipped": skipped, "total": total}
+    return {"added": added, "updated": updated, "skipped": skipped,
+            "removed": stale, "total": total}
 
 
 @app.post("/api/cards")

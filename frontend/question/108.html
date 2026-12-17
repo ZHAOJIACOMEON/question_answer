@@ -1,1 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>分类任务的损失函数</title>
+<style>
+  :root{
+    --ink:#1e293b;
+    --ink-soft:#475569;
+    --line:#e2e8f0;
+    --brand:#4f46e5;
+    --brand-soft:#eef2ff;
+    --good:#059669;
+    --good-bg:#ecfdf5;
+    --warn:#d97706;
+    --warn-bg:#fff7ed;
+    --code-bg:#0f172a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 内容区：仅安全宽度，无 padding、无背景色 */
+  .wrap{max-width:1280px;margin:0 auto;}
 
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px;}
+  .sec-h::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;}
+
+  /* 顶部两卡：左关系图 4 / 右损失函数 6 */
+  .top-pair{display:grid;grid-template-columns:4fr 6fr;gap:14px;align-items:stretch;margin-top:14px;}
+  .top-pair>section{min-width:0;display:flex;flex-direction:column;}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;flex:1;display:flex;flex-direction:column;justify-content:center;}
+  .lead{margin:0 0 8px;color:var(--ink-soft);}
+  .lead b{color:var(--ink);}
+
+  /* 分类损失函数：一行两列 */
+  .loss-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:stretch;flex:1;}
+  .loss{border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:10px;background:#fff;padding:10px 12px;display:flex;flex-direction:column;min-width:0;}
+  .loss.multi{border-top-color:var(--good);}
+  .loss h4{margin:0 0 2px;font-size:13.5px;font-weight:700;color:var(--brand);}
+  .loss.multi h4{color:var(--good);}
+  .loss .sub{font-size:11px;color:var(--ink-soft);margin-bottom:6px;}
+  .loss .cmt{font-size:11.5px;color:var(--ink-soft);margin:7px 0 0;}
+  .loss .cmt b{color:var(--ink);}
+  .loss .tag{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;margin-top:7px;align-self:flex-start;background:var(--brand-soft);color:var(--brand);}
+  .loss.multi .tag{background:var(--good-bg);color:var(--good);}
+
+  pre.code{
+    margin:0;background:var(--code-bg);color:#e2e8f0;border-radius:8px;
+    padding:9px 11px;overflow:auto;font-family:"SF Mono",Menlo,Consolas,monospace;
+    font-size:11px;line-height:1.55;white-space:pre;
+  }
+  .k{color:#c792ea;} .f{color:#82aaff;} .c{color:#7fdbca;} .cm{color:#6b7f99;} .n{color:#f78c6c;}
+
+  .foot{margin:14px 0 20px;font-size:11px;color:#94a3b8;text-align:center;}
+
+  @media(max-width:860px){
+    .top-pair{grid-template-columns:1fr;}
+    .loss-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="top-pair">
+
+  <!-- 左：损失函数分类树 -->
+  <section>
+    <h3 class="sec-h">损失函数分类树</h3>
+    <div class="card">
+      <p class="lead" style="margin-bottom:6px;">损失函数按<b>任务类型</b>分两大类；分类任务用的都是<b>交叉熵家族</b>。</p>
+      <svg viewBox="0 0 460 210" width="100%" style="display:block;" role="img" aria-label="损失函数分类树：损失函数分为分类任务和回归任务，分类任务再分二分类和多分类，都属于交叉熵家族">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+
+        <!-- 根：损失函数 -->
+        <rect x="160" y="8" width="140" height="36" rx="9" fill="#eef2ff" stroke="#4f46e5" stroke-width="0.8"/>
+        <text x="230" y="26" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="#4f46e5">损失函数</text>
+
+        <!-- 根 → 分类 / 回归 -->
+        <path d="M230 44 L230 54 L145 54 L145 66" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ah)"/>
+        <path d="M230 44 L230 54 L367 54 L367 66" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ah)"/>
+
+        <!-- 分类任务 -->
+        <rect x="20" y="68" width="250" height="32" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="0.8"/>
+        <text x="145" y="84" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="#4f46e5">分类任务</text>
+
+        <!-- 回归任务 -->
+        <rect x="292" y="68" width="150" height="32" rx="8" fill="#fff7ed" stroke="#d97706" stroke-width="0.8"/>
+        <text x="367" y="84" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="#d97706">回归任务</text>
+
+        <!-- 分类 → 二分类 / 多分类 -->
+        <path d="M145 100 L145 110 L79 110 L79 142" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ah)"/>
+        <path d="M145 100 L145 110 L211 110 L211 142" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ah)"/>
+
+        <!-- 交叉熵家族虚线框 -->
+        <rect x="10" y="136" width="270" height="70" rx="10" fill="none" stroke="#4f46e5" stroke-width="1" stroke-dasharray="5 4"/>
+        <text x="20" y="149" font-size="10.5" font-weight="700" fill="#4f46e5">交叉熵家族</text>
+
+        <!-- 二分类 -->
+        <rect x="20" y="154" width="118" height="48" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="0.8"/>
+        <text x="79" y="171" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#4f46e5">二分类</text>
+        <text x="79" y="189" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#475569">BCE · sigmoid</text>
+
+        <!-- 多分类 -->
+        <rect x="152" y="154" width="118" height="48" rx="8" fill="#ffffff" stroke="#059669" stroke-width="0.8"/>
+        <text x="211" y="171" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#059669">多分类</text>
+        <text x="211" y="189" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#475569">CrossEntropy</text>
+
+        <!-- 回归 → 误差损失 -->
+        <path d="M367 100 L367 142" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ah)"/>
+        <rect x="292" y="144" width="150" height="60" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="0.8"/>
+        <text x="367" y="162" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="700" fill="#d97706">MSE / RMSE / MAE</text>
+        <text x="367" y="179" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="700" fill="#d97706">SmoothL1</text>
+        <text x="367" y="194" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#475569">不走交叉熵</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 右：分类任务的损失函数 -->
+  <section>
+    <h3 class="sec-h">分类任务的损失函数组合</h3>
+    <div class="loss-grid">
+      <div class="loss">
+        <h4>二分类 · BCE Loss</h4>
+        <div class="sub">Binary Cross Entropy · 二元交叉熵</div>
+<pre class="code"><code><span class="cm"># 输入先 sigmoid，得到 (0,1) 概率</span>
+loss = <span class="c">nn</span>.<span class="f">BCELoss</span>()
+<span class="cm"># 自带 sigmoid，数值更稳定（推荐）</span>
+loss = <span class="c">nn</span>.<span class="f">BCEWithLogitsLoss</span>()</code></pre>
+        <p class="cmt">判断"是 / 不是"，每个样本独立算一个概率。输出层接 <b>sigmoid</b>，把评分压到 <b>(0,1)</b> 当概率。</p>
+        <span class="tag">sigmoid → BCE</span>
+      </div>
+      <div class="loss multi">
+        <h4>多分类 · Cross Entropy Loss</h4>
+        <div class="sub">交叉熵损失 · 多类互斥选一个</div>
+<pre class="code"><code><span class="cm"># 自带 log-softmax，输入原始 logits</span>
+loss = <span class="c">nn</span>.<span class="f">CrossEntropyLoss</span>()</code></pre>
+        <p class="cmt">在多个互斥类别里选一个。输出层<b>不用再加 softmax</b>——这个损失内部已经包含了。</p>
+        <span class="tag">softmax（含在损失内）→ CrossEntropy</span>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /top-pair -->
+
+  <div class="foot">分类任务看交叉熵：二分类 BCE 配 sigmoid，多分类 CrossEntropy 自带 softmax　·　回归任务走误差损失（MSE 那一伙），不在本次分类主题内</div>
+
+</div>
+</body>
+</html>

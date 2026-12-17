@@ -1,51 +1,61 @@
-"""从 frontend/question/question.md 同步固定题目到数据库。
+"""从 frontend/question/questions.json 同步固定题目到数据库。
 
-question.md 是题目清单的唯一数据源：每条带编号的题目（如 `1. 线性关系如何理解？`）
-会对应 question/01.html。运行本脚本后，数据库里的卡片与 md 完全一致。
+questions.json 是题目清单的唯一数据源。每道题的稳定 id 对应 question/NN.html，
+并作为卡片的 answer_ref（身份，所有数据记录挂在它上面）；前台题号等于它在数组里的
+位置，写入 question_no。这样随意调整题目顺序只改 question_no，id、html、已加入的
+题库归类都不受影响。
 
 用法：
     python3 backend/sync_questions.py
 
 规则：
-- 编号后需有点号 + 空格（如 `1. `），否则会忽略（可写说明文字）。
 - 只有存在对应 NN.html 的题目才会写入，缺失的会跳过并提示。
-- 不在 md 中的旧卡片（含历史示例卡）会被删除；仍存在的编号会更新题目文字并保留其题库归类。
+- 不在 questions.json 中的旧 component 卡片（含历史示例卡）会被删除；
+  仍存在的编号会更新题目文字与题号，并保留其题库归类。
 """
-import re
+import json
 import sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "cards.db"
 QUESTION_DIR = BASE_DIR.parent / "frontend" / "question"
-MD_PATH = QUESTION_DIR / "question.md"
+JSON_PATH = QUESTION_DIR / "questions.json"
 
 
-def parse_questions(md_text):
-    """返回 [(ref, question), ...]，仅包含存在对应 NN.html 的题目。"""
-    pattern = re.compile(r"^\s*(\d+)\.\s+(\S.*?)\s*$")
+def ensure_question_no_column(cursor):
+    """老数据库可能没有 question_no 列，补上。"""
+    cols = {row[1] for row in cursor.execute("PRAGMA table_info(cards)").fetchall()}
+    if "question_no" not in cols:
+        cursor.execute("ALTER TABLE cards ADD COLUMN question_no INTEGER NOT NULL DEFAULT 0")
+
+
+def load_items():
+    """返回 [(ref, question, question_no), ...]，仅包含存在对应 NN.html 的题目。"""
+    if not JSON_PATH.is_file():
+        raise SystemExit(f"找不到题目数据源：{JSON_PATH}")
+    try:
+        data = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"questions.json 解析失败: {exc}")
+
     items = []
-    for line in md_text.splitlines():
-        match = pattern.match(line)
-        if not match:
-            continue
-        ref = f"{int(match.group(1)):02d}"
-        question = match.group(2).strip()
+    for pos, q in enumerate(data, start=1):
+        ref = f"{int(q['id']):02d}"
+        question = (q.get("title") or "").strip()
         if not (QUESTION_DIR / f"{ref}.html").is_file():
             print(f"  跳过 {ref}（缺少 {ref}.html）：{question}")
             continue
-        items.append((ref, question))
+        items.append((ref, question, pos))
     return items
 
 
 def main():
-    if not MD_PATH.is_file():
-        raise SystemExit(f"找不到题目清单：{MD_PATH}")
-    items = parse_questions(MD_PATH.read_text(encoding="utf-8"))
+    items = load_items()
     if not items:
-        raise SystemExit("没有解析到任何题目（需要编号且存在对应 NN.html）")
+        raise SystemExit("没有解析到任何题目（需要 id 且存在对应 NN.html）")
 
-    refs = [ref for ref, _ in items]
+    refs = [ref for ref, _, _ in items]
     placeholders = ",".join("?" * len(refs))
 
     conn = sqlite3.connect(DB_PATH, timeout=10)
@@ -54,7 +64,9 @@ def main():
     conn.execute("PRAGMA busy_timeout = 8000")
     cursor = conn.cursor()
 
-    # 删除非固定题（历史示例卡）以及不在 md 中的固定题；保留仍存在的题库归类。
+    ensure_question_no_column(cursor)
+
+    # 删除非固定题（历史示例卡）以及不在数据源中的固定题；保留仍存在的题库归类。
     stale = cursor.execute(
         f"SELECT COUNT(*) n FROM cards "
         f"WHERE answer_type != 'component' OR answer_ref NOT IN ({placeholders})",
@@ -67,20 +79,21 @@ def main():
     )
 
     added = updated = 0
-    for ref, question in items:
+    for ref, question, question_no in items:
         existing = cursor.execute(
             "SELECT id FROM cards WHERE answer_type='component' AND answer_ref=?", (ref,)
         ).fetchone()
         if existing:
             cursor.execute(
-                "UPDATE cards SET question=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                (question, existing["id"]),
+                "UPDATE cards SET question=?, question_no=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                (question, question_no, existing["id"]),
             )
             updated += 1
         else:
             cursor.execute(
-                "INSERT INTO cards (question, answer, answer_type, answer_ref, note) VALUES (?,?,?,?,?)",
-                (question, "", "component", ref, ""),
+                "INSERT INTO cards (question, answer, answer_type, answer_ref, question_no, note) "
+                "VALUES (?,?,?,?,?,?)",
+                (question, "", "component", ref, question_no, ""),
             )
             added += 1
 

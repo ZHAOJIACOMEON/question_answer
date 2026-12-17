@@ -1,1 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>参数初始化 · 为什么与怎么选</title>
+<style>
+  :root{
+    --ink:#1e293b;
+    --ink-soft:#475569;
+    --line:#e2e8f0;
+    --brand:#4f46e5;
+    --brand-soft:#eef2ff;
+    --good:#059669;
+    --good-bg:#ecfdf5;
+    --bad:#dc2626;
+    --bad-bg:#fef2f2;
+    --warn:#d97706;
+    --warn-bg:#fffbeb;
+    --code-bg:#0f172a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 内容区：仅安全宽度，无 padding、无背景色 */
+  .wrap{max-width:1280px;margin:0 auto;}
 
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 8px;}
+  .sec-h::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;}
+  section{margin-top:14px;}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;}
+  .lead{margin:0 0 10px;color:var(--ink-soft);}
+  .lead b{color:var(--ink);}
+
+  /* 三个目标 */
+  .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .goal{border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:8px;background:#fff;padding:8px 12px;}
+  .goal b{display:block;font-size:13px;color:var(--brand);}
+  .goal span{font-size:11.5px;color:var(--ink-soft);}
+
+  /* 顶部两卡左右布局 */
+  .top-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch;}
+  .top-pair>section{margin-top:0;min-width:0;display:flex;flex-direction:column;}
+  .top-pair>section>.card,.top-pair>section>table{flex:1;}
+
+  /* 分组标签 */
+  .group-label{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;margin:12px 0 8px;}
+  .group-label::before{content:"";width:14px;height:14px;border-radius:4px;}
+  .group-label.bad{color:var(--bad);}
+  .group-label.bad::before{background:var(--bad-bg);border:1px solid var(--bad);}
+  .group-label.good{color:var(--good);}
+  .group-label.good::before{background:var(--good-bg);border:1px solid var(--good);}
+
+  /* 初始化方式卡片 */
+  .init-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:stretch;}
+  .init-grid.three{grid-template-columns:repeat(3,1fr);}
+  .ini{border:1px solid var(--line);border-top:3px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;display:flex;flex-direction:column;min-width:0;}
+  .ini.no{border-top-color:var(--bad);}
+  .ini.yes{border-top-color:var(--good);}
+  .ini.mid{border-top-color:var(--warn);}
+  .ini h4{margin:0 0 2px;font-size:13.5px;font-weight:700;}
+  .ini.no h4{color:var(--bad);} .ini.yes h4{color:var(--good);} .ini.mid h4{color:var(--warn);}
+  .ini .sub{font-size:11px;color:var(--ink-soft);margin-bottom:6px;}
+  .ini .cmt{font-size:11.5px;color:var(--ink-soft);margin:7px 0 0;}
+  .ini .cmt b{color:var(--ink);}
+  .ini .tag{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;margin-top:6px;align-self:flex-start;}
+  .ini.no .tag{background:var(--bad-bg);color:var(--bad);}
+  .ini.yes .tag{background:var(--good-bg);color:var(--good);}
+  .ini.mid .tag{background:var(--warn-bg);color:var(--warn);}
+
+  .kv{margin:6px 0 0;font-size:11.5px;color:var(--ink-soft);}
+  .kv b{color:var(--ink);}
+  .kv .ok{color:var(--good);font-weight:600;}
+  .kv .no{color:var(--bad);font-weight:600;}
+
+  /* 代码 */
+  pre.code{
+    margin:0;background:var(--code-bg);color:#e2e8f0;border-radius:8px;
+    padding:9px 11px;overflow:auto;font-family:"SF Mono",Menlo,Consolas,monospace;
+    font-size:11px;line-height:1.55;white-space:pre;
+  }
+  .k{color:#c792ea;}   /* 关键字 */
+  .f{color:#82aaff;}   /* 函数 */
+  .c{color:#7fdbca;}   /* 模块 / 类 */
+  .cm{color:#6b7f99;}  /* 注释 */
+  .n{color:#f78c6c;}   /* 数字 */
+
+  /* 配对速记表 */
+  table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  th,td{padding:7px 11px;text-align:left;border-bottom:1px solid var(--line);}
+  thead th{background:var(--brand-soft);color:var(--brand);font-weight:700;font-size:11.5px;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code{background:#f1f5f9;border-radius:4px;padding:1px 5px;color:var(--brand);font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;}
+
+  .foot{margin:14px 0 20px;font-size:11px;color:#94a3b8;text-align:center;}
+
+  @media(max-width:860px){
+    .top-pair,.goals,.init-grid,.init-grid.three{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 顶部两卡：为什么需要初始化 + 配对速记 -->
+  <div class="top-pair">
+  <!-- 为什么需要初始化 -->
+  <section>
+    <h3 class="sec-h">神经网络训练从一组初始参数出发，为什么需要初始化？</h3>
+    <div class="card">
+      <p class="lead">神经网络训练从一组初始参数出发，沿<b>梯度下降</b>不断更新。初始值选得好不好，<b>直接决定训练是否顺利</b>。初始化要做好三件事：</p>
+      <div class="goals">
+        <div class="goal"><b>① 防止梯度消失或爆炸</b><span>让信号在前向 / 反向传播时别越传越小或越传越大</span></div>
+        <div class="goal"><b>② 提高收敛速度</b><span>好的起点让 loss 更快下降，少走弯路</span></div>
+        <div class="goal"><b>③ 打破对称性</b><span>让每个神经元拿到不同初值，才能各学各的</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 配对速记 -->
+  <section>
+    <h3 class="sec-h">一句话记住：什么激活函数配什么初始化</h3>
+    <table>
+      <thead><tr><th style="width:45%">激活函数</th><th>推荐初始化</th></tr></thead>
+      <tbody>
+        <tr><td>ReLU 系列（ReLU / Leaky ReLU …）</td><td><code>nn.init.kaiming_normal_</code>　Kaiming / He</td></tr>
+        <tr><td>Tanh / Sigmoid 等对称激活</td><td><code>nn.init.xavier_uniform_</code>　Xavier / Glorot</td></tr>
+        <tr><td>浅层（≤5 层）、低复杂度模型</td><td><code>nn.init.normal_</code>　随机初始化即可</td></tr>
+      </tbody>
+    </table>
+  </section>
+  </div><!-- /top-pair -->
+
+  <!-- 常见初始化方式 -->
+  <section>
+    <h3 class="sec-h">1.1 常见初始化方式</h3>
+
+    <div class="group-label bad">不能打破对称性 · 仅用于测试和调试</div>
+    <div class="init-grid">
+      <div class="ini no">
+        <h4>全 0 初始化</h4>
+        <div class="sub">所有权重 / 偏置填 0</div>
+<pre class="code"><code><span class="c">model</span> = <span class="c">nn</span>.<span class="c">Linear</span>(in_features=<span class="n">3</span>, out_features=<span class="n">5</span>)
+<span class="c">nn.init</span>.<span class="f">zeros_</span>(model.weight)
+<span class="c">nn.init</span>.<span class="f">zeros_</span>(model.bias)</code></pre>
+        <p class="cmt">所有神经元输出完全相同、梯度也相同，<b>永远学不出差异</b>。</p>
+        <span class="tag">对称性无法打破</span>
+      </div>
+      <div class="ini no">
+        <h4>全 1 初始化</h4>
+        <div class="sub">所有权重 / 偏置填 1</div>
+<pre class="code"><code><span class="c">nn.init</span>.<span class="f">ones_</span>(model.weight)
+<span class="c">nn.init</span>.<span class="f">ones_</span>(model.bias)</code></pre>
+        <p class="cmt">和全 0 一样，<b>同样无法打破对称性</b>；仅用于测试和调试。</p>
+        <span class="tag">对称性无法打破</span>
+      </div>
+      <div class="ini no">
+        <h4>固定值初始化</h4>
+        <div class="sub">用某个固定值填充所有权重</div>
+<pre class="code"><code><span class="c">nn.init</span>.<span class="f">constant_</span>(model.weight, <span class="n">10</span>)
+<span class="c">nn.init</span>.<span class="f">constant_</span>(model.bias, <span class="n">10</span>)</code></pre>
+        <p class="cmt">同样不能打破对称性。常数<b>过大→梯度爆炸，过小→梯度消失</b>。仅测试调试。</p>
+        <span class="tag">对称性无法打破</span>
+      </div>
+    </div>
+
+    <div class="group-label good">真正用于训练</div>
+    <div class="init-grid three">
+      <div class="ini mid">
+        <h4>随机初始化（均匀分布 / 正态分布）</h4>
+        <div class="sub">给每个权重随机取一个值</div>
+<pre class="code"><code><span class="cm"># 均匀分布 [a, b]</span>
+<span class="c">nn.init</span>.<span class="f">uniform_</span>(model.weight, a=<span class="n">0</span>, b=<span class="n">1</span>)
+<span class="cm"># 正态分布 mean 均值 std 标准差</span>
+<span class="c">nn.init</span>.<span class="f">normal_</span>(model.weight, mean=<span class="n">0</span>, std=<span class="n">1</span>)</code></pre>
+        <p class="kv"><span class="ok">优点</span> 每个神经元拿到不同初值，<b>能打破对称性</b>。</p>
+        <p class="kv"><span class="no">缺点</span> 范围选不当易出梯度问题——<b>太大爆炸、太小消失</b>。</p>
+        <p class="kv"><b>适用</b> 浅层网络（隐藏层 1~3 层，总层数 ≤ 5）或低复杂度模型。</p>
+      </div>
+      <div class="ini yes">
+        <h4>Kaiming 初始化（He 初始化）</h4>
+        <div class="sub">配 ReLU 系列激活函数</div>
+<pre class="code"><code><span class="c">nn.init</span>.<span class="f">kaiming_normal_</span>(self.linear2.weight)
+<span class="c">nn.init</span>.<span class="f">zeros_</span>(self.linear2.bias)</code></pre>
+        <p class="cmt">针对 <b>ReLU 系列</b>激活函数设计，在<b>深层 ReLU 网络</b>中保持每层方差稳定，抑制梯度衰减。</p>
+        <span class="tag">✓ 深层 ReLU 首选</span>
+      </div>
+      <div class="ini yes">
+        <h4>Xavier 初始化（Glorot 初始化）</h4>
+        <div class="sub">配 Tanh / Sigmoid 对称激活函数</div>
+<pre class="code"><code><span class="c">nn.init</span>.<span class="f">xavier_uniform_</span>(self.linear1.weight)
+<span class="c">nn.init</span>.<span class="f">zeros_</span>(self.linear1.bias)</code></pre>
+        <p class="cmt">针对 <b>Tanh、Sigmoid</b> 等对称激活函数设计。</p>
+        <span class="tag">✓ 对称激活函数首选</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">全 0 / 全 1 / 固定值 → 破不了对称性，仅调试　·　随机 → 破对称性但看范围　·　Kaiming↔ReLU　·　Xavier↔Tanh/Sigmoid</div>
+
+</div>
+</body>
+</html>

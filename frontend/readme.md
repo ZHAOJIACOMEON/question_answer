@@ -115,69 +115,100 @@ python3 backend/sync_questions.py
 
 ## 题目管理脚本
 
-`scripts/` 目录提供两个 Python 脚本，用于管理题目文件和同步到数据库。
+`scripts/` 目录提供几个 Python 脚本，管理题目文件并同步到数据库。以下命令都在项目根目录执行。
 
-### `scripts/new-question.py` — 新建 / 重命名题目
+### 核心概念：id 与题号分离
+
+- **id（稳定编号）**：每道题一经创建就固定不变，等于 `question/NN.html` 文件名，也是数据库里卡片的身份。所有数据记录（答题流水、题库归类、掌握状态）都挂在 id 上。
+- **题号（前台展示）**：只用于前台显示，等于该题在 `questions.json` 里的位置（第几个就是几号）。
+
+因此你可以随时插入 / 移动 / 删除题目让题号自动重排，而 **html 文件名、数据库记录、已加入的题库归类都不会变动**——这正是 `scripts/reorder.py` 解决的问题。
+
+### `scripts/reorder.py` — 调整题号 / 顺序（推荐，交互式）
 
 ```bash
-# 以下命令都需要在根目录执行
-# 新建题目（指定编号，标题在前、编号在后）
-python scripts/new-question.py "题目标题" 36
+# 进入交互菜单：查看列表，按提示插入 / 移动 / 交换 / 删除
+python scripts/reorder.py
 
-# 新建题目（自动取下一编号）
-python scripts/new-question.py --next "题目标题"
+# 或直接用命令行
+python scripts/reorder.py list                                 # 列出全部（题号 / id / 状态 / html / 标题）
+python scripts/reorder.py insert 3 "新题目标题" --tags "标签"    # 在第 3 位插入新题，后面题号自动 +1
+python scripts/reorder.py move 5 2                             # 把第 5 题移到第 2 位
+python scripts/reorder.py swap 3 4                             # 交换第 3、4 题
+python scripts/reorder.py delete 7                             # 删除第 7 题（只移出清单，html 文件保留）
 
-# 新建题目（带标签，自动编号）
-python scripts/new-question.py --next "题目标题" --tags "基础概念,数学"
-# 方式 1：自动编号 + 标题
+# 加 --sync-db 可在改动后同步到数据库
+python scripts/reorder.py --sync-db
+```
+
+插入新题时会自动生成 `NN.html` 模板；所有操作只重排题号，绝不动已有 html 文件与数据库记录。
+
+### 网页版可视化编辑器 `reorder.html`（更直观）
+
+不想敲命令时，用浏览器图形界面调整顺序。启动后端后访问：
+
+```
+http://127.0.0.1:8123/reorder.html
+```
+
+功能：
+
+- 拖动左侧 **⋮⋮**（或点 **↑↓**）调整题目顺序；
+- **＋ 新增题目**、**✕ 删除**、点状态徽章切换「已完成 / 待补充」、直接改标题和标签；
+- **💾 保存顺序**：写回 `questions.json` 与 `question.md`（新增题会自动生成 html 模板）；
+- **⇅ 同步数据库**：把新顺序同步进数据库（`question_no` 更新，题库归类保留）。
+
+> 网页编辑器和 `scripts/reorder.py` 改的是同一份 `questions.json`，两者可混用。
+
+### `scripts/new-question.py` — 新建题目（追加到末尾）
+
+```bash
+# 标题在前、id 在后
+python scripts/new-question.py "题目标题" 36                    # 指定 id
+python scripts/new-question.py --next "题目标题"                 # 自动取下一 id
 python scripts/new-question.py --next "回归任务的损失函数有哪些？" --tags "损失函数"
-# 新建题目（带标签，指定编号）
-python scripts/new-question.py --next "回归任务的损失函数有哪些？" 1000 --tags "损失函数"
 
-# 方式 2：指定编号 + 标题（标题在前、编号在后）
-python scripts/new-question.py "下一道题目标题" 111
-
-# 重命名编号（自动移动 HTML 文件）
-python scripts/new-question.py --rename 36 100
-
-# 重命名 + 修改标题
+# 重命名 id（会移动 HTML 文件并更新 question.md）
 python scripts/new-question.py --rename 36 100 --title "新标题"
 ```
 
-一条命令搞定所有文件：`question/NN.html` 模板 + `question.md` 条目 + `questions.json`。
+> 想在中间插入或调整顺序，请用上面的 `reorder.py`；`new-question.py` 适合直接追加到末尾。
 
-### `scripts/generate.py` — 批量生成 / 同步
+### `scripts/generate.py` — 补全 HTML / 重写 question.md
 
 ```bash
-# 生成缺失的 HTML 模板 + 重写 question.md
-python scripts/generate.py
-
-# 在指定编号后插入新题
-python scripts/generate.py --next 35 --next-title "新题目标题" --next-tags "标签"
-
-# 生成 + 同步到数据库
-python scripts/generate.py --sync-db
+python scripts/generate.py            # 为缺失的题生成 HTML 模板 + 按位置重写 question.md
+python scripts/generate.py --sync-db  # 同时同步到数据库
 ```
+
+> `question.md` 由 `questions.json` 自动生成，题号 = 数组位置。请勿手动改 `question.md` 来调整顺序——改顺序请用 `reorder.py`。
 
 ### 文件说明
 
 | 文件 | 作用 |
 | --- | --- |
-| `question/questions.json` | 统一数据源：编号、标题、标签、状态 |
-| `question/question.md` | 题目清单（由 `generate.py` 自动生成） |
-| `question/NN.html` | 每题的答案页面（可手动编辑，用 SVG / 图片等） |
+| `question/questions.json` | 唯一数据源：稳定 id、标题、标签、状态（数组顺序即题号） |
+| `question/question.md` | 题目清单（自动生成，题号 = 数组位置；请勿手动改顺序） |
+| `question/NN.html` | 每题的答案页面，文件名 = 稳定 id（可手动编辑，用 SVG / 图片等） |
 
 ---
 
 ## 题目同步规则
 
-`frontend/question/question.md` 是题目清单的唯一数据源：每条带编号的题目（如 `1. 线性关系如何理解？`）对应 `frontend/question/01.html`。
+`frontend/question/questions.json` 是题目清单的唯一数据源。每道题的稳定 id 对应 `question/NN.html`，并作为数据库卡片的身份（`answer_ref`）；题号等于它在数组里的位置，同步时写入数据库的 `question_no` 字段，供前台展示与排序。
 
-规则：
+同步规则：
 
-- 编号后需有点号 + 空格（如 `1. `），否则视为说明文字忽略。
-- 只有存在对应 `NN.html` 的题目才会写入，缺失的会跳过并提示。
-- 不在 `question.md` 中的旧卡片会被删除；仍存在的编号会更新题目文字并保留其题库归类。
+- 只有存在对应 `NN.html` 的题目才会写入数据库，缺失的会跳过并提示。
+- 不在 `questions.json` 中的旧 component 卡片会被删除；仍存在的卡片按 id 原地更新题目与题号，保留其题库归类。
+- 调整题目顺序只改 `question_no`，id、html、数据库记录都不动——所以随时增删移动题目是安全的。
+
+同步到数据库（两种方式任选其一）：
+
+```bash
+python3 backend/sync_questions.py       # 直接操作 DB（需先 `source backend/.venv/bin/activate`）
+# 或在页面点「同步题目」，或运行 generate.py --sync-db / reorder.py --sync-db
+```
 
 ---
 
@@ -187,7 +218,7 @@ python scripts/generate.py --sync-db
 memory-cards/
 ├── backend/
 │   ├── main.py            # FastAPI 应用：题库 / 卡片 API + 前端静态托管
-│   ├── sync_questions.py  # 从 question.md 同步题目到数据库（直接操作 DB）
+│   ├── sync_questions.py  # 从 questions.json 同步题目到数据库（直接操作 DB）
 │   ├── requirements.txt
 │   └── cards.db           # SQLite 数据库
 └── frontend/
@@ -195,9 +226,11 @@ memory-cards/
     ├── app.js             # 前端逻辑
     ├── style.css
     ├── scripts/           # 题目管理脚本
-    │   ├── new-question.py   # 新建 / 重命名题目
-    │   └── generate.py       # 批量生成 HTML / 同步 question.md / 同步数据库
-    ├── question/          # 组件答案：NN.html（SVG 图示）+ question.md（题目清单）+ questions.json（数据源）
+    │   ├── reorder.py        # 交互式调整题号 / 顺序（推荐）
+    │   ├── new-question.py   # 新建 / 重命名题目（追加到末尾）
+    │   ├── generate.py       # 补全 HTML / 重写 question.md / 同步数据库
+    │   └── qcommon.py        # 以上脚本共用的读写 / 生成逻辑
+    ├── question/          # 组件答案：NN.html（按稳定 id 命名）+ question.md（清单）+ questions.json（数据源）
     └── screenshots/       # 页面截图
 ```
 
@@ -211,5 +244,7 @@ memory-cards/
 | `GET` | `/api/cards?deck=all` | 指定题库的卡片 |
 | `GET` | `/api/cards/{id}/decks` | 某卡片当前所属题库 |
 | `POST` | `/api/cards/{id}/toggle/{deck}` | 把卡片加入 / 移出某题库 |
-| `POST` | `/api/sync` | 从 `question.md` 同步题目 |
+| `POST` | `/api/sync` | 从 `questions.json` 同步题目 |
+| `GET` | `/api/questions` | 题目清单（供网页编辑器读取） |
+| `POST` | `/api/questions/save` | 保存网页里的题目顺序 / 编辑 |
 | `POST` / `PUT` / `DELETE` | `/api/cards[/{id}]` | 增 / 改 / 删卡片 |

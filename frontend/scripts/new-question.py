@@ -25,6 +25,11 @@ QUESTION_DIR = Path(__file__).resolve().parent.parent / "question"
 QUESTION_MD = QUESTION_DIR / "question.md"
 QUESTIONS_JSON = QUESTION_DIR / "questions.json"
 
+# 复用公共生成逻辑（题号 = 数组位置，口径与 reorder.py / generate.py 一致）。
+# 注意本文件大量使用 q 作循环变量，故这里用 qc 作为别名避免冲突。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import qcommon as qc  # noqa: E402
+
 HTML_TEMPLATE = '''\
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -133,16 +138,8 @@ def rename_question(old_id, new_id, new_title=None):
     )
     print(f"✓ 已更新 questions.json: {old_id} → {new_id}")
 
-    # 3. 重新生成 question.md
-    lines = [
-        "答案展示规则：",
-        "1. 展示 iframe 字段对应的 html 页面；",
-        "",
-    ]
-    # 排序：先按数字大小
-    for q in sorted(data, key=lambda x: x["id"]):
-        lines.append(f"{q['id']}. {q['title']}")
-    QUESTION_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # 3. 重新生成 question.md（题号 = 数组位置，口径与 reorder.py 一致）
+    qc.regenerate_md(data)
     print(f"✓ 已重新生成 question.md")
 
     print(f"\n完成！{old_id} → {new_id}: {title}")
@@ -198,41 +195,22 @@ def main():
         html_path.write_text(html_content, encoding="utf-8")
         print(f"✓ 已创建 {ref}.html")
 
-    # 追加到 question.md
-    entry_line = f"{new_id}. {title}"
-    lines = QUESTION_MD.read_text(encoding="utf-8").splitlines()
-    # 去掉尾部空行
-    while lines and not lines[-1].strip():
-        lines.pop()
-
-    # 检查是否已存在该编号
-    already = any(re.match(rf"^\s*{new_id}\.\s+\S", l) for l in lines)
-    if already and not args.force:
-        print(f"⚠ question.md 中已有编号 {new_id}，未重复写入")
-    else:
-        lines.append(entry_line)
-        QUESTION_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        print(f"✓ 已追加到 question.md: {entry_line}")
-
-    # 更新 questions.json（如果存在）
-    if QUESTIONS_JSON.exists():
-        data = json.loads(QUESTIONS_JSON.read_text(encoding="utf-8"))
-        tags = [t.strip() for t in args.tags.split(",") if t.strip()]
-        # 已存在则更新
-        found = False
-        for q in data:
-            if q["id"] == new_id:
-                q["title"] = title
-                if tags:
-                    q["tags"] = tags
-                found = True
-                break
-        if not found:
-            data.append({"id": new_id, "title": title, "tags": tags, "status": "pending"})
-        QUESTIONS_JSON.write_text(
-            json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
-        print(f"✓ 已更新 questions.json")
+    # 更新 questions.json，并按数组位置重新生成 question.md（题号 = 位置）
+    data = json.loads(QUESTIONS_JSON.read_text(encoding="utf-8")) if QUESTIONS_JSON.exists() else []
+    tags = [t.strip() for t in args.tags.split(",") if t.strip()]
+    found = False
+    for item in data:
+        if item["id"] == new_id:
+            item["title"] = title
+            if tags:
+                item["tags"] = tags
+            found = True
+            break
+    if not found:
+        data.append({"id": new_id, "title": title, "tags": tags, "status": "pending"})
+    # 保存 json + 重新生成 md（html 已在上面按 new_id 处理，这里不再生成）
+    qc.finalize(data, create_html=False)
+    print("✓ 已更新 questions.json 和 question.md")
 
     # 显示可用标签供参考
     tags_list = get_tags_from_json()
