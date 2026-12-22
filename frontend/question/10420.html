@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>讲一下Transformer架构</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>标准的 Transformer 是一个 Encoder-Decoder 结构：编码器负责双向理解，解码器通过掩码自注意力（Masked Self-Attention）防止偷看未来，并通过交叉注意力读取编码器输出来指导生成。但在当前的企业级大模型落地中，往往根据业务需求进行裁剪。</p>
+</main>
+</body>
+</html>

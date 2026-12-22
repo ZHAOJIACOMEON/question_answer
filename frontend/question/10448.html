@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>什么是卷积神经网络</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:960px;margin:0 auto;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .flow svg{display:block;width:100%;height:auto;}
+  .layers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
+  .layer{background:#fff;border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:8px;padding:9px 11px;}
+  .layer:nth-child(2){border-top-color:var(--cyan);}
+  .layer:nth-child(3){border-top-color:var(--amber);}
+  .layer .t{font-size:13px;font-weight:700;color:var(--brand);}
+  .layer:nth-child(2) .t{color:var(--cyan);}
+  .layer:nth-child(3) .t{color:var(--amber);}
+  .layer .d{font-size:11.5px;color:var(--ink-2);margin-top:4px;line-height:1.55;}
+  .layer .d b{color:var(--ink);}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  .note{margin:9px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--brand);}
+  @media(max-width:760px){main{padding:12px;}.layers{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 本质 -->
+  <div class="card">
+    <h3 class="sec-h">什么是卷积神经网络<span class="tag">CNN · Convolutional Neural Network</span></h3>
+    <p class="lead">卷积神经网络 = <b>含有卷积层的神经网络</b>。卷积层会<b>自动学习、提取图像特征</b>，不用人手写规则。<br>整张网络像一条图像流水线：卷积层找特征 → 池化层降维 → 全连接层出结果。</p>
+  </div>
+
+  <!-- 核心画面：三层流水线 -->
+  <div class="card flow">
+    <h3 class="sec-h">CNN 三层结构<span class="tag">图像在传送带上被逐级加工</span></h3>
+    <svg viewBox="0 0 920 235" role="img" aria-label="CNN 三层结构流水线：输入图像经过卷积层提取局部特征、池化层降维、全连接层输出结果">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+        </marker>
+      </defs>
+
+      <!-- 段间箭头 -->
+      <path d="M150 108 H205" stroke="#9b9b92" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M448 108 H503" stroke="#9b9b92" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M690 108 H745" stroke="#9b9b92" stroke-width="2" marker-end="url(#ar)"/>
+
+      <!-- ① 输入图像 -->
+      <circle cx="40" cy="20" r="4" fill="#9b9b92"/>
+      <text x="52" y="24" font-size="12.5" font-weight="700" fill="#1f1f1c">输入图像</text>
+      <g>
+        <rect x="40" y="42" width="96" height="96" fill="#e8e8e4" stroke="#d5d5cf"/>
+        <rect x="40" y="42" width="32" height="32" fill="#c7d2fe"/>
+        <rect x="72" y="42" width="32" height="32" fill="#a5b4fc"/>
+        <rect x="104" y="42" width="32" height="32" fill="#818cf8"/>
+        <rect x="40" y="74" width="32" height="32" fill="#a5b4fc"/>
+        <rect x="72" y="74" width="32" height="32" fill="#6366f1"/>
+        <rect x="104" y="74" width="32" height="32" fill="#c7d2fe"/>
+        <rect x="40" y="106" width="32" height="32" fill="#818cf8"/>
+        <rect x="72" y="106" width="32" height="32" fill="#c7d2fe"/>
+        <rect x="104" y="106" width="32" height="32" fill="#a5b4fc"/>
+        <path d="M72 42v96 M104 42v96 M40 74h96 M40 106h96" stroke="#fff" stroke-width="1.5"/>
+      </g>
+      <text x="88" y="170" text-anchor="middle" font-size="11.5" fill="#6b6b64">原始像素矩阵</text>
+
+      <!-- ② 卷积层 -->
+      <circle cx="222" cy="20" r="4" fill="#4f46e5"/>
+      <text x="234" y="24" font-size="12.5" font-weight="700" fill="#4f46e5">卷积层 CNN核心</text>
+      <text x="234" y="38" font-size="10" fill="#9b9b92">多个卷积核滑动扫描</text>
+      <g>
+        <!-- 特征图 1 -->
+        <rect x="222" y="48" width="54" height="54" fill="#eef2ff" stroke="#c7d2fe"/>
+        <path d="M240 48v54 M258 48v54 M222 66h54 M222 84h54" stroke="#c7d2fe" stroke-width="1"/>
+        <rect x="240" y="66" width="18" height="18" fill="#818cf8"/>
+        <!-- 特征图 2 -->
+        <rect x="288" y="48" width="54" height="54" fill="#ecfeff" stroke="#a5f3fc"/>
+        <path d="M306 48v54 M324 48v54 M288 66h54 M288 84h54" stroke="#a5f3fc" stroke-width="1"/>
+        <rect x="306" y="84" width="18" height="18" fill="#22d3ee"/>
+        <!-- 特征图 3 -->
+        <rect x="354" y="48" width="54" height="54" fill="#ecfdf5" stroke="#a7f3d0"/>
+        <path d="M372 48v54 M390 48v54 M354 66h54 M354 84h54" stroke="#a7f3d0" stroke-width="1"/>
+        <rect x="372" y="66" width="18" height="18" fill="#34d399"/>
+      </g>
+      <text x="315" y="170" text-anchor="middle" font-size="11.5" fill="#4f46e5" font-weight="700">提取局部特征</text>
+
+      <!-- ③ 池化层 -->
+      <circle cx="520" cy="20" r="4" fill="#0891b2"/>
+      <text x="532" y="24" font-size="12.5" font-weight="700" fill="#0891b2">池化层</text>
+      <text x="532" y="38" font-size="10" fill="#9b9b92">筛选压缩，只留主要信息</text>
+      <g>
+        <rect x="520" y="52" width="56" height="56" fill="#ecfeff" stroke="#a5f3fc"/>
+        <path d="M534 52v56 M548 52v56 M562 52v56 M520 66h56 M520 80h56 M520 94h56" stroke="#a5f3fc" stroke-width="1"/>
+        <path d="M592 80 H614" stroke="#0891b2" stroke-width="2" marker-end="url(#ar)"/>
+        <rect x="628" y="66" width="28" height="28" fill="#a5f3fc" stroke="#0891b2"/>
+        <path d="M642 66v28 M628 80h28" stroke="#0891b2" stroke-width="1"/>
+      </g>
+      <text x="600" y="170" text-anchor="middle" font-size="11.5" fill="#0891b2" font-weight="700">大幅降维 · 减少参数</text>
+
+      <!-- ④ 全连接层 -->
+      <circle cx="762" cy="20" r="4" fill="#d97706"/>
+      <text x="774" y="24" font-size="12.5" font-weight="700" fill="#d97706">全连接层</text>
+      <text x="774" y="38" font-size="10" fill="#9b9b92">把特征汇总成结论</text>
+      <g stroke="#d6d6cf" stroke-width="1.2">
+        <path d="M778 62 L878 74 M778 62 L878 96 M778 62 L878 118"/>
+        <path d="M778 86 L878 74 M778 86 L878 96 M778 86 L878 118"/>
+        <path d="M778 110 L878 74 M778 110 L878 96 M778 110 L878 118"/>
+        <path d="M778 134 L878 74 M778 134 L878 96 M778 134 L878 118"/>
+      </g>
+      <g fill="#fbbf24" stroke="#d97706" stroke-width="1">
+        <circle cx="778" cy="62" r="6"/><circle cx="778" cy="86" r="6"/>
+        <circle cx="778" cy="110" r="6"/><circle cx="778" cy="134" r="6"/>
+      </g>
+      <g fill="#f59e0b" stroke="#b45309" stroke-width="1">
+        <circle cx="878" cy="74" r="8"/><circle cx="878" cy="96" r="8"/><circle cx="878" cy="118" r="8"/>
+      </g>
+      <text x="828" y="170" text-anchor="middle" font-size="11.5" fill="#d97706" font-weight="700">输出想要的结果</text>
+
+      <!-- 底部一句 -->
+      <text x="460" y="207" text-anchor="middle" font-size="11" fill="#6b6b64">核心：卷积层自动学特征 · 池化层砍参数 · 全连接层给答案</text>
+      <text x="460" y="225" text-anchor="middle" font-size="10" fill="#9b9b92">名字里的"卷积"就来自最核心的卷积层</text>
+    </svg>
+  </div>
+
+</main>
+</body>
+</html>

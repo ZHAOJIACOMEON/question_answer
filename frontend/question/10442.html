@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>函数默认参数有什么坑</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: #202124;
+    background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 20px 32px; }
+  p { margin: 0 0 12px; }
+  p.item { padding-left: 1.2em; text-indent: -1.2em; }
+  p.label { margin-top: 18px; font-weight: 600; }
+  pre {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    border: 1px solid #e3e5e8;
+    border-radius: 8px;
+    background: #f7f8fa;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<main><pre><code>def f(item, lst=None): # 不能用 lst=[]，可变对象会被多次调用共享
+if lst is None:
+lst = []
+lst.append(item)
+return lst</code></pre>
+<p>默认参数在函数定义时只创建一次。</p></main>
+</body>
+</html>

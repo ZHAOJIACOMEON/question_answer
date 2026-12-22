@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据归一化怎么理解？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>数据归一化不是简单的套公式，而是需要根据数据分布特性、算法敏感度以及是否存在异常值来综合决策，是为了后⾯数据处理的⽅便，保证模型运⾏时收敛加快。针对不同的数据分布和业务场景，需要使用不同的方法，比如已知上下界且分布均匀的数据，可以采用max-min归一化，或者对异常值鲁棒性更好的Z-Score标准化。
+拓展：文本归一化：核心目标是将文本转换为统一的格式，消除不同文档的格式差异与表达习惯，从而提升后续的检索匹配度。
+基础文本格式统一（统一为小写）、数字与标点标准化（50%写作0.5）、语义与术语归一化（AI映射为人工智能）。</p>
+</main>
+</body>
+</html>

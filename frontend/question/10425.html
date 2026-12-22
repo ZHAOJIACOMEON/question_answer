@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM对话接口中role的三种核心类型</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>system、user、Assistant。system系统/全局设定，于设定模型的行为边界、语气风格、输出格式（如强制 JSON 输出）或安全护栏；user代表真实用户的输入，包括用户的提问、指令或提供的上下文信息，Assistant代表模型自身的历史回复，多轮对话中，将 Assistant 之前的回答作为历史消息传回，是为了让模型具备“记忆”，从而理解上下文中的指代词（如“它”、“这个”）并避免重复回答。
+应用：投满分项目大模型LLM。</p>
+</main>
+</body>
+</html>

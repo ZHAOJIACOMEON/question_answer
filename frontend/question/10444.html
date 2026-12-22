@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手机价格预测案例</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:1000px;margin:0 auto;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+  .chip{background:var(--brand-bg);color:var(--brand);border-radius:6px;padding:3px 8px;font-size:11px;}
+  .chip.amber{background:var(--amber-bg);color:var(--amber);}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;}
+  pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;}
+  pre.code .num{color:#fbbf24;}
+  pre.code .st{color:#86efac;}
+  @media(max-width:760px){main{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 引导 -->
+  <div class="card">
+    <h3 class="sec-h">手机价格预测 · PyTorch 多分类完整案例<span class="tag">数据 → 模型 → 训练 → 评估</span></h3>
+    <p class="lead">把手机参数喂给一个 <b>两层全连接网络</b>，输出 <b>4 个类别</b>（低 / 中 / 中上 / 高）。</p>
+    <div class="chips">
+      <span class="chip">多分类 → nn.CrossEntropyLoss()</span>
+      <span class="chip">交叉熵自带 softmax，forward 不写 softmax</span>
+      <span class="chip amber">预测用 torch.argmax(y_pred, dim=1)</span>
+      <span class="chip amber">标签 y 必须是 int64 长整型</span>
+    </div>
+  </div>
+
+  <!-- 完整代码（注释原样保留） -->
+  <div class="card">
+    <h3 class="sec-h">完整代码<span class="tag">原注释全部保留 · 可直接运行</span></h3>
+<pre class="code"><span class="kw">import</span> time
+
+<span class="kw">import</span> pandas <span class="kw">as</span> pd <span class="cm">#数据处理和分析工具</span>
+<span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> train_test_split  <span class="cm">#切分训练集和测试集</span>
+<span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn  <span class="cm">#神经网络模块</span>
+<span class="kw">from</span> torch.utils.data <span class="kw">import</span> DataLoader, TensorDataset  <span class="cm">#张量数据集封装</span>
+<span class="kw">import</span> torch.optim <span class="kw">as</span> optim  <span class="cm">#优化器模块</span>
+
+<span class="cm"># id到标签的映射关系</span>
+id2label = {
+    <span class="num">0</span>: <span class="st">"低"</span>,
+    <span class="num">1</span>: <span class="st">"中"</span>,
+    <span class="num">2</span>: <span class="st">"中上"</span>,
+    <span class="num">3</span>: <span class="st">"高"</span>
+}
+
+<span class="cm"># 加载数据</span>
+<span class="cm"># pytorch 数据处理流程：数据 - 张量 - 张量数据集 - 数据加载器</span>
+<span class="kw">def</span> <span class="fn">load_data</span>():
+    <span class="cm"># 读取数据文件</span>
+    df = pd.<span class="fn">read_csv</span>(<span class="st">"../data/手机价格预测.csv"</span>)
+
+    <span class="cm"># 分析数据</span>
+    <span class="cm"># print(df.head())</span>
+    <span class="cm"># print(df.info())</span>
+
+    <span class="cm"># 获取特征和目标</span>
+    x = df.iloc[:, :-1].values
+    y = df.iloc[:, -1].values
+    <span class="cm"># print(type(x), type(y))</span>
+    <span class="cm"># print(type(y), type(y))</span>
+
+    <span class="cm"># 切分数据集</span>
+    x_train, x_test, y_train, y_test = <span class="fn">train_test_split</span>(x, y, test_size=<span class="num">0.2</span>, random_state=<span class="num">42</span>)
+
+    <span class="cm"># 封装张量数据集</span>
+    train_dataset = <span class="fn">TensorDataset</span>(torch.<span class="fn">tensor</span>(x_train, dtype=torch.float), torch.<span class="fn">tensor</span>(y_train, dtype=torch.int64))
+    test_dataset = <span class="fn">TensorDataset</span>(torch.<span class="fn">tensor</span>(x_test, dtype=torch.float), torch.<span class="fn">tensor</span>(y_test, dtype=torch.int64))
+
+    <span class="kw">return</span> train_dataset, test_dataset, x.shape[<span class="num">1</span>]
+
+<span class="cm"># 构建模型</span>
+<span class="kw">class</span> <span class="fn">PhonePriceModel</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, input_size, output_size):
+<span class="cm">        """
+        模型初始化
+        :param input_size: 输入特征维度
+        :param output_size: 输出目标类别数量
+        """</span>
+
+        <span class="fn">super</span>(PhonePriceModel, self).<span class="fn">__init__</span>()
+
+        <span class="cm"># 创建第一个隐藏层</span>
+        self.linear1 = nn.<span class="fn">Linear</span>(input_size, <span class="num">128</span>)
+        <span class="cm"># 创建第二个隐藏层</span>
+        self.linear2 = nn.<span class="fn">Linear</span>(<span class="num">128</span>, <span class="num">256</span>)
+        <span class="cm"># 输出层</span>
+        self.out = nn.<span class="fn">Linear</span>(<span class="num">256</span>, output_size)
+
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        x = torch.<span class="fn">relu</span>(self.linear1(x))
+        x = torch.<span class="fn">relu</span>(self.linear2(x))
+        <span class="cm"># 多分类，后面使用交叉熵损失函数（包含softmax，所以这里不需要softmax激活函数）</span>
+        x = self.out(x)
+        <span class="kw">return</span> x
+
+<span class="cm"># 模型训练</span>
+<span class="kw">def</span> <span class="fn">train</span>(dataset, input_size, output_size):
+<span class="cm">    """
+    模型训练
+    :param dataset: 训练数据集
+    :param input_size: 输入特征数量
+    :param output_size: 输出目标类别数量
+    :return:
+    """</span>
+    <span class="cm"># 设置随机种子</span>
+    torch.<span class="fn">manual_seed</span>(<span class="num">0</span>)
+    <span class="cm">#构建数据集</span>
+    <span class="cm"># 参数shuffle：随机打乱</span>
+    dataloader = <span class="fn">DataLoader</span>(dataset, batch_size=<span class="num">16</span>, shuffle=<span class="kw">True</span>)
+
+    <span class="cm"># 创建模型</span>
+    model = <span class="fn">PhonePriceModel</span>(input_size, output_size)
+
+    <span class="cm"># 实例化损失函数</span>
+    loss_fn = nn.<span class="fn">CrossEntropyLoss</span>()
+
+    <span class="cm"># 优化器</span>
+    optimizer = optim.<span class="fn">Adam</span>(model.<span class="fn">parameters</span>(), lr=<span class="num">0.01</span>)
+
+    <span class="cm"># 开始训练</span>
+    epochs = <span class="num">150</span>
+    <span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(epochs):
+        <span class="cm"># 一轮训练</span>
+        total_loss = <span class="num">0.0</span>
+        batch_num = <span class="num">0</span>
+        start = time.<span class="fn">time</span>()
+        <span class="kw">for</span> x, y <span class="kw">in</span> dataloader:
+            <span class="cm">#---开始一批训练</span>
+            <span class="cm"># 切换模型方式</span>
+            model.<span class="fn">train</span>()
+
+            <span class="cm"># 前向传播</span>
+            y_pred = model(x)
+
+            <span class="cm"># 计算损失</span>
+            loss = loss_fn(y_pred, y)
+            <span class="cm"># 记录损失、批次</span>
+            total_loss += loss.<span class="fn">item</span>()
+            batch_num += <span class="num">1</span>
+
+            <span class="cm"># 优化器梯度归零</span>
+            optimizer.<span class="fn">zero_grad</span>()
+            <span class="cm"># 反向传播</span>
+            loss.<span class="fn">backward</span>()
+            <span class="cm"># 优化器参数更新</span>
+            optimizer.<span class="fn">step</span>()
+            <span class="cm"># ---结束一批训练</span>
+        <span class="cm"># 一轮训练完成</span>
+        <span class="fn">print</span>(<span class="st">f"第{epoch + 1}轮训练完成，总损失: {total_loss}, 平均损失: {total_loss / batch_num}, 耗时: {time.time() - start}"</span>)
+    <span class="cm"># 保存模型   #参数1:模型的参数   参数2:保存路径</span>
+    torch.<span class="fn">save</span>(model.<span class="fn">state_dict</span>(), <span class="st">"../model/phone_price_model.pth"</span>)
+
+<span class="cm"># 模型评估</span>
+<span class="kw">def</span> <span class="fn">evaluate</span>(dataset, input_size, output_size):
+<span class="cm">    """
+    模型评估
+    :param dataset: 测试数据集
+    :return:
+    """</span>
+    <span class="cm"># 构建数据集   张量数据集，批次大小</span>
+    dataloader = <span class="fn">DataLoader</span>(dataset, batch_size=<span class="num">16</span>)
+
+    <span class="cm"># 创建模型</span>
+    model = <span class="fn">PhonePriceModel</span>(input_size, output_size)
+
+    <span class="cm"># 加载模型参数</span>
+    model.<span class="fn">load_state_dict</span>(torch.<span class="fn">load</span>(<span class="st">"../model/phone_price_model.pth"</span>))
+
+    <span class="cm"># 运行预测和统计结果</span>
+    <span class="cm"># 创建变量</span>
+    correct_num = <span class="num">0</span>
+    <span class="cm"># 分批次运行</span>
+    <span class="kw">for</span> x, y <span class="kw">in</span> dataloader:
+        <span class="cm">model.eval()</span>
+        <span class="cm"># 预测目标</span>
+        y_pred = model(x)
+        <span class="cm"># print(f"预测结果: {y_pred}")</span>
+        <span class="cm"># print(f"真实结果: {y}")</span>
+
+        <span class="cm"># 拿到评分最大的作为预测目标</span>
+        <span class="cm"># 通过argmax拿到评分最大的索引   参数1:预测评分   参数2：维度</span>
+        y_pred = torch.<span class="fn">argmax</span>(y_pred, dim=<span class="num">1</span>)
+        <span class="cm"># print(f"预测结果: {y_pred}")</span>
+        correct_num += (y_pred == y).<span class="fn">sum</span>().<span class="fn">item</span>()
+
+    <span class="cm"># 全部样本跑完</span>
+    <span class="fn">print</span>(<span class="st">f"模型准确率: {correct_num / len(test_dataset)*100}%"</span>)
+
+
+
+<span class="cm"># 运行测试</span>
+<span class="kw">if</span> __name__ == <span class="st">"__main__"</span>:
+    train_dataset, test_dataset, input_size = <span class="fn">load_data</span>()
+    output_size = <span class="fn">len</span>(id2label)
+
+    <span class="fn">print</span>(<span class="st">f"输入特征维度: {input_size}"</span>)
+    <span class="fn">print</span>(<span class="st">f"输出目标类别数量: {output_size}"</span>)
+    model = <span class="fn">PhonePriceModel</span>(input_size, output_size)
+
+    <span class="fn">train</span>(train_dataset, input_size, output_size)
+
+    <span class="cm"># 评估模型</span>
+    <span class="fn">evaluate</span>(test_dataset, input_size, output_size)</pre>
+  </div>
+
+</main>
+</body>
+</html>

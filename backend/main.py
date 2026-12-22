@@ -96,6 +96,9 @@ def init_db():
     # 前台展示题号：与稳定 id（answer_ref）解耦，等于题目在 questions.json 里的位置，可随时调整。
     if "question_no" not in columns:
         c.execute("ALTER TABLE cards ADD COLUMN question_no INTEGER NOT NULL DEFAULT 0")
+    # 隐藏标记：在题目编辑器里隐藏的题目不删除，只是前台不展示（保留答题历史）。
+    if "is_hidden" not in columns:
+        c.execute("ALTER TABLE cards ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0")
     conn.commit()
     # 内置题库（all 为虚拟「全部题库」，不真正存关联）
     for name, slug, desc, icon, is_all in [
@@ -210,9 +213,9 @@ def list_decks():
     「会的」= 该卡最近一次答题点为「会」；其余（最近为「不会」或从没答过）都算「不会的」。
     """
     conn = get_conn()
-    total = conn.execute("SELECT COUNT(*) n FROM cards").fetchone()["n"]
+    total = conn.execute("SELECT COUNT(*) n FROM cards WHERE is_hidden=0").fetchone()["n"]
     known = conn.execute(
-        f"SELECT COUNT(*) n FROM cards c WHERE {LAST_RESULT_SQL} = 1"
+        f"SELECT COUNT(*) n FROM cards c WHERE is_hidden=0 AND {LAST_RESULT_SQL} = 1"
     ).fetchone()["n"]
     conn.close()
     return [
@@ -228,14 +231,14 @@ def list_cards(mastery: str = "all"):
     conn = get_conn()
     if mastery == "known":
         rows = conn.execute(
-            f"SELECT c.* FROM cards c WHERE {LAST_RESULT_SQL} = 1 ORDER BY c.id DESC"
+            f"SELECT c.* FROM cards c WHERE is_hidden=0 AND {LAST_RESULT_SQL} = 1 ORDER BY c.id DESC"
         ).fetchall()
     elif mastery == "unknown":
         rows = conn.execute(
-            f"SELECT c.* FROM cards c WHERE IFNULL({LAST_RESULT_SQL}, 0) = 0 ORDER BY c.id DESC"
+            f"SELECT c.* FROM cards c WHERE is_hidden=0 AND IFNULL({LAST_RESULT_SQL}, 0) = 0 ORDER BY c.id DESC"
         ).fetchall()
     else:
-        rows = conn.execute("SELECT * FROM cards ORDER BY id DESC").fetchall()
+        rows = conn.execute("SELECT * FROM cards WHERE is_hidden=0 ORDER BY id DESC").fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
@@ -283,6 +286,7 @@ class QItem(BaseModel):
     tags: list[str] = []
     status: str = "pending"
     is_new: bool = False          # 网页里新建的题目：由后端分配稳定 id 并生成 html
+    hidden: bool = False          # 隐藏的题目前台不展示（不删除，保留答题历史）
 
 
 def _ref(qid: int) -> str:
@@ -319,6 +323,7 @@ def list_questions():
             "status": item.get("status", "pending"),
             "no": pos,
             "html": (FRONTEND_DIR / "question" / f"{_ref(item['id'])}.html").is_file(),
+            "hidden": bool(item.get("hidden", False)),
         })
     return out
 
@@ -349,7 +354,8 @@ def save_questions(items: list[QItem]):
             next_id += 1
             q = {"id": qid, "title": it.title.strip(),
                  "tags": [t.strip() for t in it.tags if t.strip()],
-                 "status": it.status if it.status in ("pending", "done") else "pending"}
+                 "status": it.status if it.status in ("pending", "done") else "pending",
+                 "hidden": bool(it.hidden)}
             html_path = FRONTEND_DIR / "question" / f"{_ref(qid)}.html"
             if not html_path.exists():
                 html_path.write_text(HTML_TEMPLATE_Q.format(title=q["title"]), encoding="utf-8")
@@ -362,6 +368,7 @@ def save_questions(items: list[QItem]):
             q["title"] = it.title.strip()
             q["tags"] = [t.strip() for t in it.tags if t.strip()]
             q["status"] = it.status if it.status in ("pending", "done") else q.get("status", "pending")
+            q["hidden"] = bool(it.hidden)
         rebuilt.append(q)
 
     QUESTIONS_JSON.write_text(
@@ -394,6 +401,7 @@ def sync_questions():
         ref = f"{int(item['id']):02d}"          # 稳定 id -> NN，html 文件名 + 卡片身份
         question = (item.get("title") or "").strip()
         question_no = pos                        # 前台题号 = 数组位置
+        is_hidden = 1 if item.get("hidden") else 0
         # 只有存在对应 NN.html 的题目才作为 component 卡片写入
         if not (FRONTEND_DIR / "question" / f"{ref}.html").is_file():
             skipped += 1
@@ -403,15 +411,15 @@ def sync_questions():
         ).fetchone()
         if existing:
             c.execute(
-                "UPDATE cards SET question=?, question_no=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                (question, question_no, existing["id"]),
+                "UPDATE cards SET question=?, question_no=?, is_hidden=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                (question, question_no, is_hidden, existing["id"]),
             )
             updated += 1
         else:
             c.execute(
-                "INSERT INTO cards (question, answer, answer_type, answer_ref, question_no, note) "
-                "VALUES (?,?,?,?,?,?)",
-                (question, "", "component", ref, question_no, ""),
+                "INSERT INTO cards (question, answer, answer_type, answer_ref, question_no, note, is_hidden) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (question, "", "component", ref, question_no, "", is_hidden),
             )
             added += 1
     # 删除已不在 questions.json 中的旧 component 卡片（保留非 component 卡片与其题库归类）
@@ -478,7 +486,7 @@ def delete_card(card_id: int):
 @app.get("/api/stats")
 def stats():
     conn = get_conn()
-    total = conn.execute("SELECT COUNT(*) n FROM cards").fetchone()["n"]
+    total = conn.execute("SELECT COUNT(*) n FROM cards WHERE is_hidden=0").fetchone()["n"]
     rows = conn.execute("""
         SELECT d.slug, d.name, COUNT(cd.card_id) n FROM decks d
         LEFT JOIN card_decks cd ON d.id=cd.deck_id
@@ -556,12 +564,12 @@ def draw(mastery: str = "all", mode: str = "curve", exclude: int = 0):
     # 候选卡 id（按掌握度筛选：全部 / 会的 / 不会的）
     if mastery == "known":
         ids = [r["id"] for r in conn.execute(
-            f"SELECT c.id FROM cards c WHERE {LAST_RESULT_SQL} = 1").fetchall()]
+            f"SELECT c.id FROM cards c WHERE is_hidden=0 AND {LAST_RESULT_SQL} = 1").fetchall()]
     elif mastery == "unknown":
         ids = [r["id"] for r in conn.execute(
-            f"SELECT c.id FROM cards c WHERE IFNULL({LAST_RESULT_SQL}, 0) = 0").fetchall()]
+            f"SELECT c.id FROM cards c WHERE is_hidden=0 AND IFNULL({LAST_RESULT_SQL}, 0) = 0").fetchall()]
     else:
-        ids = [r["id"] for r in conn.execute("SELECT id FROM cards").fetchall()]
+        ids = [r["id"] for r in conn.execute("SELECT id FROM cards WHERE is_hidden=0").fetchall()]
     state_rows = conn.execute(
         "SELECT card_id, level, due_tick FROM card_state"
     ).fetchall()

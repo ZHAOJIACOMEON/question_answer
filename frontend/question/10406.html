@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyTorch如何构建线性回归模型？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:960px;margin:0 auto;padding:24px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .kform{
+    margin-top:10px;padding:9px 12px;background:var(--amber-bg);
+    border-left:3px solid var(--amber);border-radius:6px;
+    font-size:12.5px;color:var(--ink);
+  }
+  .kform b{color:var(--amber);}
+  .formula{
+    margin-top:8px;padding:8px 12px;background:var(--brand-bg);
+    border-radius:6px;font-size:13px;color:var(--brand);font-weight:600;text-align:center;
+  }
+  svg{display:block;width:100%;max-width:660px;height:auto;margin:6px auto 2px;}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:2px;}
+  .step{
+    border:1px solid var(--line);border-left:3px solid var(--brand);
+    border-radius:8px;padding:8px 10px;min-width:0;background:#fff;
+  }
+  .step .hd{font-size:12.5px;font-weight:700;color:var(--brand);white-space:nowrap;}
+  .step:nth-child(3n+2){border-left-color:var(--good);}
+  .step:nth-child(3n+2) .hd{color:var(--good);}
+  .step:nth-child(3n){border-left-color:var(--amber);}
+  .step:nth-child(3n) .hd{color:var(--amber);}
+  .step p{margin:4px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .step code,.lead code,.note code{background:var(--brand-bg);color:var(--brand);border-radius:4px;padding:1px 5px;font-size:11px;}
+  .loop{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:2px;
+  }
+  .loop .lg{
+    background:#fff;border:1px solid var(--line);border-radius:8px;
+    padding:8px 8px;text-align:center;position:relative;min-width:0;
+  }
+  .loop .lg .n{font-size:10px;color:var(--ink-3);font-weight:700;}
+  .loop .lg .t{font-size:11.5px;font-weight:700;color:var(--ink);margin-top:2px;}
+  .loop .lg .c{font-size:10.5px;color:var(--brand);margin-top:3px;font-family:"SF Mono",Menlo,monospace;word-break:break-all;}
+  .loop .lg:nth-child(4) .c{color:var(--amber);}
+  .loop .lg::after{
+    content:"→";position:absolute;right:-9px;top:50%;transform:translateY(-50%);
+    color:var(--ink-3);font-size:13px;font-weight:700;z-index:2;
+  }
+  .loop .lg:last-child::after{content:"↺";color:var(--good);}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;}
+  pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;}
+  pre.code .num{color:#fbbf24;}
+  pre.code .st{color:#86efac;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;}
+  th{background:var(--brand-bg);color:var(--brand);font-weight:600;}
+  td code{background:var(--brand-bg);color:var(--brand);border-radius:4px;padding:1px 5px;font-size:11px;}
+  .note{margin:8px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--ink);}
+  .foot{
+    margin-top:12px;padding:9px 12px;background:var(--good-bg);
+    border-radius:8px;font-size:12.5px;color:var(--ink);
+  }
+  .foot b{color:var(--good);}
+  @media(max-width:760px){.steps{grid-template-columns:1fr 1fr;}.loop{grid-template-columns:1fr 1fr;}.loop .lg::after{display:none;}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 引导 -->
+  <div class="card">
+    <h3 class="sec-h">PyTorch 构建线性回归模型<span class="tag">神经网络的第一课</span></h3>
+    <p class="lead">这套流程是为后续 <b>ANN / CNN / RNN</b> 铺垫的——它们都有"神经元"这个基本单元，而<b>每个神经元 = 加权求和 + 激活函数</b>。线性回归练的正是那个"加权求和"（<code>y = w·x + b</code>）的训练流程。</p>
+    <div class="formula">神经元 = ( w₁x₁ + w₂x₂ + … + b ) + 非线性激活　→　线性回归 = 只有加权求和、没有激活的最简版</div>
+    <div class="kform">所以：<b>掌握线性回归的训练步骤 ≈ 掌握了神经元"加权求和"那部分的更新流程</b>，后面换网络结构只是把 <code>Linear</code> 换成别的层。</div>
+  </div>
+
+  <!-- 六步搭建 -->
+  <div class="card">
+    <h3 class="sec-h">六步搭起一个线性回归模型<span class="tag">照着顺序写就行</span></h3>
+    <div class="steps">
+      <div class="step"><div class="hd">1. 造数据</div><p><code>make_regression</code> 生成 x、y，转 float32 张量，y 压成 (−1,1)。</p></div>
+      <div class="step"><div class="hd">2. 装数据集</div><p><code>TensorDataset(x,y)</code> 配对，<code>DataLoader</code> 分批 + 打乱。</p></div>
+      <div class="step"><div class="hd">3. 建模型</div><p><code>Linear(1,1)</code>：1 个特征 → 1 个目标，内部就是 y=w·x+b。</p></div>
+      <div class="step"><div class="hd">4. 定损失</div><p><code>nn.MSELoss()</code> 均方误差——回归任务的标准尺子。</p></div>
+      <div class="step"><div class="hd">5. 定优化器</div><p><code>optim.SGD(model.parameters(), lr=0.01)</code> 按梯度改参数。</p></div>
+      <div class="step"><div class="hd">6. 训练循环</div><p>外层 50 个 epoch，内层遍历 batch，每批走一遍"训练五步"。</p></div>
+    </div>
+  </div>
+
+  <!-- 训练五步 -->
+  <div class="card">
+    <h3 class="sec-h">训练循环里的五步<span class="tag">每个 batch 都重复，顺序不能乱</span></h3>
+    <div class="loop">
+      <div class="lg"><div class="n">STEP 1</div><div class="t">前向</div><div class="c">y_pred = model(x)</div></div>
+      <div class="lg"><div class="n">STEP 2</div><div class="t">算损失</div><div class="c">loss = loss_fn(...)</div></div>
+      <div class="lg"><div class="n">STEP 3</div><div class="t">梯度清零</div><div class="c">optimizer.zero_grad()</div></div>
+      <div class="lg"><div class="n">STEP 4</div><div class="t">反向传播</div><div class="c">loss.backward()</div></div>
+      <div class="lg"><div class="n">STEP 5</div><div class="t">更新参数</div><div class="c">optimizer.step()</div></div>
+    </div>
+    <p class="note"><b>易错点：</b><code>zero_grad()</code> 必须在 <code>backward()</code> 之前——不清零，梯度会累加到上一批，越训越歪。<code>backward()</code> 只算梯度，<b>真正改参数是 <code>step()</code></b>（呼应反向传播那张卡）。</p>
+  </div>
+
+  <!-- 完整代码 -->
+  <div class="card">
+    <h3 class="sec-h">完整代码<span class="tag">可直接运行</span></h3>
+<pre class="code"><span class="kw">import</span> torch
+<span class="kw">from</span> sklearn.datasets <span class="kw">import</span> make_regression
+<span class="kw">from</span> torch <span class="kw">import</span> nn, optim
+<span class="kw">from</span> torch.utils.data <span class="kw">import</span> TensorDataset, DataLoader
+<span class="kw">from</span> torch.nn <span class="kw">import</span> MSELoss, Linear
+<span class="kw">from</span> torch.optim <span class="kw">import</span> SGD
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> platform
+
+<span class="cm"># 按系统设置中文字体（绘图不乱码）</span>
+<span class="kw">if</span> platform.system() == <span class="st">"Darwin"</span>:
+    plt.rcParams[<span class="st">'font.sans-serif'</span>] = [<span class="st">'Arial Unicode'</span>, <span class="st">'Hiragino Sans GB'</span>]
+<span class="kw">elif</span> platform.system() == <span class="st">"Linux"</span>:
+    plt.rcParams[<span class="st">'font.sans-serif'</span>] = [<span class="st">'WenQuanYi Micro Hei'</span>]
+<span class="kw">else</span>:
+    plt.rcParams[<span class="st">'font.sans-serif'</span>] = [<span class="st">'SimHei'</span>]
+
+<span class="kw">def</span> <span class="fn">create_data</span>():
+    <span class="cm"># 生成回归数据：100 条、1 特征、1 目标、偏置 14.5、噪声 0.1</span>
+    x, y, coef = <span class="fn">make_regression</span>(n_samples=<span class="num">100</span>, n_features=<span class="num">1</span>, n_targets=<span class="num">1</span>,
+                                   bias=<span class="num">14.5</span>, noise=<span class="num">0.1</span>, coef=<span class="kw">True</span>, random_state=<span class="num">0</span>)
+    x_tensor = torch.<span class="fn">tensor</span>(x, dtype=torch.float32)
+    y_tensor = torch.<span class="fn">tensor</span>(y, dtype=torch.float32).<span class="fn">reshape</span>(-<span class="num">1</span>, <span class="num">1</span>)  <span class="cm"># -1 自动推断样本数</span>
+    <span class="kw">return</span> x_tensor, y_tensor, coef
+
+<span class="kw">def</span> <span class="fn">train</span>(x, y, coef):
+    <span class="cm"># 1. 数据 → 张量数据集 → 数据加载器</span>
+    dataset = <span class="fn">TensorDataset</span>(x, y)
+    loader = <span class="fn">DataLoader</span>(dataset, batch_size=<span class="num">16</span>, shuffle=<span class="kw">True</span>)
+
+    <span class="cm"># 2. 模型 / 3. 损失 / 4. 优化器</span>
+    model = <span class="fn">Linear</span>(in_features=<span class="num">1</span>, out_features=<span class="num">1</span>)   <span class="cm"># y = w*x + b</span>
+    loss_fn = nn.<span class="fn">MSELoss</span>()
+    optimizer = optim.<span class="fn">SGD</span>(model.parameters(), lr=<span class="num">0.01</span>)
+
+    <span class="cm"># 5. 训练：外层 epoch，内层 batch</span>
+    epochs, loss_list = <span class="num">50</span>, []
+    <span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(epochs):
+        total_loss, batch_num = <span class="num">0.0</span>, <span class="num">0</span>
+        <span class="kw">for</span> x, y <span class="kw">in</span> loader:
+            y_pred = <span class="fn">model</span>(x)              <span class="cm"># 前向</span>
+            loss = <span class="fn">loss_fn</span>(y_pred, y)        <span class="cm"># 损失</span>
+            total_loss += loss.<span class="fn">item</span>(); batch_num += <span class="num">1</span>
+            optimizer.<span class="fn">zero_grad</span>()             <span class="cm"># 梯度清零</span>
+            loss.<span class="fn">backward</span>()                  <span class="cm"># 反向传播</span>
+            optimizer.<span class="fn">step</span>()                   <span class="cm"># 更新参数</span>
+        <span class="fn">print</span>(<span class="st">f"轮次 {epoch+1}, 平均损失 {total_loss/batch_num:.4f}"</span>)
+        loss_list.<span class="fn">append</span>(total_loss / batch_num)
+
+    <span class="fn">print</span>(<span class="st">f"学到的参数: {model.state_dict()}"</span>)   <span class="cm"># {'weight': ..., 'bias': ...}</span>
+    <span class="cm"># 6. 绘图：损失曲线 + 真实函数 vs 预测函数（省略，同原案例）</span>
+
+<span class="kw">if</span> __name__ == <span class="st">'__main__'</span>:
+    x, y, coef = <span class="fn">create_data</span>()
+    <span class="fn">train</span>(x, y, coef)</pre>
+    <p class="note">核心就那 <b>5 行训练代码</b>：前向 → 损失 → 清零 → 反向 → 更新。其它都是数据准备和绘图。</p>
+  </div>
+
+  <!-- API 速查 -->
+  <div class="card">
+    <h3 class="sec-h">关键 API 速查表<span class="tag">记不清参数时回来看</span></h3>
+    <table>
+      <thead><tr><th style="width:26%">API</th><th style="width:34%">作用</th><th>关键参数 / 备注</th></tr></thead>
+      <tbody>
+        <tr><td><code>make_regression</code></td><td>sklearn 造回归数据</td><td>n_samples 样本数、n_features 特征数、bias 偏置、noise 噪声、coef=True 返回斜率</td></tr>
+        <tr><td><code>torch.tensor</code></td><td>数组 → 张量</td><td>dtype=torch.float32（模型只吃浮点）；<code>reshape(-1,1)</code> 变列向量</td></tr>
+        <tr><td><code>TensorDataset</code></td><td>把 x、y 打包成数据集</td><td>按位置配对，取样本时返回 (x_i, y_i)</td></tr>
+        <tr><td><code>DataLoader</code></td><td>批量加载 + 打乱</td><td>batch_size 每批条数、shuffle=True 训练时打乱</td></tr>
+        <tr><td><code>nn.Linear(1,1)</code></td><td>线性层 = y=w·x+b</td><td>in_features 输入数、out_features 输出数；自带 w、b 两个可学参数</td></tr>
+        <tr><td><code>nn.MSELoss()</code></td><td>均方误差损失</td><td>回归标配，算预测与真实的平方差均值</td></tr>
+        <tr><td><code>optim.SGD(...)</code></td><td>随机梯度下降优化器</td><td>第 1 个参数 model.parameters() 要更新的参数、lr 学习率</td></tr>
+        <tr><td><code>state_dict()</code></td><td>查看学到的参数</td><td>字典形式 {'weight': w, 'bias': b}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

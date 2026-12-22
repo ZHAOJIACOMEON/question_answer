@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>说一说RNN和LSTM的区别</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>LSTM 是为了解决 RNN 的长期依赖问题而提出的革命性改进版本，两者的核心区别在于引入了全新的记忆管理机制。普通RNN每个新输入都会完全重写当前的隐藏状态，在处理长序列时极易出现梯度消失或梯度爆炸问题；LSTM 设计了精密的门控机制来主动控制信息的流动，遗忘门决定丢弃哪些旧信息、输入门决定哪些信息存入细胞状态、输出门基于当前的细胞状态，决定对外输出什么内容到当前的隐藏状态
+拓展：普通 RNN适合处理短序列或简单的时序预测任务。LSTM完成需要理解长期上下文的复杂任务，如机器翻译、文档摘要、语音识别等。</p>
+</main>
+</body>
+</html>

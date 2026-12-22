@@ -64,18 +64,18 @@ pre{margin:0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:9.5px;line
       <table>
         <tr>
           <th class="corner">真实 ↓　预测 →</th>
-          <th>喊“狼来了”</th>
-          <th>喊“没狼”</th>
+          <th>预测：正例 (1)</th>
+          <th>预测：反例 (0)</th>
         </tr>
         <tr>
-          <th>真有狼</th>
-          <td class="tp" id="c-tp">15<span class="cell-sub">TP 抓对了</span></td>
-          <td class="fn" id="c-fn">5<span class="cell-sub">FN 漏报</span></td>
+          <th>真实：正例 (1)</th>
+          <td class="tp" id="c-tp">15<span class="cell-sub">真正例·TP 真实正·预测正</span></td>
+          <td class="fn" id="c-fn">5<span class="cell-sub">伪反例·FN 真实正·预测反</span></td>
         </tr>
         <tr>
-          <th>没狼</th>
-          <td class="fp" id="c-fp">15<span class="cell-sub">FP 误报</span></td>
-          <td class="tn" id="c-tn">65<span class="cell-sub">TN 判对</span></td>
+          <th>真实：反例 (0)</th>
+          <td class="fp" id="c-fp">15<span class="cell-sub">伪正例·FP 真实反·预测正</span></td>
+          <td class="tn" id="c-tn">65<span class="cell-sub">真反例·TN 真实反·预测反</span></td>
         </tr>
       </table>
       <div class="form">

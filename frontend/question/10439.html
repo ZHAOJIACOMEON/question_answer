@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>集成学习的了解，随机森林 (RF) 的随机是什么？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>集成学习（Ensemble Learning）是⼀种机器学习⽅法，通过组合多个基本学习器（弱学习器）的预测结果， 以达到更好的整体性能。 
+集成学习可以通过减⼩泛化误差、提⾼模型的稳定性和鲁棒性等⽅⾯来改进机器学习模型。 
+以下是⼏种常⻅的集成学习⽅法： 
+Bagging（⾃助聚合）：基于⾃助采样（bootstrap sampling）的集成⽅法，通过有放回地从训练数据中随 机抽样产⽣多个训练集，每个训练集⽤于训练⼀个基本学习器，最后通过投票或平均等⽅式来进⾏预测。 
+Boosting（提升）：基于序列化的集成⽅法，通过迭代地训练⼀系列弱学习器，每次迭代都根据前⼀轮的结果对训练数据进⾏加权，使得模型能够更关注之前预测错误的样本。最终将多个弱学习器进⾏加权组合得到最终的预测结果。 
+Random Forest（随机森林）：是⼀种基于决策树的集成学习⽅法。它利⽤了Bagging的思想，同时引⼊了决策树的随机性。在每个决策树的构建过程中，随机从特征集合中选取⼀部分特征⼦集，然后根据这个⼦集构建决策树。这种随机选择特征的过程增加了树之间的差异性，提⾼了集成模型的多样性。</p>
+</main>
+</body>
+</html>

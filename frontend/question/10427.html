@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pytorch中模型剪枝在哪个模块中, 分为几种剪枝方式？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>Pytorch中对模型剪枝的支持在torch.nn.utils.prune模块中。分为对特定网络模块的剪枝(Pruning Model)、多参数模块的剪枝(Pruning multiple parameters)、全局剪枝(GLobal pruning)、用户自定义剪枝(Custom pruning)。
+应用：投满分模型剪枝
+拓展：剪枝主要分为结构化剪枝：以网络中的完整结构单元为单位进行剪枝（如一行,或者一列,卷积滤波器、通道、整个网络层等），特点是移除整个结构单元（粗粒度）。保持密集结构：剪枝后的模型仍是规则密集矩阵，无需特殊硬件支持。非结构化剪枝：以单个权重参数为单位进行剪枝（一个参数,细粒度），可精确移除权重矩阵中的任意独立参数（如将某个权重置零）。生成稀疏矩阵：剪枝后矩阵中存在大量零值，形成不规则稀疏模式。</p>
+</main>
+</body>
+</html>

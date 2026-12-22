@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图像的加载方法有哪些？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:960px;margin:0 auto;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .fns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .fns .f{flex:1;min-width:150px;background:var(--brand-bg);border-radius:8px;padding:7px 10px;}
+  .fns .f .n{font-size:12px;font-weight:700;color:var(--brand);font-family:"SF Mono",Menlo,monospace;}
+  .fns .f .d{font-size:11px;color:var(--ink-2);margin-top:2px;}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  .note{margin:8px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  @media(max-width:760px){main{padding:12px;}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 知识点：来自代码 docstring -->
+  <div class="card">
+    <h3 class="sec-h">CNN 入门 · 图像表示与 matplotlib 绘图<span class="tag">需要掌握的三个函数</span></h3>
+    <p class="lead">图像在计算机里本质是<b>矩阵</b>——用 matplotlib 三函数读、存、显示。</p>
+    <div class="fns">
+      <div class="f"><div class="n">imread()</div><div class="d">读取图片，封装成矩阵 (H, W, C)</div></div>
+      <div class="f"><div class="n">imsave()</div><div class="d">保存图片</div></div>
+      <div class="f"><div class="n">imshow()</div><div class="d">显示图片</div></div>
+    </div>
+  </div>
+
+  <!-- 完整代码 -->
+  <div class="card">
+    <h3 class="sec-h">完整代码<span class="tag">绘制黑白 / 噪声图 + 图片加载保存</span></h3>
+<pre class="code"><span class="cm">"""
+案例：演示 CNN入门案例，绘制：黑白图.
+回顾：计算机中图像分类表示
+1. 二值图像：1个通道(二维矩阵)，像素点：0 或者 1
+2.灰度图像：1个通道，像素值：0-255
+3.索引图像：1个通道，像素值：0 ~ 255
+4.RGB真彩图：最常用的，3通道(3个二维矩阵)，RGB这3个二维矩阵，像素值：0 ~ 255
+需要你掌握的 matplotlib的三个函数：
+imread() 读取图片信息，并将像素点封装成矩阵，格式为：(H, W, C)，即：(高，宽，通道数)
+imsave() 保存图片
+imshow() 显示图片
+"""</span>
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># 绘制全黑图</span>
+<span class="kw">def</span> <span class="fn">dm01_black</span>():
+    <span class="cm"># 参数：形状，高和宽，通道数</span>
+    data = np.<span class="fn">zeros</span>((<span class="num">200</span>, <span class="num">200</span>, <span class="num">3</span>))
+    plt.<span class="fn">imshow</span>(data)
+    <span class="cm"># 保存图片</span>
+    plt.<span class="fn">savefig</span>(<span class="st">"../data/black.png"</span>)
+    <span class="cm"># 显示图片</span>
+    plt.<span class="fn">show</span>()
+
+<span class="cm"># 绘制全白图</span>
+<span class="kw">def</span> <span class="fn">dm02_white</span>():
+    <span class="cm"># 参数：形状，高和宽，通道数</span>
+    data = np.<span class="fn">full</span>((<span class="num">200</span>,<span class="num">200</span>,<span class="num">3</span>), <span class="num">255</span>)
+    plt.<span class="fn">imshow</span>(data)
+    <span class="cm"># 保存图片</span>
+    plt.<span class="fn">savefig</span>(<span class="st">"../data/black.png"</span>)
+    <span class="cm"># 显示图片</span>
+    plt.<span class="fn">show</span>()
+
+<span class="cm"># 绘制随机-噪声图片</span>
+<span class="kw">def</span> <span class="fn">dm03_random</span>():
+    <span class="cm"># 参数：形状，高和宽，通道数</span>
+    data = np.random.<span class="fn">randint</span>(<span class="num">0</span>, <span class="num">255</span>, (<span class="num">200</span>,<span class="num">200</span>,<span class="num">3</span>))
+    plt.<span class="fn">imshow</span>(data)
+    <span class="cm"># 保存图片</span>
+    plt.<span class="fn">savefig</span>(<span class="st">"../data/black.png"</span>)
+    <span class="cm"># 显示图片</span>
+    plt.<span class="fn">show</span>()
+
+<span class="cm">#图片加载和保存</span>
+<span class="kw">def</span> <span class="fn">dm04_read_save</span>():
+    img = plt.<span class="fn">imread</span>(<span class="st">"../data/img.jpg"</span>)
+    img0 = img[:,:,<span class="num">0</span>]
+    plt.<span class="fn">imshow</span>(img0)
+    plt.<span class="fn">show</span>()
+    plt.<span class="fn">imsave</span>(<span class="st">"../data/img_save.jpg"</span>, img0)
+
+<span class="cm"># 图片保存</span>
+<span class="kw">if</span> __name__ == <span class="st">'__main__'</span>:
+    <span class="cm"># dm01_black()</span>
+    <span class="cm"># dm02_white()</span>
+    <span class="cm"># dm03_random()</span>
+    <span class="fn">dm04_read_save</span>()</pre>
+    <p class="note"><b>三个造图函数：</b><code>zeros</code> 全黑 0、<code>full(...,255)</code> 全白、<code>randint</code> 随机噪声；<code>img[:,:,0]</code> 取 RGB 的第 0 个通道（R），变成单通道灰度图。</p>
+  </div>
+
+</main>
+</body>
+</html>

@@ -81,6 +81,16 @@
   .row:hover{border-color:var(--accent-ring); box-shadow:var(--shadow)}
   .row.dragging{opacity:.35}
   .row.drag-over{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  /* 已隐藏的题目：压淡、加删除线感的标题，和正常题目一眼可分 */
+  .row.is-hidden{opacity:.55; background:var(--line-2); border-style:dashed}
+  .row.is-hidden:hover{opacity:.9}
+  .row.is-hidden .no{background:#e4ddd0; color:var(--ink-3)}
+  .row.is-hidden .title-in{text-decoration:line-through; color:var(--ink-2)}
+  /* 隐藏 / 显示 按钮 */
+  .ops button.hide-btn{color:var(--ink-2)}
+  .ops button.hide-btn.is-hidden{color:var(--accent-d); border-color:var(--accent-ring); background:var(--accent-soft)}
+  /* 开启「隐藏已隐藏题目」过滤时，把 is-hidden 的行从布局里收起 */
+  #list.hide-hidden .row.is-hidden{display:none}
   .handle{cursor:grab; color:var(--ink-3); user-select:none; font-size:15px; text-align:center; line-height:1}
   .handle:active{cursor:grabbing}
   .no{font-weight:700; width:30px; text-align:center; color:var(--accent);
@@ -117,7 +127,7 @@
     .qid,.nohl{display:none}
     .badge{grid-column:3}
     .fields{grid-column:1 / -1; grid-row:2}
-    .ops{grid-column:4; grid-row:1}
+    .ops{grid-column:4; grid-row:1; flex-wrap:wrap; justify-content:flex-end; max-width:180px}
   }
 </style>
 </head>
@@ -128,19 +138,20 @@
     <div class="toolbar">
       <button id="refreshBtn" title="重新从磁盘拉取">↻ 刷新</button>
       <button id="addBtn" title="新增一道题目">＋ 新增</button>
+      <button id="toggleHiddenBtn" title="在列表里显示 / 隐藏已隐藏的题目">显示隐藏题</button>
       <button id="saveBtn" class="primary" title="写回 questions.json 与 question.md">保存顺序</button>
-      <button id="syncBtn" title="把新顺序同步进数据库">⇅ 同步数据库</button>
+      <button id="syncBtn" title="把新顺序同步进数据库">↕ 同步数据库</button>
     </div>
   </header>
 
   <p class="hint">
     拖动左侧 <b>⋮⋮</b> 或用 <b>↑↓</b> 调整顺序。<b>题号</b>按排列自动编号，<b>id</b> 是稳定编号（= html 文件名，永不改变）。
-    改完点 <b>保存顺序</b>，再点 <b>同步数据库</b>。删除只移出清单，html 文件会保留。
+    点 <b>隐藏</b> 可让题目不出前台（不删除，保留答题历史），改完点 <b>保存顺序</b>，再点 <b>同步数据库</b>。
   </p>
 
-  <div id="cols" class="cols">
+  <!-- <div id="cols" class="cols">
     <span></span><span>题号</span><span>id</span><span>状态</span><span>标题 / 标签</span><span style="text-align:right">html</span><span></span>
-  </div>
+  </div> -->
   <div id="status"></div>
 
   <ul id="list"></ul>
@@ -151,6 +162,7 @@
 <script>
 let questions = [];
 let dragIndex = null;
+let showHidden = false;   // 列表里是否显示已隐藏的题目（默认折叠，减少干扰）
 
 const $ = s => document.querySelector(s);
 const list = $('#list');
@@ -177,7 +189,11 @@ async function load(){
 function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 function render(){
-  $('#count').textContent = `${questions.length} 题`;
+  const hiddenCount = questions.filter(q => q.hidden).length;
+  $('#count').textContent = hiddenCount
+    ? `${questions.length} 题 · ${hiddenCount} 已隐藏`
+    : `${questions.length} 题`;
+  list.classList.toggle('hide-hidden', !showHidden);
   list.innerHTML = '';
   if(!questions.length){
     list.innerHTML = '<li class="row empty">清单为空，点「＋ 新增」开始</li>';
@@ -185,7 +201,7 @@ function render(){
   }
   questions.forEach((q, i) => {
     const li = document.createElement('li');
-    li.className = 'row';
+    li.className = 'row' + (q.hidden ? ' is-hidden' : '');
     li.draggable = true;
     li.dataset.index = i;
 
@@ -202,6 +218,7 @@ function render(){
       <span class="ops">
         <button data-act="up" title="上移">↑</button>
         <button data-act="down" title="下移">↓</button>
+        <button data-act="hide" class="hide-btn ${q.hidden ? 'is-hidden' : ''}" title="${q.hidden ? '恢复显示这道题' : '隐藏这道题（前台不展示）'}">${q.hidden ? '显示' : '隐藏'}</button>
         <button data-act="del" class="ghost-danger" title="删除">✕</button>
       </span>`;
 
@@ -213,6 +230,7 @@ function render(){
       const act = btn.dataset.act;
       if(act === 'up' && i > 0){ [questions[i-1], questions[i]] = [questions[i], questions[i-1]]; render(); }
       else if(act === 'down' && i < questions.length - 1){ [questions[i+1], questions[i]] = [questions[i], questions[i+1]]; render(); }
+      else if(act === 'hide'){ q.hidden = !q.hidden; render(); }
       else if(act === 'del'){
         if(confirm(`删除第 ${i + 1} 题「${q.title}」？（html 文件会保留）`)){ questions.splice(i, 1); render(); }
       }
@@ -239,7 +257,8 @@ function clearDragOver(){ list.querySelectorAll('.drag-over').forEach(el => el.c
 
 function collect(){
   // 保留 is_new：新增题（id=0, is_new=true）需要后端分配稳定 id 并生成 html
-  return questions.map(q => ({ id:q.id, title:q.title, tags:q.tags || [], status:q.status || 'pending', is_new: !!q.is_new }));
+  return questions.map(q => ({ id:q.id, title:q.title, tags:q.tags || [], status:q.status || 'pending',
+    is_new: !!q.is_new, hidden: !!q.hidden }));
 }
 
 async function save(){
@@ -248,7 +267,10 @@ async function save(){
     const res = await api('/api/questions/save', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(collect()),
     });
-    setStatus(res.message + '（题号已按新顺序重排）', 'ok');
+    const hiddenCount = collect().filter(q => q.hidden).length;
+    let msg = res.message + '（题号已按新顺序重排）';
+    if(hiddenCount) msg += `，其中 ${hiddenCount} 题已隐藏`;
+    setStatus(msg, 'ok');
     await load();
   }catch(e){ setStatus('保存失败：' + e.message, 'err'); }
 }
@@ -276,6 +298,15 @@ $('#refreshBtn').onclick = load;
 $('#addBtn').onclick = addNew;
 $('#saveBtn').onclick = save;
 $('#syncBtn').onclick = syncDb;
+
+// 显示 / 隐藏「已隐藏题目」过滤
+const toggleHiddenBtn = $('#toggleHiddenBtn');
+function syncHiddenBtn(){
+  toggleHiddenBtn.classList.toggle('primary', showHidden);
+  toggleHiddenBtn.title = showHidden ? '在列表里折叠已隐藏的题目' : '在列表里显示已隐藏的题目';
+}
+toggleHiddenBtn.onclick = () => { showHidden = !showHidden; syncHiddenBtn(); render(); };
+syncHiddenBtn();
 
 load();
 </script>

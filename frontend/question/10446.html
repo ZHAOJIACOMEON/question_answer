@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>批量归一化BN是什么</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:960px;margin:0 auto;padding:24px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .oneline{
+    margin-top:9px;padding:8px 11px;background:var(--brand-bg);
+    border-left:3px solid var(--brand);border-radius:6px;font-size:12px;color:var(--ink-2);
+  }
+  .oneline b{color:var(--brand);}
+  .pair{display:grid;grid-template-columns:0.9fr 1.1fr;gap:12px;margin-top:12px;align-items:stretch;}
+  .pair .card{margin-top:0;}
+  .formula{
+    display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+    margin:2px 0 8px;padding:8px 10px;background:var(--brand-bg);
+    border-radius:8px;font-size:12.5px;color:var(--brand);font-weight:600;text-align:center;
+  }
+  .formula .ar{color:var(--ink-3);font-weight:400;}
+  .distgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .distgrid svg{display:block;width:100%;height:auto;}
+  .dist-t{font-size:11.5px;font-weight:700;text-align:center;margin:0 0 2px;}
+  .dist-t.bad{color:var(--amber);} .dist-t.good{color:var(--good);}
+  .cap{margin:7px 0 0;font-size:11px;color:var(--ink-3);line-height:1.5;}
+  .cap b{color:var(--ink-2);}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  .note{margin:8px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;}
+  th{background:var(--brand-bg);color:var(--brand);font-weight:600;width:24%;}
+  td code{background:var(--brand-bg);color:var(--brand);border-radius:4px;padding:1px 5px;font-size:11px;}
+  @media(max-width:760px){.pair{grid-template-columns:1fr;}main{padding:12px;}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 引导 -->
+  <div class="card">
+    <h3 class="sec-h">批量归一化 Batch Normalization<span class="tag">让每层输入保持"标准身材"</span></h3>
+    <p class="lead">在每个 mini-batch 内，把网络中间层的输入<b>强行拉回"均值 0、方差 1"的标准分布</b>，再用可学习的 <b>γ、β</b> 微调回来。这样各层输入分布稳定，网络训得更快、更稳，还顺手缓解梯度消失。</p>
+  </div>
+
+  <!-- 画面 + 代码 -->
+  <div class="pair">
+    <div class="card">
+      <h3 class="sec-h">BN 把分布拉回标准形<span class="tag">均值 0、方差 1</span></h3>
+      <div class="formula">
+        <span>x̂ = (x − μ) / √(σ² + ε)</span>
+        <span class="ar">→</span>
+        <span>y = γ · x̂ + β</span>
+      </div>
+      <div class="distgrid">
+        <div>
+          <p class="dist-t bad">BN 前：偏、散</p>
+          <svg viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg">
+            <line x1="18" y1="108" x2="188" y2="108" stroke="#d9d9d3" stroke-width="1"/>
+            <line x1="100" y1="20" x2="100" y2="112" stroke="#e6e5df" stroke-width="1" stroke-dasharray="3 3"/>
+            <path d="M28 108 C 70 74 118 74 150 74 C 172 74 184 90 190 108" fill="none" stroke="#d97706" stroke-width="2"/>
+            <path d="M28 108 C 70 74 118 74 150 74 C 172 74 184 90 190 108 L 28 108 Z" fill="#fffbeb" stroke="none"/>
+            <circle cx="148" cy="76" r="3" fill="#d97706"/>
+            <text x="148" y="122" text-anchor="middle" font-size="10" fill="#d97706">μ 偏右</text>
+          </svg>
+        </div>
+        <div>
+          <p class="dist-t good">BN 后：居中、标准</p>
+          <svg viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg">
+            <line x1="18" y1="108" x2="188" y2="108" stroke="#d9d9d3" stroke-width="1"/>
+            <line x1="100" y1="20" x2="100" y2="112" stroke="#e6e5df" stroke-width="1" stroke-dasharray="3 3"/>
+            <path d="M55 108 C 70 46 88 46 100 46 C 112 46 130 46 145 108" fill="none" stroke="#059669" stroke-width="2"/>
+            <path d="M55 108 C 70 46 88 46 100 46 C 112 46 130 46 145 108 L 55 108 Z" fill="#ecfdf5" stroke="none"/>
+            <circle cx="100" cy="48" r="3" fill="#059669"/>
+            <text x="100" y="122" text-anchor="middle" font-size="10" fill="#059669">μ = 0</text>
+          </svg>
+        </div>
+      </div>
+      <p class="cap"><b>μ、σ</b>：当前 batch 的均值/方差（训练时现算）；<b>ε</b>：防除零的极小常数；<b>γ、β</b>：网络自己学出来的缩放和平移，让 BN 别把有用信息抹掉。</p>
+    </div>
+
+    <div class="card">
+      <h3 class="sec-h">代码怎么用<span class="tag">nn.BatchNorm1d · 两处关键</span></h3>
+<pre class="code"><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="fn">Net</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.fc1 = nn.<span class="fn">Linear</span>(<span class="num">20</span>, <span class="num">64</span>)
+        self.bn1 = nn.<span class="fn">BatchNorm1d</span>(<span class="num">64</span>)  <span class="cm"># 参数 = 上一层输出维度</span>
+        self.relu = nn.<span class="fn">ReLU</span>()
+        self.out = nn.<span class="fn">Linear</span>(<span class="num">64</span>, <span class="num">4</span>)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        x = self.<span class="fn">fc1</span>(x)
+        x = self.<span class="fn">bn1</span>(x)       <span class="cm"># 线性层之后、激活之前</span>
+        x = self.<span class="fn">relu</span>(x)
+        <span class="kw">return</span> self.<span class="fn">out</span>(x)
+
+<span class="cm"># 关键①：训练模式 → 用当前 batch 现算的 μ、σ</span>
+model.<span class="fn">train</span>()
+
+<span class="cm"># 关键②：评估模式 → 用训练时累积的滑动平均 μ、σ</span>
+model.<span class="fn">eval</span>()   <span class="cm"># 不切会结果飘、准确率虚低</span></pre>
+    </div>
+  </div>
+
+</main>
+</body>
+</html>

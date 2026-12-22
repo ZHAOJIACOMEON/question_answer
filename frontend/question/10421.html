@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pytorch有哪些优化器？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>SGD：随机梯度下降算法，支持加入动量（Momentum）和 Nesterov 加速机制；Adam：结合了动量和自适应学习率的特点，收敛速度快且对超参数相对不敏感，是绝大多数深度学习任务的默认首选；AdamW：Adam 的改进版本，它将权重衰减与梯度解耦，修正了标准 Adam 中 L2 正则化实现不当的问题，是目前 Transformer 等大模型和最新 SOTA 模型的标配。
+拓展：自适应学习率与其他经典优化器：RMSprop：采用均方根传播，适合非稳态目标函数，常被用于 RNN 或非凸优化问题。Adagrad：能够根据参数的历史梯度自适应调整学习率，对稀疏特征非常友好，广泛应用于 NLP 任务。Adadelta：Adagrad 的扩展变体，旨在解决 Adagrad 学习率持续单调递减的问题。Adamax：基于无穷范数（L-infinity norm）的 Adam 变体。</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梯度优化的各种算法，优化原理是什么？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>梯度下降法（Gradient Descent）：梯度下降法是最早也是最基础的梯度优化算法之⼀，起源于数值分析领域。它通过迭代更新参数，沿着梯度的反⽅向移动，逐渐接近⽬标函数的最优解。随着机器学习和深度学习的发展，梯度下降法得到⼴泛应⽤。 
+随机梯度下降法（Stochastic Gradient Descent，SGD）：随机梯度下降法是对梯度下降法的改进，引⼊了随机采样的思想。它通过每次只使⽤⼀个样本的梯度来更新参数，减少了计算开销，加快了训练速度。SGD ⼴泛应⽤于深度学习中，尤其在⼤规模数据集上的训练中效果显著。 
+动量法（Momentum）：动量法是⼀种在梯度下降法基础上添加动量项的优化算法。它引⼊了⼀个动量参数，⽤于累积之前梯度的信息，并加速参数更新的⽅向。动量法在训练过程中具有惯性，有助于跳出局部最优解，加快收敛速度。 
+AdaGrad：AdaGrad是⼀种⾃适应学习率的优化算法，根据参数的历史梯度信息来⾃动调整学习率。它通过对梯度进⾏累积，将较⼤梯度的参数学习率适当减⼩，较⼩梯度的参数学习率适当增⼤。AdaGrad对于稀疏数据集和⾮平稳⽬标函数具有⼀定的优势。 
+RMSProp： RMSProp是对AdaGrad算法的改进，⽤于解决AdaGrad学习率过于降低的问题。它引⼊了⼀个衰减因⼦，对历史梯度进⾏指数加权平均。</p>
+</main>
+</body>
+</html>

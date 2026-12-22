@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LR与线性回归之间的区别和联系</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>LR本质上是在特征线性组合的基础上，加了一个非线性的Sigmoid激活函数。
+区别：
+任务不同：线性回归解决回归问题（预测连续值），LR解决分类问题（预测离散类别/概率）。
+输出范围：线性回归输出是（-∞, +∞），LR输出是（0, 1）的概率值。
+损失函数：线性回归通常用MSE（均方误差），LR用交叉熵损失。
+对异常值的敏感度：线性回归对异常值非常敏感，LR因为有Sigmoid函数的“压缩”作用，对异常值不太敏感。</p>
+</main>
+</body>
+</html>

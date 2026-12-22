@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>介绍一下BiLSTM算法</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>解决单向时序建模局限性问题。两个参数独立、方向相反的 LSTM 层并行叠加，正向负责原始序列顺序（t=1 到 t=T）处理输入，负责捕捉从序列起点到当前时刻的前向上下文信息，反向则是捕捉终点到当前时刻的上下文信息。然后将正向和反向 LSTM 输出的隐藏状态进行组合。
+应用：投满分项目学生模型构建
+拓展：原理：BiLSTM 在每个时间步上同时运行两个 LSTM，通过整合前向和后向的数据，获得了对序列中每个点周围上下文的全面理解。优势：更全面的上下文理解、更强的长距离依赖捕捉、更高的鲁棒性。应用：NLP：命名实体识别（NER）、机器翻译、情感分析、文本分类。时序预测：股票价格预测、天气预测、传感器数据分析。跨模态与生物信息学：语音识别、视频帧分析（如深度伪造视频检测）、基因序列分析。</p>
+</main>
+</body>
+</html>

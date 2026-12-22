@@ -48,8 +48,23 @@
   .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
   .card svg{display:block;width:100%;max-width:660px;height:auto;margin:0 auto;}
 
+  /* 图 + 代码 左右并排 */
+  .pair{display:grid;grid-template-columns:0.85fr 1.15fr;gap:12px;align-items:stretch;}
+  .pair .card{margin-top:0;}
+  .pair .chart-card{display:flex;flex-direction:column;justify-content:center;}
+  .pair .chart-card svg{max-width:100%;}
+  pre.code{
+    margin:0;background:#1e293b;color:#e2e8f0;border-radius:8px;
+    padding:10px 12px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c792ea;} pre.code .fn{color:#82aaff;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#f7c86b;}
+  .hint{margin:8px 0 0;font-size:11px;color:var(--ink-2);}
+  .hint b{color:var(--warn);}
+
   .foot{margin:14px 0 4px;font-size:10.5px;color:var(--ink-3);text-align:center;}
-  @media(max-width:760px){.strat-grid{grid-template-columns:1fr;}}
+  @media(max-width:760px){.strat-grid{grid-template-columns:1fr;}.pair{grid-template-columns:1fr;}}
 </style>
 </head>
 <body>
@@ -91,7 +106,8 @@
   <!-- 衰减曲线对比 -->
   <section>
     <h3 class="sec-h">一张图看懂三种衰减怎么降</h3>
-    <div class="card">
+    <div class="pair">
+    <div class="card chart-card">
       <svg viewBox="0 0 660 230" role="img" aria-label="等间隔衰减、指定间隔衰减、指数衰减三种学习率随训练轮数变化的曲线对比">
         <!-- 坐标轴 -->
         <line x1="46" y1="186" x2="636" y2="186" stroke="#9b9b92" stroke-width="1"/>
@@ -118,6 +134,29 @@
         </g>
         <text x="630" y="218" text-anchor="end" font-size="10.5" fill="#6b6b64">共同目标：一开始步子大快速接近，后期步子小精细收敛</text>
       </svg>
+    </div>
+
+    <div class="card">
+      <h3 class="sec-h">代码里怎么用<span class="tag">torch.optim.lr_scheduler</span></h3>
+<pre class="code"><span class="kw">from</span> torch.optim <span class="kw">import</span> lr_scheduler
+
+<span class="cm"># 先有优化器，再挂调度器</span>
+optimizer = optim.<span class="fn">SGD</span>(model.parameters(), lr=<span class="num">0.1</span>)
+
+<span class="cm"># ① 等间隔：每 step_size 轮乘一次 γ</span>
+sch1 = lr_scheduler.<span class="fn">StepLR</span>(optimizer, step_size=<span class="num">30</span>, gamma=<span class="num">0.1</span>)
+
+<span class="cm"># ② 指定间隔：只在 milestones 轮乘 γ</span>
+sch2 = lr_scheduler.<span class="fn">MultiStepLR</span>(optimizer, milestones=[<span class="num">30</span>, <span class="num">80</span>], gamma=<span class="num">0.1</span>)
+
+<span class="cm"># ③ 指数：每轮都乘 γ</span>
+sch3 = lr_scheduler.<span class="fn">ExponentialLR</span>(optimizer, gamma=<span class="num">0.95</span>)
+
+<span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(epochs):
+    <span class="fn">train</span>(...)          <span class="cm"># 一批批训练</span>
+    sch.<span class="fn">step</span>()          <span class="cm"># 每轮结束推进一次调度</span></pre>
+      <p class="hint"><b>关键：</b>三种策略只换 sch 那一行，训练循环不用改；<code>sch.step()</code> 放在<b>每轮 epoch 结尾</b>，别塞进 batch 里。</p>
+    </div>
     </div>
   </section>
 

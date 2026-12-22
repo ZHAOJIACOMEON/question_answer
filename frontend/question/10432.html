@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习率震荡怎么解决？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>学习率过高是导致震荡的最常见原因:1.调整学习率：降低初始学习率，采用动态学习率调度。2.数据层面：增大批次大小（Batch Size）在显存允许的前提下，适当增大Batch Size（如从32增至64或128）。若显存不足，采用梯度累积技术来等效增大批次，输入数据归一化/标准化：对输入特征执行Z-Score标准化或Min-Max归一化，使各特征尺度一致。可能的话清洗脏数据，剔除标注错误、重复的样本，减少噪声对梯度的干扰。3.约束参数更新幅度：增强正则化手段，在全连接层或transformer注意力层后添加dropout，减少神经元之间的依赖。早停策略，损失连续多个epoch不再下降或出现震荡时及时停止训练。4.切换自适应优化器（SGD、Adam、AdamW、RMSprop）。
+拓展：梯度累积技术：在不增加单次前向传播显存占用的前提下，通过多次小批次（mini-batch）的梯度叠加，来模拟大批次（large batch size）的训练效果。在 PyTorch 中实现梯度累积，关键在于控制 optimizer.step() 和 optimizer.zero_grad() 的调用时机，并且必须将损失函数除以累积步数，以保证梯度的量级正确。</p>
+</main>
+</body>
+</html>

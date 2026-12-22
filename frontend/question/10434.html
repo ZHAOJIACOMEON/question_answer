@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>说说朴素贝叶斯</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>基于贝叶斯定理，核心在于 “朴素”的条件独立性假设，即假设特征之间相互独立。
+贝斯也定理的核心：
+它的目标是求解后验概率 P(Y∣X)，即在已知文本特征 X（比如一堆词）的情况下，属于某个类别 Y（比如垃圾邮件）的概率。根据贝叶斯公式 P(Y∣X) ∝ P(X∣Y)P(Y).我们只需要计算先验概率 P(Y) 和似然度 P(X∣Y)。
+“朴素”体现在哪里：
+在计算 P(X∣Y) 时，如果文本有 N 个词，联合概率的计算量是指数级的。朴素贝叶斯做了一个极其“朴素”的假设：假设文本中的每个词在给定类别下是相互独立的。
+这样一来，P(X∣Y) 就变成了每个词概率的连乘：
+P(x1∣Y)×P(x2∣Y)×...×P(xn∣Y)。这极大地降低了计算复杂度，避免了维度灾难。/p>
+</main>
+</body>
+</html>

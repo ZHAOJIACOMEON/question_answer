@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如果单纯的只用LSTM可不可以实现命名实体识别（NER）的任务？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>理论上可以，但是实现起来效果可能非常差，因为在 NER 任务中，实体的边界和类型往往高度依赖后续词汇，单向 LSTM 无法提前感知句尾位置，极易导致实体边界识别错误。一般情况下会用BiLSTM或BiLSTM-CRF架构。
+拓展：BiLSTM + CRF（条件随机场）：在 BiLSTM 的基础上引入 CRF 层。CRF 能够对整个标签序列进行联合建模，显式地学习标签间的转移矩阵，并利用维特比（Viterbi）算法进行全局最优路径搜索，从而彻底解决标签不一致的问题。</p>
+</main>
+</body>
+</html>

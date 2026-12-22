@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>怎么对100万条数据进行清洗？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>我会采用pandas+向量化的操作。首先加载数据后，我会先通过 df.info() 检查内存占用，重复率高的文本列转为 category 类型，将 float64 降维为 float32。然后在去重、缺失值处理和条件过滤时，我会全部使用 Pandas 的内置函数和布尔索引（比如 np.where()），避免使用 for 循环。将日期字符串转换为真正的日期时间对象，清洗完成后会使用 ydata-profiling库生成一份包含缺失率、分布、相关性的交互式 HTML 报告可视化清洗结果，并人工抽取几条数据进行验证。
+拓展：去重：df.drop_duplicates(subset=['关键列']；缺失值：使用 df.isnull().sum() 快速统计，然后用 df.fillna() 或 df.dropna() 批量处理；pd.to_datetime(df['date_col'])，转换后可以直接进行时间差计算或提取年月。如果清洗过程中产生了大量衍生特征导致内存溢出，我会使用 read_csv(chunksize=100000) 分块读取，对每一块进行清洗后再用 pd.concat 拼接。</p>
+</main>
+</body>
+</html>

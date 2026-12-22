@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BERT和常规大模型底层架构区别有什么？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>1.核心组件取舍：BERT采用纯编码器架构，主流大模型（如GPT）采用纯解码器架构；2.BERT采用双向自注意力机制，能够全面捕捉长距离依赖关系，引入CLS和SEP标记，精准处理一词多义等复杂语义，GPT只能观察查到上文信息，从而预测下文；3.BERT 的预训练方式类似于“填空题”。采用掩码语言建模 MLM + 下一句预测 NSP；GPT的预训练目标是纯粹的“续写”，即给定一个前缀序列，预测最可能出现的下一个词。
+拓展：BERT拥有全局视野擅长理解逻辑结构，GPT擅长根据已知信息进行推理和内容生成。</p>
+</main>
+</body>
+</html>

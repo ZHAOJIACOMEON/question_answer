@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TF-IDF的理解</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>TF 衡量的是某个词在当前文档中出现的频繁程度，计算逻辑：通常用该词在文档中出现的次数除以文档的总词数。这种归一化处理是为了防止它偏向长文档；IDF 衡量的是某个词在整个语料库（所有文档集合）中的稀有程度，计算逻辑：通常用总文档数除以包含该词的文档数，再取对数。为了防止分母为0，通常会在分母上加1。最终的 TF-IDF 分数就是两者的乘积：TF-IDF = TF × IDF。
+应用：投满分项目文本到数值的转换
+拓展：不足：没有体现位置信息。应用场景：搜索引擎用作文件与用户查询之间相关程度的度量或评级，决定搜索结果的排序；文本分类与数据挖掘；关键词提取与摘要。</p>
+</main>
+</body>
+</html>

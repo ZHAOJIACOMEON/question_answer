@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图像分类案例</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:960px;margin:0 auto;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px;}
+  .steps .s{background:var(--brand-bg);border-radius:8px;padding:7px 4px;text-align:center;}
+  .steps .s:nth-child(2){background:var(--cyan-bg);}
+  .steps .s:nth-child(3){background:var(--amber-bg);}
+  .steps .s:nth-child(4){background:var(--good-bg);}
+  .steps .s .n{font-size:11.5px;font-weight:700;color:var(--brand);white-space:nowrap;}
+  .steps .s:nth-child(2) .n{color:var(--cyan);}
+  .steps .s:nth-child(3) .n{color:var(--amber);}
+  .steps .s:nth-child(4) .n{color:var(--good);}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .flow svg{display:block;width:100%;height:auto;}
+  .note{margin:9px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  .note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;max-width:100%;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  .result{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .result .r{flex:1;min-width:140px;background:var(--good-bg);border-radius:8px;padding:7px 10px;text-align:center;}
+  .result .r .v{font-size:15px;font-weight:700;color:var(--good);}
+  .result .r .l{font-size:11px;color:var(--ink-2);margin-top:2px;}
+  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:stretch;}
+  .pair .card{margin-top:0;min-width:0;}
+  .pair .result .r{min-width:0;}
+  .model-card{padding:8px 14px;}
+  .model-card .sec-h{margin-bottom:4px;font-size:12.5px;}
+  .model-card .flow{margin:2px 0;}
+  .model-card .note{margin-top:5px;font-size:11px;}
+  @media(max-width:760px){.steps{grid-template-columns:repeat(2,minmax(0,1fr));}.pair{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <div class="pair">
+  <!-- 概览 -->
+  <div class="card">
+    <h3 class="sec-h">CIFAR-10 图像分类案例<span class="tag">CNN 完整实战 · 训练 + 评估闭环</span></h3>
+    <p class="lead">数据源：<b>5 万张训练图 + 1 万张测试图</b>，每张 <code>32×32×3</code>（HWC），共 <b>10 个分类</b>（编号 0~9）。整体四步流程：</p>
+    <div class="steps">
+      <div class="s"><div class="n">① 加载数据集</div></div>
+      <div class="s"><div class="n">② 模型构建</div></div>
+      <div class="s"><div class="n">③ 模型训练</div></div>
+      <div class="s"><div class="n">④ 模型测试</div></div>
+    </div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="card">
+    <h3 class="sec-h">运行结果<span class="tag">原代码末尾日志</span></h3>
+    <div class="result">
+      <div class="r"><div class="v">42% → 97.89%</div><div class="l">训练集准确率（1轮 → 80轮）</div></div>
+      <div class="r"><div class="v">87.25%</div><div class="l">测试集最终准确率</div></div>
+      <div class="r"><div class="v">约 40 分钟</div><div class="l">80 轮总耗时</div></div>
+    </div>
+    <p class="note"><b>过拟合信号：</b>训练 97.89% 但测试 87.25%——差距明显。</p>
+  </div>
+  </div>
+
+  <!-- 模型结构 -->
+  <div class="card model-card">
+    <h3 class="sec-h">模型构建 · ImageNet 自定义 CNN<span class="tag">两组卷积 + 三个全连接</span></h3>
+    <div class="flow">
+      <svg viewBox="0 42 920 90" role="img" aria-label="ImageNet 维度流转：输入 3,32,32 经两组卷积池化变成 32,6,6，展平后经三层全连接输出 10 类">
+        <defs>
+          <marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+        </defs>
+        <path d="M150 74 H178" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#ar5)"/>
+        <path d="M322 74 H350" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#ar5)"/>
+        <path d="M494 74 H522" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#ar5)"/>
+        <path d="M666 74 H694" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#ar5)"/>
+        <path d="M810 74 H836" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#ar5)"/>
+
+        <g>
+          <rect x="18" y="44" width="132" height="62" rx="8" fill="#fafaf8" stroke="#d5d5cf"/>
+          <text x="84" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6b6b64">输入</text>
+          <text x="84" y="78" text-anchor="middle" font-size="10" font-family="Menlo,monospace" fill="#1f1f1c">(3,32,32)</text>
+          <text x="84" y="98" text-anchor="middle" font-size="9" fill="#9b9b92">彩色图</text>
+        </g>
+        <g>
+          <rect x="178" y="44" width="144" height="62" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="250" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4f46e5">conv1 + bn1 + pool1</text>
+          <text x="250" y="78" text-anchor="middle" font-size="10" font-family="Menlo,monospace" fill="#1f1f1c">(16,15,15)</text>
+          <text x="250" y="98" text-anchor="middle" font-size="9" fill="#6b6b64">3→16 通道</text>
+        </g>
+        <g>
+          <rect x="350" y="44" width="144" height="62" rx="8" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="422" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0891b2">conv2 + bn2 + pool2</text>
+          <text x="422" y="78" text-anchor="middle" font-size="10" font-family="Menlo,monospace" fill="#1f1f1c">(32,6,6)</text>
+          <text x="422" y="98" text-anchor="middle" font-size="9" fill="#6b6b64">16→32 通道</text>
+        </g>
+        <g>
+          <rect x="522" y="44" width="144" height="62" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+          <text x="594" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">reshape 展平</text>
+          <text x="594" y="78" text-anchor="middle" font-size="10" font-family="Menlo,monospace" fill="#1f1f1c">(batch,1152)</text>
+          <text x="594" y="98" text-anchor="middle" font-size="9" fill="#6b6b64">32×6×6=1152</text>
+        </g>
+        <g>
+          <rect x="694" y="44" width="116" height="62" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+          <text x="752" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">全连接 ×3</text>
+          <text x="752" y="78" text-anchor="middle" font-size="10" font-family="Menlo,monospace" fill="#1f1f1c">1152→120→84</text>
+          <text x="752" y="98" text-anchor="middle" font-size="9" fill="#6b6b64">最后接 10 类</text>
+        </g>
+        <g>
+          <rect x="836" y="44" width="66" height="62" rx="8" fill="#fafaf8" stroke="#d5d5cf"/>
+          <text x="869" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="#1f1f1c">out</text>
+          <text x="869" y="98" text-anchor="middle" font-size="9" fill="#9b9b92">(B,10)</text>
+        </g>
+        <text x="460" y="124" text-anchor="middle" font-size="10" fill="#6b6b64">尺寸算法：conv k=3,p=0 减 2；pool k=2,s=2 减半 → 32→30→15→13→6</text>
+      </svg>
+    </div>
+    <p class="note"><b>实战替换：</b>代码里自定义了 <code>ImageNet</code> 类，但 <code>train()</code> / <code>evaluate()</code> 实际用的是 <code>resnet18(num_classes=10)</code>（把 ImageNet 那两行注释掉即可切换）——用现成骨干网络效果更好。</p>
+  </div>
+
+  <!-- 完整代码 -->
+  <div class="card">
+    <h3 class="sec-h">完整代码<span class="tag">01-图像分类案例.py · 原注释保留</span></h3>
+<pre class="code"><span class="kw">import</span> time
+<span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn <span class="cm"># 创建神经网络</span>
+<span class="kw">from</span> torch <span class="kw">import</span> optim
+<span class="kw">from</span> torch.optim.lr_scheduler <span class="kw">import</span> CosineAnnealingLR
+<span class="kw">from</span> torch.utils.data <span class="kw">import</span> DataLoader
+<span class="kw">from</span> torchvision.datasets <span class="kw">import</span> CIFAR10  <span class="cm"># 加载CIFAR10数据集</span>
+<span class="kw">from</span> torchvision.transforms <span class="kw">import</span> ToTensor, Compose, RandomCrop, RandomHorizontalFlip, Normalize  <span class="cm"># 数据预处理，转张量</span>
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt <span class="cm"># 绘图</span>
+<span class="kw">from</span> torchsummary <span class="kw">import</span> summary <span class="cm"># 计算参数</span>
+<span class="kw">from</span> torchvision.models <span class="kw">import</span> resnet18
+
+<span class="cm"># 配置信息</span>
+BATCH_SIZE = <span class="num">256</span>
+<span class="cm"># CIFAR-10 官方均值 / 标准差（用于 Normalize）</span>
+MEAN = (<span class="num">0.4914</span>, <span class="num">0.4822</span>, <span class="num">0.4465</span>)
+STD  = (<span class="num">0.2470</span>, <span class="num">0.2435</span>, <span class="num">0.2616</span>)
+
+DEVICE = torch.<span class="fn">device</span>(<span class="st">"mps"</span> <span class="kw">if</span> torch.backends.mps.<span class="fn">is_available</span>() <span class="kw">else</span> <span class="st">"cpu"</span>)
+
+<span class="cm"># 加载数据</span>
+<span class="kw">def</span> <span class="fn">create_dataset</span>():
+    <span class="cm"># 加载训练数据集</span>
+    <span class="cm"># 训练集：随机裁剪 + 随机水平翻转 + 归一化（数据增强，抑制过拟合）</span>
+    train_transform = <span class="fn">Compose</span>([
+        <span class="fn">RandomCrop</span>(<span class="num">32</span>, padding=<span class="num">4</span>),
+        <span class="fn">RandomHorizontalFlip</span>(),
+        <span class="fn">ToTensor</span>(),
+        <span class="fn">Normalize</span>(MEAN, STD),
+    ])
+    <span class="cm"># 测试集：只做归一化，不做增强</span>
+    test_transform = <span class="fn">Compose</span>([
+        <span class="fn">ToTensor</span>(),
+        <span class="fn">Normalize</span>(MEAN, STD),
+    ])
+
+    <span class="cm"># 参数1: 数据集存放位置， 参数2: 是否是训练集， 参数3: 数据预处理-转张量， 参数4: 是否下载</span>
+    train_dataset = <span class="fn">CIFAR10</span>(root=<span class="st">"../data"</span>, train=<span class="kw">True</span>, transform=train_transform, download=<span class="kw">False</span>)
+
+    <span class="cm"># 加载测试数据集</span>
+    test_dataset = <span class="fn">CIFAR10</span>(root=<span class="st">"../data"</span>, train=<span class="kw">False</span>, transform=test_transform)
+
+    <span class="kw">return</span> train_dataset, test_dataset
+
+<span class="cm"># 模型创建</span>
+<span class="kw">class</span> <span class="fn">ImageNet</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, num_classes: int = <span class="num">10</span>):
+        <span class="cm"># 调用父类的__init__()方法</span>
+        <span class="fn">super</span>(ImageNet, self).<span class="fn">__init__</span>()
+
+        <span class="cm"># 创建第一个卷积层</span>
+        <span class="cm"># 输入通道数， 输出通道数， 卷积核大小，步长， 填充  3 -&gt; 16</span>
+        self.conv1 = nn.<span class="fn">Conv2d</span>(in_channels=<span class="num">3</span>, out_channels=<span class="num">16</span>, kernel_size=<span class="num">3</span>, stride=<span class="num">1</span>, padding=<span class="num">0</span>)
+        self.bn1 = nn.<span class="fn">BatchNorm2d</span>(<span class="num">16</span>)
+        self.pool1 = nn.<span class="fn">MaxPool2d</span>(kernel_size=<span class="num">2</span>, stride=<span class="num">2</span>)   <span class="cm"># 窗口大小，步长</span>
+
+        <span class="cm"># 创建第二个卷积层、池化层 32 -&gt; 64</span>
+        self.conv2 = nn.<span class="fn">Conv2d</span>(in_channels=<span class="num">16</span>, out_channels=<span class="num">32</span>, kernel_size=<span class="num">3</span>, stride=<span class="num">1</span>, padding=<span class="num">0</span>)
+        self.bn2 = nn.<span class="fn">BatchNorm2d</span>(<span class="num">32</span>)
+        self.pool2 = nn.<span class="fn">MaxPool2d</span>(kernel_size=<span class="num">2</span>, stride=<span class="num">2</span>)
+
+        <span class="cm"># 创建第一个全连接层</span>
+        <span class="cm"># 输入特征数量=特征图数量*图高*图宽， 输出特征数量</span>
+        self.linear1 = nn.<span class="fn">Linear</span>(<span class="num">32</span> * <span class="num">6</span> * <span class="num">6</span>, <span class="num">120</span>)
+
+        <span class="cm"># 创建第二个全连接层</span>
+        self.linear2 = nn.<span class="fn">Linear</span>(<span class="num">120</span>, <span class="num">84</span>)
+
+        <span class="cm"># 输出层   输入特征数量，输出类别数量</span>
+        self.out = nn.<span class="fn">Linear</span>(<span class="num">84</span>, num_classes)
+
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        <span class="cm"># 卷积-激活-池化</span>
+        x = self.<span class="fn">pool1</span>(torch.<span class="fn">relu</span>(self.<span class="fn">bn1</span>(self.<span class="fn">conv1</span>(x))))
+        x = self.<span class="fn">pool2</span>(torch.<span class="fn">relu</span>(self.<span class="fn">bn2</span>(self.<span class="fn">conv2</span>(x))))   <span class="cm">#(batch, C, H, W)</span>
+        <span class="cm"># 全连接层</span>
+        <span class="cm"># 张量的形状是：(batch_size, features_num)</span>
+        x = torch.<span class="fn">relu</span>(self.<span class="fn">linear1</span>(x.<span class="fn">reshape</span>(-<span class="num">1</span>, <span class="num">32</span>*<span class="num">6</span>*<span class="num">6</span>)))
+        x = torch.<span class="fn">relu</span>(self.<span class="fn">linear2</span>(x))
+
+        <span class="cm"># 输出(batch_size, 10)</span>
+        x = self.<span class="fn">out</span>(x)
+
+        <span class="kw">return</span> x
+
+<span class="cm"># 模型训练</span>
+<span class="kw">def</span> <span class="fn">train</span>(train_dataset):
+    <span class="cm"># 创建数据加载器</span>
+    dataloader = <span class="fn">DataLoader</span>(train_dataset, batch_size=BATCH_SIZE, shuffle=<span class="kw">True</span>, num_workers=<span class="num">4</span>, persistent_workers=<span class="kw">True</span>)
+
+    <span class="cm"># 模型实例化</span>
+    <span class="cm"># model = ImageNet(num_classes=10).to(DEVICE)</span>
+    model = <span class="fn">resnet18</span>(num_classes=<span class="num">10</span>).<span class="fn">to</span>(DEVICE)
+
+    <span class="cm"># 损失函数</span>
+    loss_fn = nn.<span class="fn">CrossEntropyLoss</span>()
+
+    <span class="cm"># 优化器</span>
+    optimizer = optim.<span class="fn">AdamW</span>(model.<span class="fn">parameters</span>(), lr=<span class="num">0.004</span>)
+
+    <span class="cm"># 训练</span>
+    epochs = <span class="num">80</span>
+    scheduler = optim.lr_scheduler.<span class="fn">OneCycleLR</span>(
+        optimizer, max_lr=<span class="num">0.015</span>, epochs=epochs, steps_per_epoch=<span class="fn">len</span>(dataloader)
+    )
+    best_acc = <span class="num">0.0</span>
+    <span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(epochs):
+        <span class="cm"># 开始一个轮次的训练</span>
+        <span class="cm"># 切换为训练模型</span>
+        model.<span class="fn">train</span>()
+        total_loss = <span class="num">0.0</span>
+        total_num = <span class="num">0</span>
+        correct_num = <span class="num">0</span>
+        start_time = time.<span class="fn">time</span>()
+        
+        <span class="cm"># 开始一个批次训练</span>
+        <span class="kw">for</span> x, y <span class="kw">in</span> dataloader:
+            x, y = x.<span class="fn">to</span>(DEVICE), y.<span class="fn">to</span>(DEVICE)
+
+            <span class="cm"># 向前传播</span>
+            y_pred = <span class="fn">model</span>(x)
+            <span class="cm"># 计算损失</span>
+            loss = <span class="fn">loss_fn</span>(y_pred, y)
+            <span class="cm"># 梯度清零</span>
+            optimizer.<span class="fn">zero_grad</span>()
+            <span class="cm"># 反向传播</span>
+            loss.<span class="fn">backward</span>()
+            <span class="cm"># 更新参数</span>
+            optimizer.<span class="fn">step</span>()
+            scheduler.<span class="fn">step</span>()
+
+            <span class="cm"># 记录中间结果</span>
+            <span class="cm"># 交叉熵损失函数记录的是平均损失，所以乘样本数量得到总损失</span>
+            total_loss += loss.<span class="fn">item</span>()*<span class="fn">len</span>(y)
+            total_num += <span class="fn">len</span>(y)
+
+            <span class="cm"># 计算正确的数量</span>
+            correct_num += (torch.<span class="fn">argmax</span>(y_pred, dim=<span class="num">1</span>) == y).<span class="fn">sum</span>().<span class="fn">item</span>()
+
+        <span class="cm"># 一个轮次完成</span>
+        acc = correct_num / total_num
+        <span class="cm"># 注意：这里 total_loss / total_num 才是真正的“平均损失”</span>
+        <span class="fn">print</span>(f<span class="st">"轮次: {epoch + 1}, 平均损失: {total_loss / total_num:.4f}, "</span>
+              f<span class="st">"准确率: {acc * 100:.2f}%，本轮次时间: {time.time() - start_time:.2f}s"</span>)
+
+        <span class="cm"># 只在当前最优时保存，测试集才能用到最好的权重</span>
+        <span class="kw">if</span> acc &gt; best_acc:
+            best_acc = acc
+            torch.<span class="fn">save</span>(model.<span class="fn">state_dict</span>(), <span class="st">"../model/image_net_model.pth"</span>)
+
+<span class="cm"># 模型评估</span>
+<span class="kw">def</span> <span class="fn">evaluate</span>(test_dataset):
+    <span class="cm"># 创建数据加载器</span>
+    dataloader = <span class="fn">DataLoader</span>(test_dataset, batch_size=BATCH_SIZE, shuffle=<span class="kw">False</span>)
+    <span class="cm"># 模型实例化</span>
+    <span class="cm"># model = ImageNet(num_classes=10).to(DEVICE)</span>
+    model = <span class="fn">resnet18</span>(num_classes=<span class="num">10</span>).<span class="fn">to</span>(DEVICE)
+    <span class="cm"># 加载模型参数</span>
+    model.<span class="fn">load_state_dict</span>(torch.<span class="fn">load</span>(<span class="st">"../model/image_net_model.pth"</span>, map_location=DEVICE))
+    <span class="cm"># 循环预测计算准确率</span>
+    total_correct = <span class="num">0</span>
+    total_samples = <span class="num">0</span>
+    <span class="cm"># 模型切换为测试模式</span>
+    model.<span class="fn">eval</span>()
+    <span class="cm"># 关闭计算图</span>
+    <span class="kw">with</span> torch.<span class="fn">no_grad</span>():
+        <span class="kw">for</span> x, y <span class="kw">in</span> dataloader:
+            x, y = x.<span class="fn">to</span>(DEVICE), y.<span class="fn">to</span>(DEVICE)
+            <span class="cm"># 前向计算-预测结果</span>
+            y_logits = <span class="fn">model</span>(x)
+            <span class="cm"># 预测评分，维度</span>
+            y_pred = torch.<span class="fn">argmax</span>(y_logits, dim=<span class="num">1</span>)
+            <span class="cm"># 统计数量</span>
+            <span class="cm"># 预测正确的样本数</span>
+            total_correct += (y_pred == y).<span class="fn">sum</span>().<span class="fn">item</span>()
+            <span class="cm"># 总样本数</span>
+            total_samples += <span class="fn">len</span>(y)
+    <span class="fn">print</span>(f<span class="st">"准确率: {total_correct / total_samples:.2%}"</span>)
+
+
+<span class="cm"># 运行测试</span>
+<span class="kw">if</span> __name__ == <span class="st">"__main__"</span>:
+    train_dataset, test_dataset = <span class="fn">create_dataset</span>()
+    <span class="cm"># print(f"训练集数量： {train_dataset}")</span>
+
+    <span class="cm"># 绘图查看</span>
+    <span class="cm"># plt.imshow(train_dataset.data[2, :, :, :])</span>
+    <span class="cm"># plt.show()</span>
+
+    <span class="cm"># model = ImageNet(num_classes=10)</span>
+    <span class="cm"># result = summary(model, input_size=(3, 32, 32), batch_size=1)</span>
+    <span class="cm"># print(result)</span>
+    <span class="fn">train</span>(train_dataset)
+    <span class="fn">evaluate</span>(test_dataset)</pre>
+  </div>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>描述一下BERT模型的构建流程</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>关于 BERT 模型的构建流程，可以将其抽象为“数据准备、输入表征、预训练、微调”这四个核心阶段。准备好的数据在送入模型前，会使用 Fasttest算法对文本进行分词；然后为了让模型同时理解语义、位置和句法关系，输入层采用三种 Embedding 逐元素相加的机制；之后搭建双向Encoder架构，通过两个自监督任务来学习通用的语言特征完成预训练；预训练完成后根据不同业务场景完成微调。
+拓展：Token Embeddings：将子词转化为词汇向量；Position Embeddings：注入绝对位置信息，弥补 Transformer 缺乏序列感知的问题；Segment Embeddings：用于区分成对输入中的不同句子（例如问答任务中的问题和段落）。</p>
+</main>
+</body>
+</html>

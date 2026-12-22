@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>卷积神经网络的构成是什么？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:960px;margin:0 auto;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .chips{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;}
+  .chip{border:1px solid var(--line);border-top:2px solid var(--brand);border-radius:7px;padding:6px 10px;background:#fafaf8;}
+  .chip:nth-child(2){border-top-color:var(--cyan);}
+  .chip:nth-child(3){border-top-color:var(--amber);}
+  .chip .n{font-size:11.5px;font-weight:700;color:var(--ink);}
+  .chip .d{font-size:11px;color:var(--ink-2);}
+  .flow svg{display:block;width:100%;height:auto;}
+  .eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;}
+  .eq .e{min-width:0;background:var(--brand-bg);border-radius:8px;padding:7px 4px;text-align:center;}
+  .eq .e .t{font-size:11px;font-weight:700;color:var(--brand);white-space:nowrap;}
+  .eq .e:nth-child(2){background:var(--cyan-bg);}
+  .eq .e:nth-child(2) .t{color:var(--cyan);}
+  .eq .e:nth-child(3){background:var(--amber-bg);}
+  .eq .e:nth-child(3) .t{color:var(--amber);}
+  .formula{background:#f7f7f4;border-radius:8px;padding:8px 10px;margin-top:10px;}
+  .formula .e{font-size:13px;font-family:"SF Mono",Menlo,monospace;color:var(--ink);}
+  .formula .d{font-size:11px;color:var(--ink-2);margin-top:3px;}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;max-width:100%;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  .note{margin:9px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:stretch;}
+  .pair .card{margin-top:0;min-width:0;}
+  @media(max-width:760px){main{padding:12px;}.pair{grid-template-columns:minmax(0,1fr);}}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="pair">
+  <!-- CNN 构成 -->
+  <div class="card">
+    <h3 class="sec-h">卷积神经网络的构成<span class="tag">CNN · Convolutional Neural Network</span></h3>
+    <div class="chips">
+      <div class="chip"><div class="n">卷积层</div><div class="d">提取图片的局部特征</div></div>
+      <div class="chip"><div class="n">池化层</div><div class="d">降维，降低运算量</div></div>
+      <div class="chip"><div class="n">全连接层</div><div class="d">处理并输出结果</div></div>
+    </div>
+  </div>
+
+  <!-- 卷积层知识点 -->
+  <div class="card">
+    <h3 class="sec-h">卷积层 · 作用与计算<span class="tag">提取局部特征</span></h3>
+    <p class="lead"><b>卷积计算：</b>从原始数据中获取对应元素，和<b>卷积核（滤波器）</b>做点乘，结果相加 → 存储到<b>特征图</b>中。</p>
+    <div class="eq">
+      <div class="e"><div class="t">1 个卷积核</div></div>
+      <div class="e"><div class="t">= 1 个神经元</div></div>
+      <div class="e"><div class="t">= 1 张特征图</div></div>
+    </div>
+    <div class="formula">
+      <div class="e">N = (W − F + 2P) / S + 1</div>
+      <div class="d">N 特征图大小 · W 原图大小 · F 卷积核大小 · P 填充 · S 步长</div>
+    </div>
+  </div>
+  </div>
+
+  <div class="pair">
+  <!-- 卷积计算画面 -->
+  <div class="card flow">
+    <h3 class="sec-h">卷积核怎么"扫"出特征图<span class="tag">5×5 原图 + 3×3 卷积核</span></h3>
+    <svg viewBox="0 0 920 200" role="img" aria-label="卷积计算示意：3x3 卷积核在 5x5 原图上滑动，点乘相加得到 3x3 特征图">
+      <defs>
+        <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+        </marker>
+      </defs>
+      <!-- 原图 5x5 -->
+      <text x="90" y="24" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b6b64">原图 (W=5)</text>
+      <g>
+        <rect x="25" y="36" width="130" height="130" fill="#eef2ff" stroke="#c7d2fe"/>
+        <path d="M51 36v130 M77 36v130 M103 36v130 M129 36v130 M25 62h130 M25 88h130 M25 114h130 M25 140h130" stroke="#c7d2fe" stroke-width="1"/>
+        <rect x="25" y="36" width="78" height="78" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+        <text x="64" y="180" text-anchor="middle" font-size="10.5" fill="#4f46e5">3×3 卷积核(F=3)</text>
+      </g>
+      <!-- 中间箭头与公式 -->
+      <path d="M180 100 H300" stroke="#9b9b92" stroke-width="1.8" marker-end="url(#ar3)"/>
+      <text x="240" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="#4f46e5">点乘</text>
+      <text x="240" y="124" text-anchor="middle" font-size="11" fill="#6b6b64">对应元素相乘</text>
+      <text x="240" y="140" text-anchor="middle" font-size="11" fill="#6b6b64">再全部相加</text>
+      <path d="M320 100 H440" stroke="#9b9b92" stroke-width="1.8" marker-end="url(#ar3)"/>
+      <text x="380" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="#4f46e5">滑动</text>
+      <text x="380" y="124" text-anchor="middle" font-size="11" fill="#6b6b64">stride=1 步长</text>
+      <!-- 特征图 3x3 -->
+      <text x="560" y="24" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4f46e5">特征图 (N=3)</text>
+      <g>
+        <rect x="505" y="42" width="110" height="110" fill="#ecfdf5" stroke="#a7f3d0"/>
+        <path d="M541 42v110 M577 42v110 M505 78h110 M505 114h110" stroke="#a7f3d0" stroke-width="1"/>
+        <rect x="505" y="42" width="36" height="36" fill="#6ee7b7"/>
+        <text x="560" y="180" text-anchor="middle" font-size="10.5" fill="#059669">每格 = 一次卷积结果</text>
+      </g>
+      <!-- 计算式 -->
+      <rect x="660" y="46" width="245" height="100" rx="8" fill="#fafaf8" stroke="#e6e5df"/>
+      <text x="676" y="70" font-size="11.5" font-weight="700" fill="#6b6b64">特征图大小</text>
+      <text x="676" y="94" font-size="13" font-family="Menlo,monospace" fill="#1f1f1c">N = (5 − 3 + 0) / 1 + 1</text>
+      <text x="676" y="116" font-size="13" font-family="Menlo,monospace" fill="#4f46e5">N = 3 → 3×3 特征图</text>
+      <text x="676" y="136" font-size="10.5" fill="#9b9b92">无填充 P=0，步长 S=1</text>
+    </svg>
+  </div>
+
+  <!-- 池化层知识点 -->
+  <div class="card">
+    <h3 class="sec-h">池化层 · 降维降运算量<span class="tag">MaxPool / AvgPool</span></h3>
+    <p class="lead"><b>两个 API：</b>最大池化 <code>nn.MaxPool2d</code>、平均池化 <code>nn.AvgPool2d</code>——取窗口<b>最大值</b> / <b>平均值</b>，把特征图压小。</p>
+    <table>
+      <tr><th style="width:22%">参数</th><th>含义</th><th style="width:26%">示例值</th></tr>
+      <tr><td><code>kernel_size</code></td><td>池化核的大小</td><td><b>2</b></td></tr>
+      <tr><td><code>stride</code></td><td>步长</td><td><b>2 / 1</b></td></tr>
+      <tr><td><code>padding</code></td><td>四周加入 padding 的数量，默认补 0</td><td><b>0 / 1</b></td></tr>
+    </table>
+    <p class="note"><b>要点：</b>池化<b>通道数不变</b>，只压 H、W；多通道时每个通道<b>各自独立</b>池化——(3, 3, 3) 经 kernel=2、stride=1 后变 (3, 2, 2)。</p>
+  </div>
+  </div>
+
+  <div class="pair">
+  <!-- 卷积层代码 -->
+  <div class="card">
+    <h3 class="sec-h">卷积层代码<span class="tag">06-卷积层API介绍.py</span></h3>
+<pre class="code"><span class="cm">"""
+    案例: 演示卷积神经网络之卷积层介绍.
+    卷积神经网络介绍：
+        全称叫: Convolutional neural network, 主要处理 图片, 视频, 音频等数据. 组成:
+        卷积层: 提取图片的局部特征. 池化层: 降维. 降低运算量. 全连接层: 处理并输出结果.
+        卷积层：
+            作用：
+            提取图片的局部特征.
+            名词解释：
+            卷积计算: 从原始数据中 获取对应元素 和 卷积核(滤波器)做 点乘, 然后结果相加 -> 存储到 特征图中.
+        细节：
+            1.1个卷积核 = 1个神经元 = 1张特征图.
+            2.特征图大小的计算方式:
+                N = (W - F + 2P) / S + 1
+                N: 特征图大小. W: 原图大小 F: 卷积核大小 P: 填充 S: 步长.
+"""</span>
+
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> torch
+<span class="kw">from</span> torch <span class="kw">import</span> nn
+
+
+<span class="kw">def</span> <span class="fn">dm01_conv</span>():
+    img = plt.<span class="fn">imread</span>(<span class="st">"../data/img.jpg"</span>)
+
+    <span class="cm"># 转化为张量</span>
+    img_t = torch.<span class="fn">tensor</span>(img, dtype=torch.float32)
+
+    <span class="cm"># 卷积计算需要数据形状(batch，C， H，W)</span>
+    <span class="cm"># batch_size 升维</span>
+    x = img_t.<span class="fn">unsqueeze</span>(<span class="num">0</span>)
+    <span class="fn">print</span>(x.shape)
+
+    <span class="cm"># 维度交换</span>
+    x = x.<span class="fn">permute</span>(<span class="num">0</span>, <span class="num">3</span>, <span class="num">1</span>, <span class="num">2</span>)
+    <span class="fn">print</span>(x.shape)
+
+    <span class="cm"># 创建卷积层对象</span>
+    conv = nn.<span class="fn">Conv2d</span>(in_channels=<span class="num">3</span>, out_channels=<span class="num">4</span>, kernel_size=<span class="num">3</span>, stride=<span class="num">1</span>, padding=<span class="num">1</span>)
+
+    <span class="cm"># 打印卷积形状和权重</span>
+    <span class="fn">print</span>(<span class="st">f"卷积核形状: {conv.weight.shape}"</span>)
+    <span class="fn">print</span>(<span class="st">f"conv bias shape: {conv.bias.shape}"</span>)
+
+    <span class="cm"># 卷积计算</span>
+    out = <span class="fn">conv</span>(x)
+
+    <span class="cm"># 打印输出特征形状</span>
+    <span class="cm"># (1, 4, 640, 640)</span>
+    <span class="fn">print</span>(<span class="st">f"输出特征形状: {out.shape}"</span>)
+
+    <span class="cm"># 绘图显示特征</span>
+    features_maps = out.<span class="fn">squeeze</span>()
+    plt.<span class="fn">imshow</span>(features_maps[<span class="num">0</span>].<span class="fn">detach</span>().<span class="fn">numpy</span>())
+
+
+
+<span class="kw">if</span> __name__ == <span class="st">'__main__'</span>:
+    <span class="fn">dm01_conv</span>()</pre>
+  </div>
+
+  <!-- 池化层代码 -->
+  <div class="card">
+    <h3 class="sec-h">池化层代码<span class="tag">07-池化层API介绍.py</span></h3>
+<pre class="code"><span class="cm">"""
+案例:
+    演示 池化层的 相关API.
+
+涉及到的池化层的API:
+    最大池化.   nn.MaxPool2d(kernel_size=2, stride=2, padding=1)
+    平均池化.   nn.AvgPool2d(kernel_size=2, stride=2, padding=1)
+
+    参数说明:
+        kernel_size: 池化核的大小.
+        stride: 步长.
+        padding: 在四周加入padding的数量, 默认补: 0
+"""</span>
+<span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="cm">#单通道池化层计算演示</span>
+<span class="kw">def</span> <span class="fn">dm01</span>():
+    <span class="cm">#创建图像张量, 形状 （1， 3， 3）</span>
+    img1 = torch.<span class="fn">tensor</span>([[[<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], [<span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>], [<span class="num">7</span>, <span class="num">8</span>, <span class="num">9</span>]]], dtype=torch.float32)
+    <span class="fn">print</span>(<span class="st">f"img1: {img1}"</span>)
+    <span class="cm">#todo 创建池化层神经元对象</span>
+    <span class="cm">#参数1:  核大小，  参数2: 步长，  参数3: 填充大小</span>
+    max_pool = nn.<span class="fn">MaxPool2d</span>(kernel_size=<span class="num">2</span>, stride=<span class="num">1</span>, padding=<span class="num">0</span>)
+
+    <span class="cm">#todo 池化层计算</span>
+    out = <span class="fn">max_pool</span>(img1)
+
+    <span class="cm">#todo 打印输出</span>
+    <span class="fn">print</span>(<span class="st">f"max pool out: {out}"</span>)
+
+    <span class="cm">#todo 平均池化层演示</span>
+    <span class="cm">#todo 创建平均池化层对象</span>
+    avg_pool = nn.<span class="fn">AvgPool2d</span>(kernel_size=<span class="num">2</span>, stride=<span class="num">1</span>, padding=<span class="num">0</span>)
+
+    out2 = <span class="fn">avg_pool</span>(img1)
+
+    <span class="fn">print</span>(<span class="st">f"avg pool out: {out2}"</span>)
+
+<span class="cm">#多通道池化层计算演示</span>
+<span class="kw">def</span> <span class="fn">dm02</span>():
+    <span class="cm"># 创建图像张量, 形状 （3， 3， 3） (C, H, W),  3个通道</span>
+    f1 = torch.<span class="fn">tensor</span>([[[<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], [<span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>], [<span class="num">7</span>, <span class="num">8</span>, <span class="num">9</span>]],
+                       [[<span class="num">10</span>, <span class="num">20</span>, <span class="num">30</span>], [<span class="num">40</span>, <span class="num">50</span>, <span class="num">60</span>], [<span class="num">70</span>, <span class="num">80</span>, <span class="num">90</span>]],
+                       [[<span class="num">11</span>,<span class="num">22</span>,<span class="num">33</span>], [<span class="num">44</span>,<span class="num">55</span>, <span class="num">66</span>], [<span class="num">77</span>,<span class="num">88</span>, <span class="num">99</span>]]], dtype=torch.float32)
+
+    <span class="cm">#todo 创建最大池化层对象</span>
+    max_pool = nn.<span class="fn">MaxPool2d</span>(kernel_size=<span class="num">2</span>, stride=<span class="num">1</span>, padding=<span class="num">0</span>)
+
+    <span class="cm">#todo 最大池化计算</span>
+    out = <span class="fn">max_pool</span>(f1)
+
+    <span class="fn">print</span>(<span class="st">f"max pool out: {out}"</span>)
+    <span class="fn">print</span>(<span class="st">f"max pool out.shape: {out.shape}"</span>)  <span class="cm"># ([3, 2, 2]) #3个通道</span>
+
+<span class="kw">if</span> __name__ == <span class="st">"__main__"</span>:
+    <span class="cm">#单通道池化</span>
+    <span class="fn">dm01</span>()
+    <span class="cm">#多通道池化</span>
+    <span class="fn">dm02</span>()</pre>
+  </div>
+  </div>
+
+</main>
+</body>
+</html>

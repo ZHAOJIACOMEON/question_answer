@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>防止过拟合的主要方法有哪些？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>过拟合：模型过度学习了训练数据中的噪声和细节，导致泛化能力下降。方法：Dropout、L2正则化、早停策略和数据增强。增加更多真实数据、特征选择与降维：减少特征数量使模型更简单，过拟合的可能性更小。剪枝：针对决策树等模型，在树完全生长后移除预测能力较弱的分支，简化树的结构以提升对新数据的泛化能力。</p>
+</main>
+</body>
+</html>

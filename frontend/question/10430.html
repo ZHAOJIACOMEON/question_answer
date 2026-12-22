@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简述transformer中的attention机制</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>Attention 机制的计算依赖于Query（查询）、Key（键）、Value（值）三个关键向量，它们均由输入序列通过线性变换得到。计算过程首先计算相似度：将 Query 和所有 Key 进行点积运算，得出当前词与序列中其他所有词的相关性分数，然后将点积结果除以 Key 的维度的平方根，进行缩放，防止点积结果过大导致后续的 Softmax 函数梯度消失（饱和），之后将缩放后的分数通过 Softmax 函数转化为概率分布，将得到的权重与 Value 矩阵相乘并求和，得到最终的输出。
+拓展：取代了传统的循环神经网络，使得模型能够高效地并行计算并捕捉长距离依赖关系。让序列中的每个词都能直接看到所有其他词，并根据它们之间的相关性动态分配权重，从而聚合信息。Self-Attention（自注意力）：Q、K、V 均来自同一个输入序列。它用于理解输入内部的上下文关系，例如在一个句子中，让代词“它”能够直接关联到前面的“城市”。Cross-Attention（交叉注意力）：Q 来自解码器（Decoder），而 K 和 V 来自编码器（Encoder）的输出。它用于跨来源读取信息，最典型的场景是机器翻译，即中文解码器在生成词语时，去查询英文编码器提供的信息。</p>
+</main>
+</body>
+</html>

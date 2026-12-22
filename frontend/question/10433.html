@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>决策树预剪枝和后剪枝有什么优缺点？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>预剪枝：在决策树生成过程中，边生成边评估。如果当前节点划分不能带来泛化性能提升，就停止划分，将其作为叶节点。
+优点：降低了过拟合风险；大幅减少了训练时间开销。
+缺点：存在欠拟合风险。因为它是基于贪心思想，本质上是“近视”的，有些分支当前划分增益不大，但后续划分可能很好，预剪枝会把这些潜力分支“扼杀”。
+后剪枝：先生成完整的决策树，然后自底向上对非叶节点进行考察。如果把子树替换为叶节点能提升泛化性能，就进行替换。
+优点：欠拟合风险小，通常泛化性能优于预剪枝。
+缺点：训练时间开销大，因为需要生成完整的树，并在验证集上不断评估。</p>
+</main>
+</body>
+</html>

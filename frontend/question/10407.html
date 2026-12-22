@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据集以及测试集的大小是多少，是如何获得？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --bad:#dc2626; --bad-bg:#fef2f2;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:900px;margin:0 auto;padding:24px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .scale{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px;}
+  .sc{
+    border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;
+    display:flex;align-items:center;gap:12px;
+  }
+  .sc .num{font-size:24px;font-weight:800;line-height:1;color:var(--brand);white-space:nowrap;}
+  .sc.test .num{color:var(--good);}
+  .sc .txt{font-size:11.5px;color:var(--ink-2);}
+  .sc .txt b{display:block;font-size:12.5px;color:var(--ink);}
+  .ways{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px;}
+  .way{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;}
+  .way .hd{font-size:12.5px;font-weight:700;}
+  .way.a .hd{color:var(--brand);} .way.b .hd{color:var(--good);}
+  .way p{margin:5px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .way .pill{display:inline-block;margin-top:7px;font-size:10.5px;padding:2px 8px;border-radius:20px;}
+  .way.a .pill{background:var(--brand-bg);color:var(--brand);}
+  .way.b .pill{background:var(--good-bg);color:var(--good);}
+  svg{display:block;width:100%;max-width:660px;height:auto;margin:6px auto 2px;}
+  .terms{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:2px;}
+  .term{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fff;}
+  .term .t{font-size:12px;font-weight:700;}
+  .term:nth-child(1) .t{color:var(--amber);}
+  .term:nth-child(2) .t{color:var(--bad);}
+  .term:nth-child(3) .t{color:var(--good);}
+  .term p{margin:4px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note{margin:8px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--ink);}
+  .foot{
+    margin-top:12px;padding:9px 12px;background:var(--good-bg);
+    border-radius:8px;font-size:12.5px;color:var(--ink);
+  }
+  .foot b{color:var(--good);}
+  @media(max-width:720px){.scale,.ways{grid-template-columns:1fr;}.terms{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 引导 -->
+  <div class="card">
+    <h3 class="sec-h">训练数据集以及测试集的大小，是如何获得的？<span class="tag">全是人工标注的吗？</span></h3>
+    <p class="lead">数据规模可以<b>自己拟定</b>（这里是训练集 <b>20 万条</b>、测试集 <b>1 万条</b>）。测试集靠人工标定保证准确；训练集的获取有两条路——<b>数据部门直接给</b>，或用<b>半监督（自训练）</b>让模型自己扩数据。</p>
+  </div>
+
+  <!-- 数据规模 -->
+  <div class="card">
+    <h3 class="sec-h">数据规模：一大一小<span class="tag">测试集必须准，训练集要大</span></h3>
+    <div class="scale">
+      <div class="sc"><div class="num">20 万</div><div class="txt"><b>训练集</b>越大越好，模型从这里学规律；可含噪声，靠反馈修正。</div></div>
+      <div class="sc test"><div class="num">1 万</div><div class="txt"><b>测试集</b>人工标定，准确率视为 100%，是检验模型的"标准答案"。</div></div>
+    </div>
+  </div>
+
+  <!-- 两种获取方式 -->
+  <div class="card">
+    <h3 class="sec-h">训练集的两条获取路<span class="tag">第一种省事，第二种自己造</span></h3>
+    <div class="ways">
+      <div class="way a">
+        <div class="hd">① 数据部门直接提供</div>
+        <p>数据已打好标签，直接拿来用，不需要我们负责标注。最省事，前提是有现成数据。</p>
+        <span class="pill">已标注 · 拿来即用</span>
+      </div>
+      <div class="way b">
+        <div class="hd">② 半监督（自训练）</div>
+        <p>先人工标少量数据训出基础模型，再让模型给大量非标注数据打标签，滚动扩充训练集。</p>
+        <span class="pill">少量人工 + 模型扩数据</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 半监督闭环图 -->
+  <div class="card">
+    <h3 class="sec-h">半监督（自训练）四步闭环<span class="tag">一般思路 · BiLSTM+CRF 为例</span></h3>
+    <svg viewBox="0 0 660 268" role="img" aria-label="半监督自训练四步流程与脏数据修正闭环">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#9b9b92" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="agr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#059669" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <text x="12" y="20" font-size="11.5" font-weight="700" fill="#4f46e5">主流程：人工标注一小份 → 训模型 → 给大批非标注数据打标 → 合并重训</text>
+      <!-- 第一行：四步 -->
+      <g text-anchor="middle">
+        <g><rect x="12" y="34" width="145" height="52" rx="7" fill="#eef2ff" stroke="#4f46e5" stroke-width="1"/>
+          <text x="84" y="55" font-size="11.5" font-weight="700" fill="#1f1f1c">1 · 人工标注 1w</text>
+          <text x="84" y="72" font-size="10" fill="#6b6b64">拆 8000 训练 + 2000 测试</text></g>
+        <g><rect x="175" y="34" width="145" height="52" rx="7" fill="#eef2ff" stroke="#4f46e5" stroke-width="1"/>
+          <text x="247" y="55" font-size="11.5" font-weight="700" fill="#1f1f1c">2 · 训基础模型</text>
+          <text x="247" y="72" font-size="10" fill="#6b6b64">BiLSTM+CRF，测集 96%</text></g>
+        <g><rect x="338" y="34" width="145" height="52" rx="7" fill="#eef2ff" stroke="#4f46e5" stroke-width="1"/>
+          <text x="410" y="55" font-size="11.5" font-weight="700" fill="#1f1f1c">3 · 预测新 1w</text>
+          <text x="410" y="72" font-size="10" fill="#6b6b64">非标注数据自动打标</text></g>
+        <g><rect x="501" y="34" width="145" height="52" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+          <text x="573" y="55" font-size="11.5" font-weight="700" fill="#1f1f1c">4 · 合并 1.8w 重训</text>
+          <text x="573" y="72" font-size="10" fill="#6b6b64">新 1w + 原 8000</text></g>
+      </g>
+      <g stroke="#9b9b92" stroke-width="1.5" marker-end="url(#ar)">
+        <line x1="157" y1="60" x2="173" y2="60"/><line x1="320" y1="60" x2="336" y2="60"/><line x1="483" y1="60" x2="499" y2="60"/>
+      </g>
+      <!-- 分隔 -->
+      <line x1="12" y1="104" x2="648" y2="104" stroke="#e6e5df" stroke-width="1" stroke-dasharray="4 4"/>
+      <text x="12" y="124" font-size="11.5" font-weight="700" fill="#dc2626">反馈修正：准确率没到指标（如 94% &lt; 95%）→ 说明训练集混进脏数据 → 查 dif 修</text>
+      <!-- 第二行：反馈四步 -->
+      <g text-anchor="middle">
+        <g><rect x="12" y="136" width="145" height="50" rx="7" fill="#fef2f2" stroke="#dc2626" stroke-width="1"/>
+          <text x="84" y="156" font-size="11.5" font-weight="700" fill="#1f1f1c">测集 94%</text>
+          <text x="84" y="173" font-size="10" fill="#6b6b64">低于目标 95%</text></g>
+        <g><rect x="175" y="136" width="145" height="50" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>
+          <text x="247" y="156" font-size="11.5" font-weight="700" fill="#1f1f1c">查 dif</text>
+          <text x="247" y="173" font-size="10" fill="#6b6b64">预测 vs 人工差在哪</text></g>
+        <g><rect x="338" y="136" width="145" height="50" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>
+          <text x="410" y="156" font-size="11.5" font-weight="700" fill="#1f1f1c">人工修正</text>
+          <text x="410" y="173" font-size="10" fill="#6b6b64">定位并改标错样本</text></g>
+        <g><rect x="501" y="136" width="145" height="50" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+          <text x="573" y="156" font-size="11.5" font-weight="700" fill="#1f1f1c">重训 → 95%</text>
+          <text x="573" y="173" font-size="10" fill="#6b6b64">达标即收敛</text></g>
+      </g>
+      <g stroke="#9b9b92" stroke-width="1.5" marker-end="url(#ar)">
+        <line x1="157" y1="161" x2="173" y2="161"/><line x1="320" y1="161" x2="336" y2="161"/><line x1="483" y1="161" x2="499" y2="161"/>
+      </g>
+      <!-- 回环：修完回到第4步重训 -->
+      <path d="M573 136 L573 92" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#agr)"/>
+      <text x="585" y="118" font-size="10" fill="#059669">↺ 修完重复第 4 步</text>
+      <text x="330" y="222" text-anchor="middle" font-size="10.5" fill="#6b6b64">人工标注视为 100% 准确；每一轮都用测试集的差异反馈来逼近目标准确率</text>
+    </svg>
+    <p class="note">一句话：<b>测试集是尺子（人工标、当标准），训练集靠模型滚雪球式扩，扩完发现不达标就回头查差异、改脏数据，直到达标。</b></p>
+  </div>
+
+  <!-- 名词 -->
+  <div class="card">
+    <h3 class="sec-h">三个词别混<span class="tag">截图里的关键词</span></h3>
+    <div class="terms">
+      <div class="term"><div class="t">dif（差异）</div><p>模型预测结果 vs 人工标注结果的差异。既用来判断模型好不好（96%），也用来定位标错的脏数据。</p></div>
+      <div class="term"><div class="t">脏数据 / 噪声</div><p>训练集里实体类别标错的样本。模型用它训练后，测试集准确率反而从 96% 掉到 94%。</p></div>
+      <div class="term"><div class="t">准确率指标</div><p>人为定的达标线（如 95%）。没到就修数据、重训，到了就收敛——这是闭环的终止条件。</p></div>
+    </div>
+  </div>
+
+  <div class="foot">一句话记住：<b>规模自己定（训练 20w / 测试 1w），测试集人工标；训练集要么数据部门直接给，要么半监督自训练——标 1w 拆 8k/2k → 训模型 → 给新 1w 打标 → 合并重训，不达标就查 dif 改脏数据，循环到达标。</b></div>
+
+</main>
+</body>
+</html>

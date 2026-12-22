@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>分类评估方式有哪些</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>准确率 (Accuracy)：预测对的样本占总样本的比例（样本不平衡时失效）。
+精确率 (Precision)：预测为正类的样本中，真正为正类的比例（查准率，宁缺毋滥）。
+召回率 (Recall)：真正为正类的样本中，被预测为正类的比例（查全率，宁错不放过）。
+F1-Score：精确率和召回率的调和平均数，综合衡量两者。
+ROC曲线与AUC值：衡量模型在不同阈值下的分类能力。AUC越接近1越好。优点是对样本不平衡不敏感。</p>
+</main>
+</body>
+</html>

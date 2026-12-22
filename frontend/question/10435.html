@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>谈谈对KNN算法的了解</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>算法思想：若一个样本在特征空间中的 k 个最相似的样本大多数属于某一个类别，则该样本也属于这个类别。
+解决问题：分类问题、回归问题
+相似性：欧式距离
+分类流程：
+（1）计算未知样本到每一个训练样本的距离
+（2）将训练样本根据距离大小升序排列
+（3）取出距离最近的K个训练样本
+（4）进行多数表决，统计K个样本中哪个类别的样本个数最多
+（5）将未知的样本归属到出现次数最多的类别。
+回归流程：
+（1）计算未知样本到每一个训练样本的距离
+（2）将训练样本根据距离大小升序排列
+（3）取出距离最近的 K 个训练样本
+（4）把这个 K 个样本的目标值计算其平均值
+作为将未知的样本预测的值</p>
+</main>
+</body>
+</html>

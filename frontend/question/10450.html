@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIFAR10数据集是什么？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px;}
+  .nums .n{background:var(--brand-bg);border-radius:8px;padding:8px 4px;text-align:center;}
+  .nums .n:nth-child(2){background:var(--cyan-bg);}
+  .nums .n:nth-child(3){background:var(--amber-bg);}
+  .nums .n:nth-child(4){background:var(--good-bg);}
+  .nums .n .v{font-size:16px;font-weight:700;color:var(--brand);line-height:1.2;}
+  .nums .n:nth-child(2) .v{color:var(--cyan);}
+  .nums .n:nth-child(3) .v{color:var(--amber);}
+  .nums .n:nth-child(4) .v{color:var(--good);}
+  .nums .n .l{font-size:10.5px;color:var(--ink-2);margin-top:2px;}
+  .flow svg{display:block;width:100%;height:auto;}
+  .classes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:10px;}
+  .classes .c{
+    background:var(--brand-bg);border-radius:8px;padding:7px 3px;text-align:center;
+    border-top:3px solid var(--brand);
+  }
+  .classes .c:nth-child(5n+2){background:var(--cyan-bg);border-top-color:var(--cyan);}
+  .classes .c:nth-child(5n+3){background:var(--amber-bg);border-top-color:var(--amber);}
+  .classes .c:nth-child(5n+4){background:var(--good-bg);border-top-color:var(--good);}
+  .classes .c .en{font-size:10.5px;font-weight:700;color:var(--ink);font-family:"SF Mono",Menlo,monospace;}
+  .classes .c .zh{font-size:11px;color:var(--ink-2);margin-top:1px;}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:9px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  .note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;max-width:100%;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  @media(max-width:760px){.nums{grid-template-columns:repeat(2,minmax(0,1fr));}.classes{grid-template-columns:repeat(3,minmax(0,1fr));}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 本质 -->
+  <div class="card">
+    <h3 class="sec-h">CIFAR-10 是什么<span class="tag">经典彩色图像分类数据集</span></h3>
+    <p class="lead">一个专给图像分类练手用的<b>小图题库</b>——6 万张 <b>32×32 彩色图</b>、均匀分在 <b>10 个类别</b>里，是 CNN 入门最常用的基准数据集之一。</p>
+    <div class="nums">
+      <div class="n"><div class="v">6 万张</div><div class="l">图片总数</div></div>
+      <div class="n"><div class="v">32×32</div><div class="l">每张像素尺寸</div></div>
+      <div class="n"><div class="v">3 通道</div><div class="l">RGB 彩色</div></div>
+      <div class="n"><div class="v">10 类</div><div class="l">分类数量</div></div>
+    </div>
+  </div>
+
+  <!-- 划分画面 -->
+  <div class="card">
+    <h3 class="sec-h">6 万张怎么切<span class="tag">5 万训练 + 1 万测试</span></h3>
+    <div class="flow">
+      <svg viewBox="0 0 720 150" role="img" aria-label="CIFAR10 六万张图片切成五万训练集和一万测试集，十个类别每类六千张">
+        <defs>
+          <marker id="ar10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+        </defs>
+        <path d="M228 62 H280" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#ar10)"/>
+        <path d="M228 62 H280" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#ar10)"/>
+        <path d="M228 62 L258 62 L258 108 H280" stroke="#9b9b92" stroke-width="1.6" fill="none" marker-end="url(#ar10)"/>
+
+        <g>
+          <rect x="16" y="30" width="212" height="90" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="122" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="#4f46e5">60,000 张</text>
+          <text x="122" y="80" text-anchor="middle" font-size="11" fill="#6b6b64">32×32×3 彩色小图</text>
+          <text x="122" y="100" text-anchor="middle" font-size="11" fill="#6b6b64">10 类 × 每类 6,000 张</text>
+        </g>
+
+        <g>
+          <rect x="280" y="22" width="200" height="80" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>
+          <text x="380" y="48" text-anchor="middle" font-size="12.5" font-weight="700" fill="#059669">训练集 50,000 张</text>
+          <text x="380" y="70" text-anchor="middle" font-size="11" fill="#6b6b64">train=True</text>
+          <text x="380" y="88" text-anchor="middle" font-size="10.5" fill="#9b9b92">每类 5,000 张 · 用来学习</text>
+        </g>
+        <g>
+          <rect x="280" y="108" width="200" height="34" rx="10" fill="#fffbeb" stroke="#fcd34d"/>
+          <text x="380" y="130" text-anchor="middle" font-size="12.5" font-weight="700" fill="#d97706">测试集 10,000 张</text>
+        </g>
+        <g>
+          <rect x="504" y="22" width="200" height="120" rx="10" fill="#fafaf8" stroke="#d5d5cf"/>
+          <text x="604" y="46" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b6b64">划分比例 5 : 1</text>
+          <text x="604" y="70" text-anchor="middle" font-size="11" fill="#6b6b64">每类 5,000 训练</text>
+          <text x="604" y="90" text-anchor="middle" font-size="11" fill="#6b6b64">+ 1,000 测试</text>
+          <text x="604" y="116" text-anchor="middle" font-size="10.5" fill="#4f46e5">类别完全均衡</text>
+        </g>
+      </svg>
+    </div>
+    <p class="note"><b>记忆点：</b>10 类 × 6,000 张 = 6 万张，每类再按 <b>5,000 训练 / 1,000 测试</b> 切——所以类别天生均衡，不用担心样本倾斜。</p>
+  </div>
+
+  <!-- 10 个类别 -->
+  <div class="card">
+    <h3 class="sec-h">10 个类别<span class="tag">airplane ~ truck</span></h3>
+    <div class="classes">
+      <div class="c"><div class="en">airplane</div><div class="zh">飞机</div></div>
+      <div class="c"><div class="en">automobile</div><div class="zh">汽车</div></div>
+      <div class="c"><div class="en">bird</div><div class="zh">鸟</div></div>
+      <div class="c"><div class="en">cat</div><div class="zh">猫</div></div>
+      <div class="c"><div class="en">deer</div><div class="zh">鹿</div></div>
+      <div class="c"><div class="en">dog</div><div class="zh">狗</div></div>
+      <div class="c"><div class="en">frog</div><div class="zh">青蛙</div></div>
+      <div class="c"><div class="en">horse</div><div class="zh">马</div></div>
+      <div class="c"><div class="en">ship</div><div class="zh">船</div></div>
+      <div class="c"><div class="en">truck</div><div class="zh">卡车</div></div>
+    </div>
+    <p class="note"><b>注意：</b>automobile 是<b>小汽车</b>、truck 是<b>卡车</b>，两个都是车但分开算；类别标签是 0~9 的整数，加载时用 <code>classes[label]</code> 还原成名字。</p>
+  </div>
+
+  <!-- 为什么用它 -->
+  <div class="card">
+    <h3 class="sec-h">为什么入门爱用它<span class="tag">特点</span></h3>
+    <table>
+      <tr><th style="width:22%">特点</th><th>说明</th></tr>
+      <tr><td><b>尺寸小</b></td><td>32×32 像素，比 MNIST 稍大又远小于真实照片——<b>CPU 也能快速跑完</b>，适合练手和调参。</td></tr>
+      <tr><td><b>彩色图</b></td><td>3 通道 RGB，比 MNIST 灰度图更接近真实场景，能练到彩色特征。</td></tr>
+      <tr><td><b>类别均衡</b></td><td>每类恰好 6,000 张，训练/测试也按类均分，不用处理样本不平衡。</td></tr>
+      <tr><td><b>经典基准</b></td><td>论文和教程的标准 benchmark，方便和别人的准确率横向对比。</td></tr>
+    </table>
+  </div>
+
+  <!-- 速记表 -->
+  <div class="card">
+    <h3 class="sec-h">速记表<span class="tag">一眼看全</span></h3>
+    <table>
+      <tr><th style="width:26%">属性</th><th>取值</th></tr>
+      <tr><td><b>图片总数</b></td><td>60,000 张（32×32×3）</td></tr>
+      <tr><td><b>训练 / 测试</b></td><td>50,000 / 10,000</td></tr>
+      <tr><td><b>类别数</b></td><td>10 类，编号 0~9</td></tr>
+      <tr><td><b>每类张数</b></td><td>6,000 张（训练 5,000 + 测试 1,000）</td></tr>
+      <tr><td><b>加载 API</b></td><td><code>torchvision.datasets.CIFAR10</code></td></tr>
+      <tr><td><b>官方归一参数</b></td><td>mean=(0.4914, 0.4822, 0.4465)，std=(0.2470, 0.2435, 0.2616)</td></tr>
+    </table>
+  </div>
+
+  <!-- 加载代码 -->
+  <div class="card">
+    <h3 class="sec-h">怎么加载<span class="tag">torchvision.datasets.CIFAR10</span></h3>
+<pre class="code"><span class="kw">import</span> torchvision
+<span class="kw">from</span> torchvision <span class="kw">import</span> transforms
+
+<span class="cm"># 训练集：带数据增强</span>
+train_transform = transforms.<span class="fn">Compose</span>([
+    transforms.<span class="fn">RandomCrop</span>(<span class="num">32</span>, padding=<span class="num">4</span>),
+    transforms.<span class="fn">RandomHorizontalFlip</span>(),
+    transforms.<span class="fn">ToTensor</span>(),
+    transforms.<span class="fn">Normalize</span>((<span class="num">0.4914</span>, <span class="num">0.4822</span>, <span class="num">0.4465</span>),
+               (<span class="num">0.2470</span>, <span class="num">0.2435</span>, <span class="num">0.2616</span>))
+])
+
+<span class="cm"># 测试集：只归一化、不增强</span>
+test_transform = transforms.<span class="fn">Compose</span>([
+    transforms.<span class="fn">ToTensor</span>(),
+    transforms.<span class="fn">Normalize</span>((<span class="num">0.4914</span>, <span class="num">0.4822</span>, <span class="num">0.4465</span>),
+               (<span class="num">0.2470</span>, <span class="num">0.2435</span>, <span class="num">0.2616</span>))
+])
+
+train_set = torchvision.datasets.<span class="fn">CIFAR10</span>(
+    root=<span class="st">'../data'</span>, train=<span class="kw">True</span>, transform=train_transform, download=<span class="kw">True</span>)
+test_set = torchvision.datasets.<span class="fn">CIFAR10</span>(
+    root=<span class="st">'../data'</span>, train=<span class="kw">False</span>, transform=test_transform, download=<span class="kw">True</span>)
+
+classes = [<span class="st">'airplane'</span>, <span class="st">'automobile'</span>, <span class="st">'bird'</span>, <span class="st">'cat'</span>, <span class="st">'deer'</span>,
+           <span class="st">'dog'</span>, <span class="st">'frog'</span>, <span class="st">'horse'</span>, <span class="st">'ship'</span>, <span class="st">'truck'</span>]</pre>
+    <p class="note"><b>关键参数：</b><code>train=True</code> 取训练集、<code>False</code> 取测试集；<code>download=True</code> 没有就自动下载；<code>transform</code> 里 <code>ToTensor</code> 顺带把 HWC→CHW、0~255→0~1。</p>
+  </div>
+
+</main>
+</body>
+</html>

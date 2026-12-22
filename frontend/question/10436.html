@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>逻辑回归(LR)的理解和LR损失函数是怎样的？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>LR的原理是在线性回归的基础上增加⼀个⾮线性函数，这⾥⽤的是sigmoid函数，得到的结果是以概率的形式输出类别的结果。 
+LR的损失函数是似然函数，似然函数的log对数的形式，得到是交叉熵损失，对应的是分类中最重要交叉熵损失函数。 
+交叉熵损失和其他的损失函数区别就在于交叉熵损失是定义在概率分布基础上的，它通常是被⽤于基于多项式的逻辑斯 特回归和神经⽹络中，还有⽤在EM算法中。对数损失是⽤来度量分类器的预测输出的概率分布和真是分布的差距，⽽不是⽐较离散类标签是否相等。</p>
+</main>
+</body>
+</html>

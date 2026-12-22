@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>做NER抽取任务时，为什么BiLSTM模型后面还要加一个CRF？</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#ffffff;
+    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
+  <p>BiLSTM 也能直接解析 NER 结果的在 NER 抽取任务中，BiLSTM 模型可以用于对输入序列进行建模和特征提取，得到每个词对应的特征表示。然而，由于 NER 任务是一个序列标注任务，它需要考虑词之间的关系，以及如何将这些词标注为实体类别。BiLSTM 模型可以得到每个位置上的词语的特征表示，但是它并不能直接捕捉到整个序列上的概率分布，也不能直接对整个序列进行标注。而这些都是 CRF 模型擅长的。CRF（条件随机场）是一个经典的序列标注模型，可以直接对整个序列进行建模，并且可以根据上下文信息、标注标签之间的相关性等因素来进行标注，从而得到更加准确的结果。因此，在 NER 抽取任务中，通常会将 BiLSTM 和 CRF 结合起来使用，BiLSTM 用于提取特征表示，而 CRF 用于对整个序列进行标注，以得到最终的 NER 结果。</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>随机失活DropOut策略是什么？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --dead:#b9b9b2; --dead-bg:#f1f1ee;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:960px;margin:0 auto;padding:24px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .pair{display:grid;grid-template-columns:0.9fr 1.1fr;gap:12px;margin-top:12px;align-items:stretch;}
+  .pair .card{margin-top:0;}
+  .netgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .netgrid svg{display:block;width:100%;height:auto;}
+  .net-t{font-size:11.5px;font-weight:700;text-align:center;margin:0 0 2px;}
+  .net-t.on{color:var(--brand);} .net-t.off{color:var(--good);}
+  .legend{display:flex;gap:14px;justify-content:center;margin-top:4px;font-size:10.5px;color:var(--ink-3);}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px;}
+  @keyframes blink{50%{opacity:.3}}
+  .dead{animation:blink 1.6s ease-in-out infinite;}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;}
+  th{background:var(--brand-bg);color:var(--brand);font-weight:600;width:26%;}
+  td code{background:var(--brand-bg);color:var(--brand);border-radius:4px;padding:1px 5px;font-size:11px;}
+  .note{margin:8px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  @media(max-width:760px){.pair{grid-template-columns:1fr;}main{padding:12px;}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 引导 -->
+  <div class="card">
+    <h3 class="sec-h">随机失活 Dropout<span class="tag">专治过拟合 · 最便宜的正则化</span></h3>
+    <p class="lead">训练时每一轮<b>随机让一部分神经元"罢工"</b>（输出直接置 0），逼剩下的神经元独立扛活，谁也别想抱大腿。网络因此学得更鲁棒，过拟合被压住。</p>
+  </div>
+
+  <!-- 画面 + 为什么 -->
+  <div class="pair">
+    <div class="card">
+      <h3 class="sec-h">同一个网络，两种模式<span class="tag">灰色 = 本轮被掐掉的神经元</span></h3>
+      <div class="netgrid">
+        <div>
+          <p class="net-t on">训练 train()：随机失活</p>
+          <svg viewBox="0 0 250 190" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#e2e2dc" stroke-width="1">
+              <line x1="28" y1="60" x2="125" y2="35"/><line x1="28" y1="60" x2="125" y2="65"/><line x1="28" y1="60" x2="125" y2="95"/><line x1="28" y1="60" x2="125" y2="125"/><line x1="28" y1="60" x2="125" y2="155"/>
+              <line x1="28" y1="100" x2="125" y2="35"/><line x1="28" y1="100" x2="125" y2="65"/><line x1="28" y1="100" x2="125" y2="95"/><line x1="28" y1="100" x2="125" y2="125"/><line x1="28" y1="100" x2="125" y2="155"/>
+              <line x1="28" y1="140" x2="125" y2="35"/><line x1="28" y1="140" x2="125" y2="65"/><line x1="28" y1="140" x2="125" y2="95"/><line x1="28" y1="140" x2="125" y2="125"/><line x1="28" y1="140" x2="125" y2="155"/>
+            </g>
+            <g stroke="#ecece6" stroke-width="1" stroke-dasharray="2 2">
+              <line x1="125" y1="65" x2="222" y2="85"/><line x1="125" y1="65" x2="222" y2="120"/>
+              <line x1="125" y1="125" x2="222" y2="85"/><line x1="125" y1="125" x2="222" y2="120"/>
+            </g>
+            <g stroke="#e2e2dc" stroke-width="1">
+              <line x1="125" y1="35" x2="222" y2="85"/><line x1="125" y1="35" x2="222" y2="120"/>
+              <line x1="125" y1="95" x2="222" y2="85"/><line x1="125" y1="95" x2="222" y2="120"/>
+              <line x1="125" y1="155" x2="222" y2="85"/><line x1="125" y1="155" x2="222" y2="120"/>
+            </g>
+            <g fill="#ecfdf5" stroke="#059669" stroke-width="1.2">
+              <circle cx="28" cy="60" r="10"/><circle cx="28" cy="100" r="10"/><circle cx="28" cy="140" r="10"/>
+            </g>
+            <g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2">
+              <circle cx="125" cy="35" r="10"/><circle cx="125" cy="95" r="10"/><circle cx="125" cy="155" r="10"/>
+            </g>
+            <g class="dead" fill="#f1f1ee" stroke="#b9b9b2" stroke-width="1.2" stroke-dasharray="3 2">
+              <circle cx="125" cy="65" r="10"/><circle cx="125" cy="125" r="10"/>
+            </g>
+            <g stroke="#b9b9b2" stroke-width="1.5" stroke-linecap="round">
+              <line x1="121" y1="61" x2="129" y2="69"/><line x1="129" y1="61" x2="121" y2="69"/>
+              <line x1="121" y1="121" x2="129" y2="129"/><line x1="129" y1="121" x2="121" y2="129"/>
+            </g>
+            <g fill="#fffbeb" stroke="#d97706" stroke-width="1.2">
+              <circle cx="222" cy="85" r="10"/><circle cx="222" cy="120" r="10"/>
+            </g>
+            <text x="28" y="175" text-anchor="middle" font-size="10" fill="#9b9b92">输入</text>
+            <text x="125" y="175" text-anchor="middle" font-size="10" fill="#9b9b92">隐藏层</text>
+            <text x="222" y="175" text-anchor="middle" font-size="10" fill="#9b9b92">输出</text>
+          </svg>
+        </div>
+        <div>
+          <p class="net-t off">评估 eval()：全员上岗</p>
+          <svg viewBox="0 0 250 190" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#e2e2dc" stroke-width="1">
+              <line x1="28" y1="60" x2="125" y2="35"/><line x1="28" y1="60" x2="125" y2="65"/><line x1="28" y1="60" x2="125" y2="95"/><line x1="28" y1="60" x2="125" y2="125"/><line x1="28" y1="60" x2="125" y2="155"/>
+              <line x1="28" y1="100" x2="125" y2="35"/><line x1="28" y1="100" x2="125" y2="65"/><line x1="28" y1="100" x2="125" y2="95"/><line x1="28" y1="100" x2="125" y2="125"/><line x1="28" y1="100" x2="125" y2="155"/>
+              <line x1="28" y1="140" x2="125" y2="35"/><line x1="28" y1="140" x2="125" y2="65"/><line x1="28" y1="140" x2="125" y2="95"/><line x1="28" y1="140" x2="125" y2="125"/><line x1="28" y1="140" x2="125" y2="155"/>
+              <line x1="125" y1="35" x2="222" y2="85"/><line x1="125" y1="35" x2="222" y2="120"/>
+              <line x1="125" y1="65" x2="222" y2="85"/><line x1="125" y1="65" x2="222" y2="120"/>
+              <line x1="125" y1="95" x2="222" y2="85"/><line x1="125" y1="95" x2="222" y2="120"/>
+              <line x1="125" y1="125" x2="222" y2="85"/><line x1="125" y1="125" x2="222" y2="120"/>
+              <line x1="125" y1="155" x2="222" y2="85"/><line x1="125" y1="155" x2="222" y2="120"/>
+            </g>
+            <g fill="#ecfdf5" stroke="#059669" stroke-width="1.2">
+              <circle cx="28" cy="60" r="10"/><circle cx="28" cy="100" r="10"/><circle cx="28" cy="140" r="10"/>
+            </g>
+            <g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2">
+              <circle cx="125" cy="35" r="10"/><circle cx="125" cy="65" r="10"/><circle cx="125" cy="95" r="10"/><circle cx="125" cy="125" r="10"/><circle cx="125" cy="155" r="10"/>
+            </g>
+            <g fill="#fffbeb" stroke="#d97706" stroke-width="1.2">
+              <circle cx="222" cy="85" r="10"/><circle cx="222" cy="120" r="10"/>
+            </g>
+            <text x="28" y="175" text-anchor="middle" font-size="10" fill="#9b9b92">输入</text>
+            <text x="125" y="175" text-anchor="middle" font-size="10" fill="#9b9b92">隐藏层</text>
+            <text x="222" y="175" text-anchor="middle" font-size="10" fill="#9b9b92">输出</text>
+          </svg>
+        </div>
+      </div>
+      <div class="legend"><span><i style="background:#4f46e5"></i>工作神经元</span><span><i style="background:#b9b9b2"></i>本轮失活</span></div>
+    </div>
+
+    <div class="card">
+    <h3 class="sec-h">代码怎么用<span class="tag">nn.Dropout(p) · 两处关键</span></h3>
+<pre class="code">
+<span class="cm"># 定义：p = 失活概率（常用 0.2~0.5）</span>
+<span class="kw">class</span> <span class="fn">Net</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.linear1 = nn.<span class="fn">Linear</span>(<span class="num">20</span>, <span class="num">64</span>)
+        self.dropout = nn.<span class="fn">Dropout</span>(p=<span class="num">0.5</span>)   <span class="cm"># 一半神经元随机罢工</span>
+        self.out = nn.<span class="fn">Linear</span>(<span class="num">64</span>, <span class="num">4</span>)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        x = torch.<span class="fn">relu</span>(self.linear1(x))
+        x = self.<span class="fn">dropout</span>(x)      <span class="cm"># 放在激活之后</span>
+        <span class="kw">return</span> self.<span class="fn">out</span>(x)
+
+<span class="cm"># 关键①：训练时打开（默认就是 train 模式）</span>
+<span>def train</span>
+    <span>for epoch in range(epochs):</span>
+        <span>for x, y in dataloader:</span>
+              model.<span class="fn">train</span>()   <span class="cm"># Dropout 生效，随机失活</span>
+        <span class="cm"># ... 训练循环 ...</span>
+
+<span class="cm"># 关键②：评估时必须关掉！</span>
+<span>def evaluate</span>
+    <span>for x, y in dataloader:</span>
+              model.<span class="fn">eval</span>()    <span class="cm"># Dropout 自动关闭，全员上岗，结果才稳定</span></pre>
+    </div>
+  </div>
+
+</main>
+</body>
+</html>
