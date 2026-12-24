@@ -5,24 +5,185 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RNN循环神经网络是什么？</title>
 <style>
-  :root {
-    --bg:#f6f6f3; --card:#ffffff;
-    --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
     --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
   }
   *{box-sizing:border-box}
   body{
-    margin:0; padding:24px; color:var(--ink);
+    margin:0; color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     line-height:1.6;
   }
-  main{max-width:760px;margin:0 auto}
+  main{max-width:960px;margin:0 auto;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px;}
+  .nums .n{background:var(--brand-bg);border-radius:8px;padding:8px 4px;text-align:center;}
+  .nums .n:nth-child(2){background:var(--cyan-bg);}
+  .nums .n:nth-child(3){background:var(--amber-bg);}
+  .nums .n:nth-child(4){background:var(--good-bg);}
+  .nums .n .v{font-size:13px;font-weight:700;color:var(--brand);line-height:1.3;}
+  .nums .n:nth-child(2) .v{color:var(--cyan);}
+  .nums .n:nth-child(3) .v{color:var(--amber);}
+  .nums .n:nth-child(4) .v{color:var(--good);}
+  .nums .n .l{font-size:10.5px;color:var(--ink-2);margin-top:2px;}
+  .flow svg{display:block;width:100%;height:auto;}
+  .cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;}
+  .cmp .box{border-radius:8px;padding:9px 11px;border:1px solid var(--line);}
+  .cmp .box.a{background:#f7f7f4;}
+  .cmp .box.b{background:var(--brand-bg);border-color:#c7d2fe;}
+  .cmp .box .t{font-size:12.5px;font-weight:700;color:var(--ink);}
+  .cmp .box.b .t{color:var(--brand);}
+  .cmp .box ul{margin:6px 0 0;padding-left:16px;}
+  .cmp .box li{font-size:11.5px;color:var(--ink-2);margin-bottom:3px;}
+  .cmp .box li b{color:var(--ink);}
+  .formula{margin-top:10px;background:var(--cyan-bg);border-radius:8px;padding:9px 12px;}
+  .formula .e{font-size:13px;font-weight:700;color:var(--cyan);font-family:"SF Mono",Menlo,monospace;}
+  .formula .d{font-size:11px;color:var(--ink-2);margin-top:4px;}
+  .formula .d b{color:var(--cyan);}
+  .scenes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:10px;}
+  .scenes .s{background:var(--good-bg);border-radius:8px;padding:7px 2px;text-align:center;font-size:11px;color:var(--good);font-weight:600;white-space:nowrap;}
+  .scenes .s:nth-child(6n+2){background:var(--amber-bg);color:var(--amber);}
+  .scenes .s:nth-child(6n+3){background:var(--cyan-bg);color:var(--cyan);}
+  .scenes .s:nth-child(6n+4){background:var(--good-bg);color:var(--good);}
+  .scenes .s:nth-child(6n+5){background:var(--amber-bg);color:var(--amber);}
+  .pair{display:grid;grid-template-columns:1.2fr 0.8fr;gap:12px;margin-top:12px;align-items:stretch;}
+  .pair .card{margin-top:0;min-width:0;}
+  .pair .scene-card{display:flex;flex-direction:column;}
+  .pair .scene-card .scenes{flex:1;align-content:center;grid-template-columns:repeat(3,minmax(0,1fr));}
+  .pair .scene-card .scenes .s{font-size:10.5px;}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:9px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  .note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;max-width:100%;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  @media(max-width:760px){.nums{grid-template-columns:repeat(2,minmax(0,1fr));}.cmp{grid-template-columns:1fr;}.scenes{grid-template-columns:repeat(2,minmax(0,1fr));}.pair{grid-template-columns:1fr;}}
 </style>
 </head>
 <body>
 <main>
-  <!-- 在此编写答案内容，支持 SVG / 图片 / 交互组件 -->
-  <p>待补充：RNN循环神经网络是什么？</p>
+  <!-- 本质 -->
+  <div class="card">
+    <h3 class="sec-h">RNN 是什么<span class="tag">带"记忆"的神经网络</span></h3>
+    <p class="lead">RNN（循环神经网络）是专门处理<b>序列数据</b>（前后有关联的数据）的神经网络。普通网络把每个输入当成互不相干的独立个体，RNN 会把"上文"记在<b>隐藏状态 h</b> 里，带着记忆去理解当前输入。</p>
+  </div>
+
+  <div class="pair">
+  <!-- 时间展开图 -->
+  <div class="card">
+    <h3 class="sec-h">核心画面：把循环按时间展开<span class="tag">记忆怎么一步步传下去</span></h3>
+    <div class="flow">
+      <svg viewBox="0 0 720 142" role="img" aria-label="RNN 循环单元沿时间展开成三个时间步，输入 x 进入每个单元，隐藏状态 h 从上一步传给下一步，每步产出输出 y，三个单元共享同一套权重">
+        <defs>
+          <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+          <marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/>
+          </marker>
+        </defs>
+        <text x="360" y="13" text-anchor="middle" font-size="11" font-weight="700" fill="#6b6b64">同一个单元沿时间展开 · 三个框是同一个东西（权重共享）</text>
+
+        <!-- 三个单元 -->
+        <g>
+          <rect x="40" y="48" width="120" height="42" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="100" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4f46e5">RNN 单元</text>
+          <text x="100" y="81" text-anchor="middle" font-size="10" font-family="Menlo,monospace" fill="#6b6b64">h⟨1⟩=f(x⟨1⟩,h⟨0⟩)</text>
+        </g>
+        <g>
+          <rect x="300" y="48" width="120" height="42" rx="9" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="360" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0891b2">RNN 单元</text>
+          <text x="360" y="81" text-anchor="middle" font-size="10" font-family="Menlo,monospace" fill="#6b6b64">h⟨2⟩=f(x⟨2⟩,h⟨1⟩)</text>
+        </g>
+        <g>
+          <rect x="560" y="48" width="120" height="42" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="620" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4f46e5">RNN 单元</text>
+          <text x="620" y="81" text-anchor="middle" font-size="10" font-family="Menlo,monospace" fill="#6b6b64">h⟨3⟩=f(x⟨3⟩,h⟨2⟩)</text>
+        </g>
+
+        <!-- 输入 x 箭头 -->
+        <text x="100" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#1f1f1c">x⟨1⟩</text>
+        <path d="M100 32 V46" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arR)"/>
+        <text x="360" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#1f1f1c">x⟨2⟩</text>
+        <path d="M360 32 V46" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arR)"/>
+        <text x="620" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#1f1f1c">x⟨3⟩</text>
+        <path d="M620 32 V46" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arR)"/>
+
+        <!-- 输出 y 箭头 -->
+        <path d="M100 92 V106" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arR)"/>
+        <text x="100" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#1f1f1c">y⟨1⟩</text>
+        <path d="M360 92 V106" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arR)"/>
+        <text x="360" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#1f1f1c">y⟨2⟩</text>
+        <path d="M620 92 V106" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arR)"/>
+        <text x="620" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#1f1f1c">y⟨3⟩</text>
+
+        <!-- 隐藏状态传递箭头 -->
+        <path d="M162 70 H296" stroke="#4f46e5" stroke-width="2" marker-end="url(#arB)"/>
+        <text x="229" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="#4f46e5">h⟨1⟩ 记忆</text>
+        <path d="M422 70 H556" stroke="#4f46e5" stroke-width="2" marker-end="url(#arB)"/>
+        <text x="489" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="#4f46e5">h⟨2⟩ 记忆</text>
+
+        <text x="360" y="136" text-anchor="middle" font-size="10.5" fill="#4f46e5">蓝色箭头就是"记忆接力"：上一步的 h 传给下一步，信息因此能跨时间流动</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 应用 -->
+  <div class="card scene-card">
+    <h3 class="sec-h">用在哪<span class="tag">凡是"有先后"的数据</span></h3>
+    <div class="scenes">
+      <div class="s">语音识别</div>
+      <div class="s">机器翻译</div>
+      <div class="s">文本生成</div>
+      <div class="s">情感分析</div>
+      <div class="s">股票/传感器时序预测</div>
+      <div class="s">视频逐帧理解</div>
+    </div>
+  </div>
+  </div>
+
+  <!-- 代码 -->
+  <div class="card">
+    <h3 class="sec-h">PyTorch 里怎么用<span class="tag">nn.RNN</span></h3>
+<pre class="code"><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="cm"># 参数：输入维度, 隐藏状态维度, batch 是否放在第 0 维</span>
+rnn = nn.<span class="fn">RNN</span>(input_size=<span class="num">10</span>, hidden_size=<span class="num">20</span>, batch_first=<span class="kw">True</span>)
+
+<span class="cm"># 输入: (批次, 序列长度, 输入维度) = 32 个样本, 每个 5 个时间步, 每步 10 维</span>
+x = torch.<span class="fn">randn</span>(<span class="num">32</span>, <span class="num">5</span>, <span class="num">10</span>)
+
+<span class="cm"># h0 不传则默认全 0；out 每步输出, hn 是最后一步隐藏状态</span>
+out, hn = <span class="fn">rnn</span>(x)
+<span class="fn">print</span>(out.shape)   <span class="cm"># (32, 5, 20) 每个时间步的输出</span>
+<span class="fn">print</span>(hn.shape)    <span class="cm"># (1, 32, 20) 最终记忆</span></pre>
+    <p class="note"><b>易错：</b><code>batch_first=True</code> 时输入形状才是 <code>(batch, seq, input)</code>；不写默认首维是 <code>seq</code>，形状就对不上了。<code>hn</code> 是最后一个时间步的隐藏状态，要接后续任务（如分类）就用它。</p>
+  </div>
+
 </main>
 </body>
 </html>

@@ -406,7 +406,7 @@
     "tags": [
       "神经网络"
     ],
-    "status": "pending",
+    "status": "done",
     "hidden": false
   },
   {
@@ -874,7 +874,7 @@
     "tags": [
       "卷积神经网络"
     ],
-    "status": "pending",
+    "status": "done",
     "hidden": false
   },
   {
@@ -891,6 +891,24 @@
     "title": "RNN循环神经网络是什么？",
     "tags": [
       "循环神经网络"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10453,
+    "title": "RNN生成歌词案例",
+    "tags": [
+      "循环神经网络"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10454,
+    "title": "文本处理的基本方法是什么？",
+    "tags": [
+      "NLP"
     ],
     "status": "pending",
     "hidden": false

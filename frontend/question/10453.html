@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RNN生成歌词案例</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+  }
+  main{max-width:960px;margin:0 auto;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;
+  }
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .tight .sec-h{margin-bottom:2px;}
+  .tight .vocab{margin-top:2px;}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:10px;}
+  .steps .s{background:var(--brand-bg);border-radius:8px;padding:7px 3px;text-align:center;}
+  .steps .s:nth-child(2){background:var(--cyan-bg);}
+  .steps .s:nth-child(3){background:var(--amber-bg);}
+  .steps .s:nth-child(4){background:var(--good-bg);}
+  .steps .s:nth-child(5){background:var(--brand-bg);}
+  .steps .s .n{font-size:11px;font-weight:700;color:var(--brand);white-space:nowrap;}
+  .steps .s:nth-child(2) .n{color:var(--cyan);}
+  .steps .s:nth-child(3) .n{color:var(--amber);}
+  .steps .s:nth-child(4) .n{color:var(--good);}
+  .steps .s:nth-child(5) .n{color:var(--brand);}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .flow svg{display:block;width:100%;height:auto;}
+  .note{margin:9px 0 0;font-size:12px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    border-radius:8px;padding:12px 14px;overflow:auto;max-width:100%;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;tab-size:4;
+  }
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  .vocab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px;}
+  .vocab .v{background:var(--brand-bg);border-radius:8px;padding:8px 10px;}
+  .vocab .v:nth-child(2){background:var(--cyan-bg);}
+  .vocab .v:nth-child(3){background:var(--amber-bg);}
+  .vocab .v:nth-child(4){background:var(--good-bg);}
+  .vocab .v .t{font-size:11.5px;font-weight:700;color:var(--brand);font-family:"SF Mono",Menlo,monospace;}
+  .vocab .v:nth-child(2) .t{color:var(--cyan);}
+  .vocab .v:nth-child(3) .t{color:var(--amber);}
+  .vocab .v:nth-child(4) .t{color:var(--good);}
+  .vocab .v .d{font-size:11px;color:var(--ink-2);margin-top:3px;line-height:1.5;}
+  @media(max-width:760px){.steps{grid-template-columns:repeat(2,minmax(0,1fr));}.vocab{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 概览 -->
+  <div class="card">
+    <h3 class="sec-h">RNN 歌词生成器<span class="tag">周杰伦歌词训练 · 提示词生成歌词</span></h3>
+    <p class="lead">需求：用周杰伦的歌词训练模型，输入一个<b>提示词</b>（如"初恋"），让模型一个词一个词地<b>自回归生成</b>后续歌词。五步流程：</p>
+    <div class="steps">
+      <div class="s"><div class="n">① 构建词表</div></div>
+      <div class="s"><div class="n">② 构建数据集</div></div>
+      <div class="s"><div class="n">③ 搭建网络</div></div>
+      <div class="s"><div class="n">④ 模型训练</div></div>
+      <div class="s"><div class="n">⑤ 生成歌词</div></div>
+    </div>
+  </div>
+
+  <!-- 词表 -->
+  <div class="card tight">
+    <h3 class="sec-h">① 构建词表<span class="tag">jieba.lcut 中文分词</span></h3>
+    <p class="lead">逐行读语料 → <code>jieba.lcut(line)</code> 分词 → 去重统计 → 词语和索引互相映射。<code>build_vocab()</code> 返回四样东西：</p>
+    <div class="vocab">
+      <div class="v"><div class="t">unique_words</div><div class="d">去重后词表，<b>索引→词语</b>（生成时把id还原成汉字）</div></div>
+      <div class="v"><div class="t">word_count</div><div class="d">去重后的<b>词语数量</b>（词表大小，建 Embedding 和 Linear 要用）</div></div>
+      <div class="v"><div class="t">word_2_idx</div><div class="d">字典，<b>词语 → 索引</b>（把分词结果转成数字）</div></div>
+      <div class="v"><div class="t">corpus_ids</div><div class="d">整篇语料的<b>索引流</b>，每行末尾补一个空格 id 当分隔</div></div>
+    </div>
+  </div>
+
+  <!-- 数据集错位 -->
+  <div class="card tight">
+    <h3 class="sec-h">② 数据集 · 错一位的 x 和 y<span class="tag">自定义 Dataset</span></h3>
+    <div class="flow">
+      <svg viewBox="0 12 900 154" role="img" aria-label="语料索引流切成输入x和目标y两行，y相对x右移一位，用前面的词预测下一个词">
+        <defs>
+          <marker id="arX" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/>
+          </marker>
+        </defs>
+        <text x="24" y="24" font-size="11.5" font-weight="700" fill="#6b6b64">corpus_ids 索引流（一句话的词语序列）</text>
+        <g font-family="Menlo,monospace" font-size="12">
+          <rect x="24" y="34" width="96" height="34" rx="7" fill="#f7f7f4" stroke="#d5d5cf"/><text x="72" y="55" text-anchor="middle" fill="#1f1f1c">我</text>
+          <rect x="128" y="34" width="96" height="34" rx="7" fill="#f7f7f4" stroke="#d5d5cf"/><text x="176" y="55" text-anchor="middle" fill="#1f1f1c">爱</text>
+          <rect x="232" y="34" width="96" height="34" rx="7" fill="#f7f7f4" stroke="#d5d5cf"/><text x="280" y="55" text-anchor="middle" fill="#1f1f1c">你</text>
+          <rect x="336" y="34" width="96" height="34" rx="7" fill="#f7f7f4" stroke="#d5d5cf"/><text x="384" y="55" text-anchor="middle" fill="#1f1f1c">中</text>
+          <rect x="440" y="34" width="96" height="34" rx="7" fill="#f7f7f4" stroke="#d5d5cf"/><text x="488" y="55" text-anchor="middle" fill="#1f1f1c">国</text>
+        </g>
+
+        <text x="24" y="100" font-size="11.5" font-weight="700" fill="#4f46e5">x 输入</text>
+        <g font-family="Menlo,monospace" font-size="12">
+          <rect x="100" y="86" width="96" height="34" rx="7" fill="#eef2ff" stroke="#c7d2fe"/><text x="148" y="107" text-anchor="middle" fill="#4f46e5">我</text>
+          <rect x="204" y="86" width="96" height="34" rx="7" fill="#eef2ff" stroke="#c7d2fe"/><text x="252" y="107" text-anchor="middle" fill="#4f46e5">爱</text>
+          <rect x="308" y="86" width="96" height="34" rx="7" fill="#eef2ff" stroke="#c7d2fe"/><text x="356" y="107" text-anchor="middle" fill="#4f46e5">你</text>
+        </g>
+        <text x="24" y="140" font-size="11.5" font-weight="700" fill="#059669">y 目标</text>
+        <g font-family="Menlo,monospace" font-size="12">
+          <rect x="100" y="126" width="96" height="34" rx="7" fill="#ecfdf5" stroke="#a7f3d0"/><text x="148" y="147" text-anchor="middle" fill="#059669">爱</text>
+          <rect x="204" y="126" width="96" height="34" rx="7" fill="#ecfdf5" stroke="#a7f3d0"/><text x="252" y="147" text-anchor="middle" fill="#059669">你</text>
+          <rect x="308" y="126" width="96" height="34" rx="7" fill="#ecfdf5" stroke="#a7f3d0"/><text x="356" y="147" text-anchor="middle" fill="#059669">中</text>
+        </g>
+        <path d="M148 122 V124" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#arX)"/>
+        <path d="M252 122 V124" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#arX)"/>
+        <path d="M356 122 V124" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#arX)"/>
+
+        <rect x="580" y="40" width="290" height="112" rx="10" fill="#fffbeb" stroke="#fcd34d"/>
+        <text x="725" y="64" text-anchor="middle" font-size="12.5" font-weight="700" fill="#d97706">y = x 整体右移一位</text>
+        <text x="725" y="88" text-anchor="middle" font-size="11.5" fill="#6b6b64">x = corpus[start : start+n]</text>
+        <text x="725" y="108" text-anchor="middle" font-size="11.5" fill="#6b6b64">y = corpus[start+1 : start+n+1]</text>
+        <text x="725" y="132" text-anchor="middle" font-size="11.5" font-weight="700" fill="#d97706">用前面的词 → 预测下一个词</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 模型结构 -->
+  <div class="card tight">
+    <h3 class="sec-h">③ 网络结构 · Embedding → RNN → Linear<span class="tag">LyricsGenerator</span></h3>
+    <div class="flow">
+      <svg viewBox="0 16 900 104" role="img" aria-label="词索引经Embedding层转128维词向量，RNN层输出256维隐藏状态，Linear层映射到词表大小输出下一个词的得分">
+        <defs>
+          <marker id="arM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+        </defs>
+        <path d="M150 52 H182" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arM)"/>
+        <path d="M404 52 H436" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arM)"/>
+        <path d="M658 52 H690" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arM)"/>
+        <g>
+          <rect x="16" y="24" width="134" height="58" rx="9" fill="#fafaf8" stroke="#d5d5cf"/>
+          <text x="83" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#6b6b64">词索引 x</text>
+          <text x="83" y="66" text-anchor="middle" font-size="10.5" font-family="Menlo,monospace" fill="#9b9b92">(bs, 1)</text>
+        </g>
+        <g>
+          <rect x="182" y="24" width="222" height="58" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="293" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#4f46e5">Embedding</text>
+          <text x="293" y="66" text-anchor="middle" font-size="10.5" fill="#6b6b64">词数 × 128 → (bs, 1, 128)</text>
+        </g>
+        <g>
+          <rect x="436" y="24" width="222" height="58" rx="9" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="547" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#0891b2">RNN</text>
+          <text x="547" y="66" text-anchor="middle" font-size="10.5" fill="#6b6b64">128→256, batch_first=True</text>
+        </g>
+        <g>
+          <rect x="690" y="24" width="194" height="58" rx="9" fill="#fffbeb" stroke="#fcd34d"/>
+          <text x="787" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#d97706">Linear</text>
+          <text x="787" y="66" text-anchor="middle" font-size="10.5" fill="#6b6b64">256 → 词表大小</text>
+        </g>
+        <text x="450" y="107" text-anchor="middle" font-size="11" fill="#4f46e5">forward：embedding → rnn(带 hidden) → reshape(-1,256) → linear → 输出每个词的得分 + 当前 hidden</text>
+      </svg>
+    </div>
+    <p class="note"><b>reshape 那一句：</b><code>output.reshape(-1, output.shape[-1])</code> 把 (bs, seq, 256) 拉平成 (bs×seq, 256)，才能喂给 Linear；输出再和 <code>y.reshape(-1)</code> 算交叉熵。</p>
+  </div>
+
+  <!-- 自回归生成 -->
+  <div class="card">
+    <h3 class="sec-h">⑤ 自回归生成 · 一个词一个词往外蹦<span class="tag">evaluate()</span></h3>
+    <div class="flow">
+      <svg viewBox="0 0 900 132" role="img" aria-label="提示词初恋转成索引作为输入，模型预测出下一个词的得分，argmax取最大索引，再把该词作为下一步输入循环生成，最后用unique_words还原成歌词">
+        <defs>
+          <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+          <marker id="arLoop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#d97706"/>
+          </marker>
+        </defs>
+        <g>
+          <rect x="16" y="30" width="132" height="52" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="82" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#4f46e5">提示词 → 索引</text>
+          <text x="82" y="70" text-anchor="middle" font-size="10.5" fill="#6b6b64">"初恋" → word_2_idx</text>
+        </g>
+        <path d="M150 56 H186" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arG)"/>
+        <g>
+          <rect x="188" y="30" width="150" height="52" rx="9" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="263" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#0891b2">model(x, hidden)</text>
+          <text x="263" y="70" text-anchor="middle" font-size="10.5" fill="#6b6b64">前向 + 传 hidden</text>
+        </g>
+        <path d="M340 56 H376" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arG)"/>
+        <g>
+          <rect x="378" y="30" width="150" height="52" rx="9" fill="#fffbeb" stroke="#fcd34d"/>
+          <text x="453" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#d97706">argmax(output)</text>
+          <text x="453" y="70" text-anchor="middle" font-size="10.5" fill="#6b6b64">取得分最大的词 id</text>
+        </g>
+        <path d="M530 56 H566" stroke="#9b9b92" stroke-width="1.6" marker-end="url(#arG)"/>
+        <g>
+          <rect x="568" y="30" width="150" height="52" rx="9" fill="#ecfdf5" stroke="#a7f3d0"/>
+          <text x="643" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">记入 generated</text>
+          <text x="643" y="70" text-anchor="middle" font-size="10.5" fill="#6b6b64">unique_words[id]</text>
+        </g>
+        <path d="M643 30 V14 H263 V28" stroke="#d97706" stroke-width="1.8" fill="none" marker-end="url(#arLoop)"/>
+        <text x="453" y="11" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">把生成的词作为下一步输入，循环 sentence_len 次</text>
+
+        <rect x="740" y="24" width="144" height="64" rx="9" fill="#fafaf8" stroke="#d5d5cf"/>
+        <text x="812" y="46" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b6b64">关键</text>
+        <text x="812" y="64" text-anchor="middle" font-size="10.5" fill="#6b6b64">hidden 一直往下传</text>
+        <text x="812" y="80" text-anchor="middle" font-size="10.5" fill="#6b6b64">才能记住前文</text>
+        <text x="450" y="115" text-anchor="middle" font-size="11" fill="#4f46e5">每轮只用 argmax 挑一个词，循环把它接回去 —— 这就是"自回归"</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 完整代码 -->
+  <div class="card">
+    <h3 class="sec-h">完整代码<span class="tag">03_RNN歌词生成.py · 原注释保留</span></h3>
+<pre class="code"><span class="kw">import</span> time
+
+<span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+<span class="kw">import</span> jieba
+<span class="kw">from</span> torch <span class="kw">import</span> optim
+<span class="kw">from</span> torch.utils.data <span class="kw">import</span> Dataset, DataLoader  <span class="cm"># 数据集</span>
+
+
+<span class="cm"># 1.获取数据，并进行分词，构建词表</span>
+<span class="kw">def</span> <span class="fn">build_vocab</span>():
+    <span class="st">"""
+    读取预料，构建词表，统计词表大小，把所有的语料转化成索引
+    :return:
+    """</span>
+    <span class="cm"># 创建变量，表示文件的路径</span>
+    file_path = <span class="st">"../data/jaychou_lyrics.txt"</span>
+    <span class="cm"># 创建变量记录结果</span>
+    <span class="cm"># unique_words：去重后的词语，这个是索引到词语的映射</span>
+    <span class="cm"># all_words：所有的词语，[[第一句子分词的结果],[]]这个是词语到索引的映射</span>
+    <span class="cm"># 读取文件，循环遍历</span>
+    unique_words, all_words = [], []
+    <span class="kw">for</span> line <span class="kw">in</span> <span class="fn">open</span>(file_path, encoding=<span class="st">"utf-8"</span>):
+        <span class="cm"># 分词</span>
+        words = jieba.<span class="fn">lcut</span>(line)
+        <span class="cm"># 记录所有句子的分词结果</span>
+        all_words.<span class="fn">append</span>(words)
+        <span class="cm"># 统计去重后的词语</span>
+        <span class="kw">for</span> word <span class="kw">in</span> words:
+            <span class="kw">if</span> word <span class="kw">not</span> <span class="kw">in</span> unique_words:
+                unique_words.<span class="fn">append</span>(word)
+    <span class="cm"># 统计有多少词语</span>
+    word_count = <span class="fn">len</span>(unique_words)
+    <span class="cm"># 构建词表 词语-索引到映射</span>
+    word_2_idx = {word: i <span class="kw">for</span> i, word <span class="kw">in</span> <span class="fn">enumerate</span>(unique_words)}
+    <span class="cm"># 把语料(所有分好词的句子转化成索引)</span>
+    corpus_ids = []
+    <span class="kw">for</span> words <span class="kw">in</span> all_words:
+        <span class="cm"># 把句子中的单词用索引表示</span>
+        temp = []
+        <span class="kw">for</span> word <span class="kw">in</span> words:
+            <span class="cm"># 把句子中的每个词语转化为索引id，把id加到temp list中</span>
+            temp.<span class="fn">append</span>(word_2_idx[word])
+        <span class="cm"># 每行之间加一个空格</span>
+        temp.<span class="fn">append</span>(word_2_idx[<span class="st">' '</span>])
+        corpus_ids.<span class="fn">extend</span>(temp)
+
+    <span class="cm"># 返回：去重后的词语列表unique_words, 词语数量word_count, 词表word_2_idx, 所有转后的语料corpus_ids</span>
+    <span class="kw">return</span> unique_words, word_count, word_2_idx, corpus_ids
+
+<span class="cm"># 2.构建数据集 - 目的是：构建数据加载器对象，思路为：自定义的数据集对象</span>
+<span class="kw">class</span> <span class="fn">LyricsDataset</span>(Dataset):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, corpus_ids, num_chars):
+        <span class="st">"""
+        初始化方法
+        :param corpus_ids: 所有语料的索引
+        :param num_chars: 句子长度
+        """</span>
+        <span class="cm"># 创建变量保存语料索引</span>
+        self.corpus_ids = corpus_ids
+        <span class="cm"># 句子的长度，这里我们人为规定固定句子的长度</span>
+        self.num_chars = num_chars
+
+        <span class="cm"># 总多少词语，不去重</span>
+        self.total_words = <span class="fn">len</span>(self.corpus_ids)
+
+        <span class="cm"># 样本总数量 按照步长为num_chars截取的样本数量</span>
+        self.numbers = self.total_words // self.num_chars
+
+    <span class="cm"># 魔法方法，可以通过len(dataset)获取样本数量</span>
+    <span class="kw">def</span> <span class="fn">__len__</span>(self):
+        <span class="kw">return</span> self.numbers
+
+    <span class="cm"># 魔法方法，可以通过dataset[idx]获取对应样本</span>
+    <span class="kw">def</span> <span class="fn">__getitem__</span>(self, index):
+        <span class="cm"># 先计算句子开始位置，为放置数组越界，做一些限制</span>
+        <span class="cm"># self.total_words - self.num_chars - 1：总词语数量-句子长度-1</span>
+        start = <span class="fn">min</span>(<span class="fn">max</span>(index * self.num_chars, <span class="num">0</span>), self.total_words - self.num_chars - <span class="num">1</span>)
+        <span class="cm"># 计算结束位置</span>
+        end = start + self.num_chars
+        <span class="cm"># 获取输入x</span>
+        x = self.corpus_ids[start:end]
+        <span class="cm"># 获取目标y</span>
+        y = self.corpus_ids[start + <span class="num">1</span>:end + <span class="num">1</span>]
+
+        <span class="kw">return</span> torch.<span class="fn">tensor</span>(x, dtype=torch.long), torch.<span class="fn">tensor</span>(y, dtype=torch.long)
+
+
+<span class="cm"># 3.搭建神经网络</span>
+<span class="kw">class</span> <span class="fn">LyricsGenerator</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, unique_words_count):
+        <span class="cm"># 创建每一层网络</span>
+        <span class="cm"># :param unique_words_count: 去重后的词语数量</span>
+        <span class="fn">super</span>(LyricsGenerator, self).<span class="fn">__init__</span>()
+        <span class="cm"># 创建词嵌入层   嵌入词的数量，嵌入词向量维度</span>
+        self.embedding = nn.<span class="fn">Embedding</span>(unique_words_count, <span class="num">128</span>) <span class="cm"># (batch_size, 句子长度，词向量大小)</span>
+
+        <span class="cm"># 创建循环网络层   输入词向量维度，隐藏层大小，层数，批量先(可以接收batch_size,句子长度，词向量大小)</span>
+        self.rnn = nn.<span class="fn">RNN</span>(input_size=<span class="num">128</span>, hidden_size=<span class="num">256</span>, num_layers=<span class="num">1</span>, batch_first=<span class="kw">True</span>)
+
+        <span class="cm"># 创建全连接层   输入特征数量，输出类别数量</span>
+        self.linear = nn.<span class="fn">Linear</span>(in_features=<span class="num">256</span>, out_features=unique_words_count)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x, hidden):
+        <span class="cm"># 计算embedding</span>
+        embedding = self.<span class="fn">embedding</span>(x)
+        <span class="cm"># rnn计算</span>
+        output, hidden = self.<span class="fn">rnn</span>(embedding, hidden) <span class="cm">#(batch_size, 句子长度，隐藏层大小)</span>
+
+        <span class="cm"># 输出</span>
+        out = self.<span class="fn">linear</span>(output.<span class="fn">reshape</span>(-<span class="num">1</span>, output.shape[-<span class="num">1</span>])) <span class="cm">#(batch_size, 特征数量)</span>
+
+        <span class="cm"># 返回预测输出，当前时刻的隐藏状态</span>
+        <span class="kw">return</span> out, hidden
+
+    <span class="kw">def</span> <span class="fn">init_hidden</span>(self, bs):
+        <span class="cm"># 隐藏状态初始化</span>
+        <span class="cm"># :params bs：batch_size</span>
+        <span class="cm"># return 隐藏状态向量   参数：1层数，2批次大小，3隐藏状态大小</span>
+        <span class="kw">return</span> torch.<span class="fn">zeros</span>(<span class="num">1</span>, bs, <span class="num">256</span>)
+
+<span class="cm"># 4.训练</span>
+<span class="kw">def</span> <span class="fn">train</span>():
+    <span class="cm"># 创建词表 和 用索引表达数据</span>
+    unique_words, word_count, word_2_idx, corpus_ids = <span class="fn">build_vocab</span>()
+    <span class="cm"># 创建数据集 - 数据加载器</span>
+    <span class="cm"># 参数1:语料数据，索引表示；参数2:句子长度</span>
+    dataset = <span class="fn">LyricsDataset</span>(corpus_ids, <span class="num">1</span>)
+    dataloader = <span class="fn">DataLoader</span>(dataset, batch_size=<span class="num">16</span>, shuffle=<span class="kw">True</span>)
+
+    <span class="cm"># 创建模型</span>
+    model = <span class="fn">LyricsGenerator</span>(word_count)
+    <span class="cm"># 损失函数</span>
+    loss_fn = nn.<span class="fn">CrossEntropyLoss</span>()
+    <span class="cm"># 优化器</span>
+    optimizer = optim.<span class="fn">Adam</span>(model.<span class="fn">parameters</span>(), lr=<span class="num">0.001</span>)
+
+    <span class="cm"># 模型训练</span>
+    epochs = <span class="num">20</span>
+    <span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(epochs):
+        total_loss = <span class="num">0.0</span>
+        batch_num = <span class="num">0</span>
+        start_time = time.<span class="fn">time</span>()
+        <span class="kw">for</span> x, y <span class="kw">in</span> dataloader:
+            <span class="cm"># 前向传播</span>
+            <span class="cm"># 初始化隐藏状态   参数1:批次大小，这里用当前样本的批次</span>
+            h0 = model.<span class="fn">init_hidden</span>(x.<span class="fn">size</span>(<span class="num">0</span>))
+            output, hidden = <span class="fn">model</span>(x, h0) <span class="cm"># (batch_size, unique_words_count)</span>
+            <span class="cm"># 计算损失</span>
+            loss = <span class="fn">loss_fn</span>(output, y.<span class="fn">reshape</span>(-<span class="num">1</span>))
+            <span class="cm"># 梯度清零</span>
+            optimizer.<span class="fn">zero_grad</span>()
+            <span class="cm"># 反向传播</span>
+            loss.<span class="fn">backward</span>()
+            <span class="cm"># 优化器更新</span>
+            optimizer.<span class="fn">step</span>()
+
+            <span class="cm"># 记录过程</span>
+            total_loss += loss.<span class="fn">item</span>()
+            batch_num += <span class="num">1</span>
+        <span class="fn">print</span>(f<span class="st">"训练集第{epoch + 1}轮，总损失：{total_loss / batch_num:.4f}, 耗时：{time.time() - start_time:.2f}s"</span>)
+    <span class="cm">#保存模型</span>
+    torch.<span class="fn">save</span>(model.<span class="fn">state_dict</span>(), <span class="st">"../model/lyrics_generator.pth"</span>)
+
+<span class="cm"># 5.预测评估</span>
+<span class="cm"># 参数1:开始词，参数2:句子长度</span>
+<span class="kw">def</span> <span class="fn">evaluate</span>(start_word, sentence_len):
+    <span class="cm"># 构建词典</span>
+    unique_words, word_count, word_2_idx, corpus_ids = <span class="fn">build_vocab</span>()
+    <span class="cm"># 创建模型对象</span>
+    model = <span class="fn">LyricsGenerator</span>(word_count)
+    <span class="cm"># 加载模型参数</span>
+    model.<span class="fn">load_state_dict</span>(torch.<span class="fn">load</span>(<span class="st">"../model/lyrics_generator.pth"</span>))
+    <span class="cm"># start_word转化成索引</span>
+    start_word_idx = word_2_idx[start_word]
+    <span class="cm"># 创建变量，记录生成的词语索引</span>
+    generated_sentence = [start_word_idx]
+    <span class="cm"># 预测：生成下一个词语，循环预测下一个词语</span>
+    <span class="cm"># 初始化隐藏状态</span>
+    hidden = model.<span class="fn">init_hidden</span>(<span class="num">1</span>)
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(sentence_len):
+        <span class="cm"># 参数1:输入数据 形状（样本数量，句子长度） 参数2:隐藏状态</span>
+        output, hidden = <span class="fn">model</span>(torch.<span class="fn">tensor</span>([[start_word_idx]]), hidden)
+        <span class="cm"># 计算预测目标</span>
+        start_word_idx = torch.<span class="fn">argmax</span>(output).<span class="fn">item</span>()
+        <span class="cm"># 添加到生成的句子中</span>
+        generated_sentence.<span class="fn">append</span>(start_word_idx)
+
+    <span class="cm"># 打印</span>
+    <span class="kw">for</span> start_word_idx <span class="kw">in</span> generated_sentence:
+        <span class="fn">print</span>(unique_words[start_word_idx], end=<span class="st">""</span>)
+
+
+<span class="kw">if</span> __name__ == <span class="st">'__main__'</span>:
+    unique_words, word_count, word_2_idx, corpus_ids = <span class="fn">build_vocab</span>()
+    <span class="cm"># print(f"去重后的词语：{unique_words}")</span>
+    <span class="cm"># print(f"词语数量：{word_count}")</span>
+    <span class="cm"># print(f"词表：{word_2_idx}")</span>
+    <span class="cm"># print(f"所有句子的语料：{corpus_ids[:]}")</span>
+
+    <span class="cm"># 创建数据集 所有语料的索引，假设固定的句子长度</span>
+    dataset = <span class="fn">LyricsDataset</span>(corpus_ids, <span class="num">1</span>)
+    <span class="cm"># print(f"数据集大小：{len(dataset)}")</span>
+    <span class="cm"># print(dataset[9826])</span>
+    <span class="fn">train</span>()
+    <span class="fn">evaluate</span>(<span class="st">"初恋"</span>, <span class="num">30</span>)</pre>
+  </div>
+
+</main>
+</body>
+</html>
