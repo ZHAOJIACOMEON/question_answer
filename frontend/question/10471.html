@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRU模型API是什么？</title>
+<style>
+  :root{--card:#fff;--ink:#1f1f1c;--ink-2:#6b6b64;--line:#e6e5df;--brand:#4f46e5;--code-bg:#000;--code-ink:#e2e8f0;--good:#059669;--good-bg:#ecfdf5;--amber:#d97706;--amber-bg:#fffbeb;}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;}
+  p{margin:6px 0;font-size:12.5px;color:var(--ink-2);}
+  p b{color:var(--ink);}
+  code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11.5px;}
+  pre.code{margin:8px 0 0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;overflow:auto;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.6;}
+  pre.code .fn{color:#7dd3fc;} pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .kw{color:#c084fc;}
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .box{border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink-2);}
+  .box.good{background:var(--good-bg);} .box.warn{background:var(--amber-bg);}
+  .box .t{font-size:12.5px;font-weight:700;margin-bottom:4px;}
+  .box.good .t{color:var(--good);} .box.warn .t{color:var(--amber);}
+  .box ol{margin:0;padding-left:18px;} .box li{margin:2px 0;}
+  @media(max-width:600px){.two{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h3 class="sec-h">GRU模型API是什么？</h3>
+    <p><code>nn.GRU</code> 与 <code>nn.RNN</code> 用法相同，只是<b>没有细胞状态</b>，只传/只返回隐藏状态 <code>h</code>。</p>
+<pre class="code"><span class="cm">#参数1:  批次大小， 参数2: 句子长度， 参数3: 输入维度大小</span>
+x = torch.<span class="fn">randn</span>(<span class="num">2</span>, <span class="num">20</span>, <span class="num">4</span>)
+
+<span class="cm">#隐藏状态</span>
+<span class="cm">#参数1: 层数， 参数2: 批次大小，  参数3: 隐藏状态大小</span>
+h0 = torch.<span class="fn">zeros</span>(<span class="num">1</span>, <span class="num">2</span>, <span class="num">5</span>)
+
+<span class="cm">#创建模型对象</span>
+<span class="cm">#参数1: 输入数据维度，  参数2:  隐藏状态维度， 参数3: 层数，  参数4:  批次优先</span>
+rnn = nn.<span class="fn">GRU</span>(input_size=<span class="num">4</span>, hidden_size=<span class="num">5</span>, num_layers=<span class="num">1</span>, batch_first=<span class="kw">True</span>)
+
+<span class="cm">#语法糖</span>
+output, hidden = <span class="fn">rnn</span>(x)</pre>
+  </div>
+
+  <div class="card">
+    <h3 class="sec-h">GRU 优缺点</h3>
+    <div class="two">
+      <div class="box good"><div class="t">优点</div>
+        <ol><li>和 LSTM 一样，既可处理长序列语义关联，能有效缓解梯度消失和爆炸问题</li><li>关于长序列的处理效果：优于传统 RNN</li><li>关于计算复杂度：比 LSTM 要小</li></ol>
+      </div>
+      <div class="box warn"><div class="t">缺点</div>
+        <ol><li>不能完全解决梯度消失、爆炸的问题</li><li>不能并行计算</li><li>在数据量和模型体量逐步增大的未来，是 RNN 发展的关键瓶颈</li></ol>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

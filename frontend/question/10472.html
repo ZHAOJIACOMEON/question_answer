@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fasttext模型是什么？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--muted:#9a9a92;--line:#ecebe6;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;}
+  main{max-width:1000px;margin:0 auto;}
+  h1{margin:0 0 28px;font-size:22px;font-weight:700;letter-spacing:-.01em;}
+  h1 span{color:var(--accent);}
+  section{margin-top:24px;}
+  h2{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);
+    display:flex;align-items:baseline;gap:8px;}
+  h2 em{font-style:normal;font-size:11px;font-weight:600;color:var(--accent);letter-spacing:.06em;}
+  .rule{height:1px;background:var(--line);margin:0 0 10px;}
+  p,li{margin:0;font-size:13px;color:var(--ink-2);}
+  ul{margin:0;padding:0;list-style:none;}
+  li{position:relative;padding-left:16px;margin:5px 0;}
+  li::before{content:"";position:absolute;left:0;top:.72em;width:4px;height:4px;border-radius:50%;background:#c7c6be;}
+  strong{color:var(--ink);font-weight:600;}
+  .key{background:var(--tint);color:var(--accent);padding:0 4px;border-radius:3px;font-weight:600;}
+  .term{font-family:"SF Mono",Menlo,monospace;font-size:11.5px;color:var(--ink);}
+  .lead{margin-top:10px;font-size:13.5px;color:var(--ink);}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h2><em>01</em> 简介</h2>
+    <div class="rule"></div>
+    <ul>
+      <li>自然语言处理（NLP）任务的开源工具包，由 <strong>Facebook AI Research（FAIR）</strong> 开发</li>
+      <li>广泛用于情感分析、文本分类、命名实体识别、机器翻译等任务</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><em>02</em> 主要作用</h2>
+    <div class="rule"></div>
+    <ul>
+      <li><span class="key">进行文本分类</span></li>
+      <li><span class="key">训练词向量</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><em>03</em> 工具包优势</h2>
+    <div class="rule"></div>
+    <p class="lead">正如其名，在保持较高精度的情况下，<span class="key">快速地进行训练和预测</span>是 fasttext 的最大优势。</p>
+  </section>
+
+  <section>
+    <h2><em>04</em> 优势原因</h2>
+    <div class="rule"></div>
+    <ul>
+      <li>内含的 fasttext 模型，<strong>模型结构简单</strong></li>
+      <li>训练词向量时，<strong>使用层次 softmax 结构</strong>，提升超多类别下的模型性能</li>
+      <li><strong>采用负采样</strong>（<span class="term">negative sampling</span>），每次训练仅更新一小部分权重，降低梯度下降过程中的计算量</li>
+      <li>模型过于简单、无法捕捉词序特征，<strong>可采用 n-gram 特征提取文本特征</strong>以弥补模型缺陷、提升精度</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

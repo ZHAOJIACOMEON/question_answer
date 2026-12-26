@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>说一说RNN内部结构?</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --good:#059669; --good-bg:#ecfdf5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .flow svg{display:block;width:100%;height:auto;}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+</style>
+</head>
+<body>
+<main>
+  <!-- 一个时间步的结构体 -->
+  <div class="card tight">
+    <h3 class="sec-h">说一说 RNN 内部结构<span class="tag">一个时间步：2 进 → 融合 → 线性层 → tanh → 2 出</span></h3>
+    <p class="lead">把 RNN 沿时间展开后，<b>每个时间步都是同一个「结构体」</b>：它同时收下<b>上一步的隐藏层输出 <code>h(t-1)</code></b> 和<b>本步输入 <code>x(t)</code></b>，在结构体里<b>融合</b>到一起，过<b>一个全连接层（线性层）</b>，再用 <b>tanh</b> 激活；最后分出<b>两个输出</b> —— 一路给下一步当隐藏层输入 <code>h(t)</code>，一路作为当前时间步的输出。</p>
+    <div class="flow">
+      <svg viewBox="0 0 940 224" role="img" aria-label="单个时间步的 RNN 内部结构：两个输入 h(t-1) 和 x(t) 融合，经过全连接层线性层与 tanh 激活，产生两个输出 h(t) 和当前时间步输出 x(t+1)，h(t) 传给下一时间步">
+        <defs>
+          <marker id="ar64c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+          <marker id="ar64p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/>
+          </marker>
+        </defs>
+        <g font-family="PingFang SC,Microsoft YaHei,sans-serif" text-anchor="middle">
+          <text x="88" y="20" font-size="11" font-weight="700" fill="#6b6b64">① 2 个输入</text>
+          <text x="470" y="20" font-size="11" font-weight="700" fill="#d97706">② 融合 → 线性层 → tanh</text>
+          <text x="844" y="20" font-size="11" font-weight="700" fill="#4f46e5">③ 2 个输出</text>
+
+          <!-- 输入 x(t) 与 h(t-1) -->
+          <rect x="16" y="46" width="144" height="40" rx="7" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="88" y="63" font-family="Menlo,monospace" font-size="11.5" font-weight="700" fill="#0891b2">x(t)</text>
+          <text x="88" y="78" font-size="10" fill="#6b6b64">当前时间步的输入</text>
+
+          <rect x="16" y="122" width="144" height="40" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="88" y="139" font-family="Menlo,monospace" font-size="11.5" font-weight="700" fill="#4f46e5">h(t-1)</text>
+          <text x="88" y="154" font-size="10" fill="#6b6b64">上一步的隐层输出</text>
+
+          <path d="M 162 66 L 190 66 L 190 100 L 214 100" fill="none" stroke="#9b9b92" stroke-width="1.5" marker-end="url(#ar64c)"/>
+          <path d="M 162 142 L 190 142 L 190 108 L 214 108" fill="none" stroke="#9b9b92" stroke-width="1.5" marker-end="url(#ar64c)"/>
+
+          <!-- 融合 -->
+          <rect x="218" y="78" width="118" height="52" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+          <text x="277" y="100" font-size="11.5" font-weight="700" fill="#d97706">融合</text>
+          <text x="277" y="117" font-size="10" fill="#6b6b64">拼到一起</text>
+          <line x1="338" y1="104" x2="372" y2="104" stroke="#9b9b92" stroke-width="1.5" marker-end="url(#ar64c)"/>
+
+          <!-- 全连接层 -->
+          <rect x="376" y="78" width="164" height="52" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="458" y="100" font-size="11.5" font-weight="700" fill="#4f46e5">全连接层</text>
+          <text x="458" y="117" font-size="10" fill="#6b6b64">线性层</text>
+          <line x1="542" y1="104" x2="576" y2="104" stroke="#9b9b92" stroke-width="1.5" marker-end="url(#ar64c)"/>
+
+          <!-- tanh -->
+          <rect x="580" y="78" width="120" height="52" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+          <text x="640" y="100" font-family="Menlo,monospace" font-size="14" font-weight="700" fill="#d97706">tanh</text>
+          <text x="640" y="117" font-size="10" fill="#6b6b64">激活函数</text>
+          <line x1="702" y1="104" x2="736" y2="104" stroke="#9b9b92" stroke-width="1.5" marker-end="url(#ar64c)"/>
+
+          <!-- 分叉成两个输出 -->
+          <path d="M 740 104 L 740 66 L 764 66" fill="none" stroke="#4f46e5" stroke-width="1.6" marker-end="url(#ar64p)"/>
+          <rect x="768" y="46" width="156" height="40" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="846" y="63" font-family="Menlo,monospace" font-size="11.5" font-weight="700" fill="#4f46e5">h(t)</text>
+          <text x="846" y="78" font-size="10" fill="#6b6b64">该时间步隐藏层输出</text>
+
+          <path d="M 740 104 L 740 142 L 764 142" fill="none" stroke="#9b9b92" stroke-width="1.5" marker-end="url(#ar64c)"/>
+          <rect x="768" y="122" width="156" height="40" rx="7" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="846" y="139" font-size="11" font-weight="700" fill="#0891b2">当前时间步输出</text>
+          <text x="846" y="154" font-family="Menlo,monospace" font-size="10" fill="#6b6b64">x(t+1)</text>
+        </g>
+        <text x="16" y="198" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="11" font-weight="700" fill="#4f46e5">把 h(t) 接到下一个时间步当 h(t-1)，同一套结构体反复跑 —— 这就是「循环」</text>
+        <text x="16" y="216" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="10.5" fill="#6b6b64">④ 编程对应：<tspan font-family="Menlo,monospace" fill="#4f46e5">input / output / h_0 / h_n</tspan> 见下表</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 四条答案逐条对照 -->
+  <div class="card tight">
+    <h3 class="sec-h">四条答案逐条对照<span class="tag">课堂原话 · 按执行顺序记</span></h3>
+    <table>
+      <tr><th style="width:8%">序号</th><th style="width:52%">课堂答案</th><th>画面里对应什么</th></tr>
+      <tr><td><b>1</b></td><td>每个时间步有 <b>2 个输入</b>：<code>h(t-1)</code> 上一时间步的隐层输出，<code>x(t)</code> 当前时间步的输入</td><td>图左侧一紫一青两条线，同时进结构体</td></tr>
+      <tr><td><b>2</b></td><td>进入 RNN 结构体后，会<b>「融合」</b>到一起，通过<b>一个全连接层（线性层）</b>，再使用 <b>tanh</b> 作为激活函数</td><td>图中间三步串联：融合 → 线性层 → tanh</td></tr>
+      <tr><td><b>3</b></td><td>每个时间步 <b>2 个输出</b>：<code>h(t)</code> 该时间步的隐藏层输出（下个时间步的隐藏层输入），<code>x(t+1)</code> 当前时间步的输出</td><td>图右侧上下分叉，<code>h(t)</code> 往下一步传</td></tr>
+      <tr><td><b>4</b></td><td>编程符号：<code>input</code>, <code>output</code>, <code>h_0</code>, <code>h_n</code></td><td>见下面「编程符号对照」表</td></tr>
+    </table>
+    <p class="note"><b>别混：</b>第 2 条里的「全连接层（线性层）」是 <b>RNN 结构体内部</b>做融合变换用的那一层，不是模型最后的输出层。</p>
+  </div>
+
+  <!-- 编程符号 -->
+  <div class="card tight">
+    <h3 class="sec-h">编程符号怎么对应结构里的量<span class="tag">input, output, h_0, h_n · 形状沿用 10463 的课堂例子</span></h3>
+    <table>
+      <tr><th style="width:16%">符号</th><th style="width:48%">在 RNN 结构里对应</th><th>课堂张量形状（<code>batch_first=True</code>）</th></tr>
+      <tr><td><code>input</code></td><td>送进结构体的<b>数据端输入</b>，即各时间步的 <code>x(t)</code> 排成的序列</td><td><code>(3, 6, 4)</code>：batch 3，句长 6，输入维度 4</td></tr>
+      <tr><td><code>h_0</code></td><td><b>第 1 个时间步的 <code>h(t-1)</code></b>，即初始隐藏状态，课堂用全 0</td><td><code>(1, 3, 5)</code>：层数 1，batch 3，隐藏维度 5</td></tr>
+      <tr><td><code>output</code></td><td><b>所有时间步</b>经结构体算出的隐藏层输出（每一步的 <code>h(t)</code> / 当前步输出）</td><td><code>(3, 6, 5)</code>：batch 3，句长 6，隐藏维度 5</td></tr>
+      <tr><td><code>h_n</code></td><td><b>最后一个时间步</b>的 <code>h(t)</code>（n = 最后一步）</td><td><code>(1, 3, 5)</code>：层数 1，batch 3，隐藏维度 5</td></tr>
+    </table>
+    <p class="note"><b>一句话分清 output 和 h_n：</b><code>output</code> 管「每一步」，<code>h_n</code> 管「最后一步」（详见 <b>10463</b>）；而 <code>h_n</code> 接给下一个时间步，就又成了 <code>h(t-1)</code>。</p>
+  </div>
+</main>
+</body>
+</html>

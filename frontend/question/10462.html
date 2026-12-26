@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RNN网络结构特点是什么？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --good:#059669; --good-bg:#ecfdf5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .flow svg{display:block;width:100%;height:auto;}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;}
+  .box{border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--ink-2);line-height:1.55;}
+  .box.brand{background:var(--brand-bg);} .box.cyan{background:var(--cyan-bg);}
+  .box .t{font-size:12.5px;font-weight:700;margin-bottom:3px;}
+  .box.brand .t{color:var(--brand);} .box.cyan .t{color:var(--cyan);}
+  .box b{color:var(--ink);}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 三层结构 + 时间轴展开图 -->
+  <div class="card tight">
+    <h3 class="sec-h">RNN 网络结构特点<span class="tag">三层组成 + 时间步之间首尾相接</span></h3>
+    <p class="lead">RNN 由<b>输入层、隐藏层、输出层</b>组成。沿时间轴展开后，每个时间步都有<b>两个输入、两个输出</b>；<b>上一时间步的隐藏层输出，直接作为下一时间步的隐藏层输入</b> —— 像接力跑里一路传下去的笔记本，把前面读过的内容带到下一棒。</p>
+    <div class="flow">
+      <svg viewBox="0 0 940 280" role="img" aria-label="RNN 沿时间轴展开的结构：每个时间步有数据输入 x 和隐藏层输入 h 两个输入，数据输出 y 和隐藏层输出 h 两个输出，上一步隐藏层输出传给下一步">
+        <defs>
+          <marker id="ar62u" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+          <marker id="ar62p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/>
+          </marker>
+        </defs>
+        <!-- 图例 -->
+        <rect x="110" y="6" width="12" height="12" rx="3" fill="#ecfeff" stroke="#a5f3fc"/>
+        <text x="128" y="16" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="10.5" fill="#0891b2">数据端（输入层 / 输出层）</text>
+        <rect x="366" y="6" width="12" height="12" rx="3" fill="#eef2ff" stroke="#c7d2fe"/>
+        <text x="384" y="16" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="10.5" fill="#4f46e5">隐藏层（记忆一路往后传）</text>
+
+        <!-- 左侧三层位置 -->
+        <g font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="10.5" fill="#9b9b92">
+          <text x="8" y="53">输出层</text>
+          <text x="8" y="129">隐藏层</text>
+          <text x="8" y="209">输入层</text>
+        </g>
+        <g font-family="PingFang SC,Microsoft YaHei,sans-serif" text-anchor="middle">
+          <!-- 时间步 t-1 (cx=250) -->
+          <text x="250" y="246" font-size="10.5" fill="#6b6b64">时间步 t-1</text>
+          <rect x="220" y="32" width="60" height="32" rx="6" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="250" y="52" font-family="Menlo,monospace" font-size="11" fill="#0891b2">y(t-1)</text>
+          <line x1="250" y1="104" x2="250" y2="68" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar62u)"/>
+          <rect x="198" y="104" width="104" height="44" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="250" y="122" font-size="11.5" font-weight="700" fill="#4f46e5">隐藏层</text>
+          <text x="250" y="139" font-family="Menlo,monospace" font-size="10.5" fill="#6b6b64">h(t-1)</text>
+          <line x1="250" y1="184" x2="250" y2="152" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar62u)"/>
+          <rect x="220" y="188" width="60" height="32" rx="6" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="250" y="208" font-family="Menlo,monospace" font-size="11" fill="#0891b2">x(t-1)</text>
+
+          <!-- 时间步 t (cx=480) -->
+          <text x="480" y="246" font-size="10.5" fill="#6b6b64">时间步 t</text>
+          <rect x="450" y="32" width="60" height="32" rx="6" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="480" y="52" font-family="Menlo,monospace" font-size="11" fill="#0891b2">y(t)</text>
+          <line x1="480" y1="104" x2="480" y2="68" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar62u)"/>
+          <rect x="428" y="104" width="104" height="44" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="480" y="122" font-size="11.5" font-weight="700" fill="#4f46e5">隐藏层</text>
+          <text x="480" y="139" font-family="Menlo,monospace" font-size="10.5" fill="#6b6b64">h(t)</text>
+          <line x1="480" y1="184" x2="480" y2="152" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar62u)"/>
+          <rect x="450" y="188" width="60" height="32" rx="6" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="480" y="208" font-family="Menlo,monospace" font-size="11" fill="#0891b2">x(t)</text>
+
+          <!-- 时间步 t+1 (cx=710) -->
+          <text x="710" y="246" font-size="10.5" fill="#6b6b64">时间步 t+1</text>
+          <rect x="680" y="32" width="60" height="32" rx="6" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="710" y="52" font-family="Menlo,monospace" font-size="11" fill="#0891b2">y(t+1)</text>
+          <line x1="710" y1="104" x2="710" y2="68" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar62u)"/>
+          <rect x="658" y="104" width="104" height="44" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="710" y="122" font-size="11.5" font-weight="700" fill="#4f46e5">隐藏层</text>
+          <text x="710" y="139" font-family="Menlo,monospace" font-size="10.5" fill="#6b6b64">h(t+1)</text>
+          <line x1="710" y1="184" x2="710" y2="152" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar62u)"/>
+          <rect x="680" y="188" width="60" height="32" rx="6" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="710" y="208" font-family="Menlo,monospace" font-size="11" fill="#0891b2">x(t+1)</text>
+
+          <!-- 隐藏层之间的循环传递 -->
+          <line x1="140" y1="126" x2="194" y2="126" stroke="#4f46e5" stroke-width="1.6" marker-end="url(#ar62p)"/>
+          <text x="167" y="116" font-family="Menlo,monospace" font-size="10" fill="#4f46e5">h(t-2)</text>
+          <line x1="302" y1="126" x2="424" y2="126" stroke="#4f46e5" stroke-width="1.6" marker-end="url(#ar62p)"/>
+          <text x="363" y="116" font-family="Menlo,monospace" font-size="10.5" font-weight="700" fill="#4f46e5">h(t-1)</text>
+          <line x1="532" y1="126" x2="654" y2="126" stroke="#4f46e5" stroke-width="1.6" marker-end="url(#ar62p)"/>
+          <text x="593" y="116" font-family="Menlo,monospace" font-size="10.5" font-weight="700" fill="#4f46e5">h(t)</text>
+          <line x1="762" y1="126" x2="816" y2="126" stroke="#4f46e5" stroke-width="1.6" marker-end="url(#ar62p)"/>
+          <text x="789" y="116" font-family="Menlo,monospace" font-size="10" fill="#4f46e5">h(t+1)</text>
+        </g>
+        <text x="110" y="270" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="11" font-weight="700" fill="#4f46e5">紫色这条链：上一步的隐藏层输出 = 下一步的隐藏层输入，这就是 RNN 的「循环」</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 两进两出明细 -->
+  <div class="card tight">
+    <h3 class="sec-h">每个时间步「两进两出」<span class="tag">数据端管当下，隐藏端管传递</span></h3>
+    <table>
+      <tr><th style="width:16%">方向</th><th style="width:20%">端口</th><th style="width:16%">记号</th><th>含义</th></tr>
+      <tr><td><b>输入 ①</b></td><td><b>数据端输入</b></td><td><code>x(t)</code></td><td>当前时间步送进来的真实数据（来自<b>输入层</b>）</td></tr>
+      <tr><td><b>输入 ②</b></td><td><b>隐藏层输入</b></td><td><code>h(t-1)</code></td><td><b>上一时间步的隐藏层输出</b>，相当于带过来的「记忆」</td></tr>
+      <tr><td><b>输出 ①</b></td><td><b>数据端输出</b></td><td><code>y(t)</code></td><td>当前时间步给出的结果（送往<b>输出层</b>）</td></tr>
+      <tr><td><b>输出 ②</b></td><td><b>隐藏层输出</b></td><td><code>h(t)</code></td><td>融合本次输入与旧记忆后的新状态，<b>传给下一时间步</b></td></tr>
+    </table>
+    <div class="grid2">
+      <div class="box cyan"><div class="t">三层组成</div><b>输入层 → 隐藏层 → 输出层</b>；隐藏层在时间轴上反复展开，每一步都接收数据端和上一时刻的隐藏状态。</div>
+      <div class="box brand"><div class="t">记忆口诀</div><b>数据端一进一出（x 进、y 出），隐藏端一进一出（h 进、h 出）</b>；隐藏端那条首尾相接的箭头，就是与普通全连接网络最大的不同。</div>
+    </div>
+    <p class="note"><b>呼应 10461：</b>按输入输出维度分的几类，就看数据端怎么取 —— 比如 <code>N vs N</code> 每个时间步都取 <code>y(t)</code>，<code>N vs 1</code> 只在最后一步取 <code>y(t)</code>，而隐藏层的传递链始终在跑。</p>
+  </div>
+</main>
+</body>
+</html>

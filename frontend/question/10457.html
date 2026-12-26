@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>word2Vec的两种训练词向量方式是什么？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .flow svg{display:block;width:100%;height:auto;}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;overflow:auto;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.5;tab-size:4;}
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+</style>
+</head>
+<body>
+<main>
+  <!-- 一句话回答 -->
+  <div class="card tight">
+    <h3 class="sec-h">word2Vec 的两种训练方式<span class="tag">CBOW 连续词袋 · SkipGram 跳字</span></h3>
+    <p class="lead">都是<b>用一句话里的词去预测另一部分词</b>，无监督地学出词向量：两种方式最终都拿<b>更新后的隐藏层权重矩阵</b>当词向量矩阵——第 i 列就是第 i 个词的词向量。</p>
+  </div>
+
+  <!-- 左右对照画面 -->
+  <div class="card tight">
+    <h3 class="sec-h">方向反过来，就是两种模式<span class="tag">同一句话：我 爱 学 NLP</span></h3>
+    <div class="flow">
+      <svg viewBox="0 4 900 146" role="img" aria-label="CBOW 与 SkipGram 对比：CBOW 由多个上下文词汇聚预测中间词，SkipGram 由中间词发散预测多个上下文词">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+        </defs>
+        <g font-family="PingFang SC,Microsoft YaHei,sans-serif" text-anchor="middle">
+          <text x="225" y="22" font-size="12.5" font-weight="700" fill="#4f46e5">CBOW 连续词袋</text>
+          <text x="225" y="140" font-size="11" fill="#6b6b64">多个上下文 → 预测 1 个中间词</text>
+          <text x="675" y="22" font-size="12.5" font-weight="700" fill="#d97706">SkipGram 跳字</text>
+          <text x="675" y="140" font-size="11" fill="#6b6b64">1 个中间词 → 预测多个上下文</text>
+
+          <!-- CBOW：上排上下文 3 个 -->
+          <rect x="101" y="34" width="72" height="28" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="137" y="53" font-size="11" fill="#0891b2">我</text>
+          <rect x="189" y="34" width="72" height="28" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="225" y="53" font-size="11" fill="#0891b2">爱</text>
+          <rect x="277" y="34" width="72" height="28" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="313" y="53" font-size="11" fill="#0891b2">NLP</text>
+          <path d="M137 64 C137 84, 225 82, 225 90" stroke="#9b9b92" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+          <path d="M225 64 L225 90" stroke="#9b9b92" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+          <path d="M313 64 C313 84, 225 82, 225 90" stroke="#9b9b92" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+          <rect x="165" y="92" width="120" height="30" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="225" y="112" font-size="12" font-weight="700" fill="#4f46e5">学（中间词）</text>
+
+          <!-- SkipGram：上排中间词 1 个 -->
+          <rect x="615" y="34" width="120" height="28" rx="6" fill="#fffbeb" stroke="#fcd34d"/><text x="675" y="53" font-size="12" font-weight="700" fill="#d97706">学（中间词）</text>
+          <path d="M675 64 C675 84, 587 82, 587 90" stroke="#9b9b92" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+          <path d="M675 64 L675 90" stroke="#9b9b92" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+          <path d="M675 64 C675 84, 763 82, 763 90" stroke="#9b9b92" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+          <rect x="551" y="92" width="72" height="28" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="587" y="111" font-size="11" fill="#0891b2">我</text>
+          <rect x="639" y="92" width="72" height="28" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="675" y="111" font-size="11" fill="#0891b2">爱</text>
+          <rect x="727" y="92" width="72" height="28" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="763" y="111" font-size="11" fill="#0891b2">NLP</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 对比表 -->
+  <div class="card tight">
+    <h3 class="sec-h">一表对比<span class="tag">fasttext / gensim 都能切换</span></h3>
+    <table>
+      <tr><th style="width:20%">对比项</th><th style="width:40%">CBOW（连续词袋）</th><th>SkipGram（跳字）</th></tr>
+      <tr><td><b>预测方向</b></td><td>上下文 → 中间词</td><td>中间词 → 上下文</td></tr>
+      <tr><td><b>输入 / 输出</b></td><td>多个上下文词作为输入，输出 1 个中心词</td><td>1 个中心词作为输入，输出多个上下文词</td></tr>
+      <tr><td><b>训练特点</b></td><td>训练更快，高频词效果较好</td><td>训练慢些，对<b>低频词 / 稀有词</b>更友好，语义关系更细</td></tr>
+      <tr><td><b>课堂代码</b></td><td><code>model="cbow"</code></td><td><code>fasttext.train_unsupervised</code> <b>默认</b>（100 维）</td></tr>
+    </table>
+  </div>
+
+  <!-- 课堂代码 -->
+  <div class="card tight">
+    <h3 class="sec-h">课堂代码速查<span class="tag">04-word2vec代码演示.py · 注释原样保留</span></h3>
+<pre class="code"><span class="cm">#导包</span>
+<span class="kw">import</span> fasttext
+
+<span class="cm">    #无监督模式会学习到词语的分布式表示（词向量），默认是skipgram， 100维</span>
+my_model = fasttext.<span class="fn">train_unsupervised</span>(<span class="st">&quot;../data/fil9&quot;</span>)
+
+<span class="cm">    #2. 手动调整参数</span>
+my_model = fasttext.<span class="fn">train_unsupervised</span>(
+        input=<span class="st">&quot;../data/fil9&quot;</span>, <span class="cm">#训练数据</span>
+    input=<span class="st">&quot;../data/fil9&quot;</span>,
+    model=<span class="st">&quot;cbow&quot;</span>, <span class="cm">#词向量模型--》 cbow， skipgram（默认）</span>
+    dim=<span class="num">50</span>,  <span class="cm">#词向量的维度， 默认：100</span>
+    lr=<span class="num">0</span>.<span class="num">01</span>, <span class="cm">#学习率， 默认： 0.1</span>
+    epoch=<span class="num">1</span>, <span class="cm">#训练的轮次， 默认：5</span>
+    thread=<span class="num">10</span>,  <span class="cm">#线程数， 默认： 1</span>
+)</pre>
+  </div>
+</main>
+</body>
+</html>

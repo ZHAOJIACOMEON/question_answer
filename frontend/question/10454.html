@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文本处理的基本方法</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --good:#059669; --good-bg:#ecfdf5;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;}
+  .three .m{background:var(--brand-bg);border-radius:8px;padding:8px 10px;}
+  .three .m:nth-child(2){background:var(--cyan-bg);}
+  .three .m:nth-child(3){background:var(--amber-bg);}
+  .three .m .t{font-size:12.5px;font-weight:700;color:var(--brand);}
+  .three .m:nth-child(2) .t{color:var(--cyan);}
+  .three .m:nth-child(3) .t{color:var(--amber);}
+  .three .m .d{font-size:11.5px;color:var(--ink-2);margin-top:3px;line-height:1.5;}
+  .three .m .d b{color:var(--ink);}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  .note code,.three .m code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .flow svg{display:block;width:100%;height:auto;}
+  pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;overflow:auto;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.5;tab-size:4;}
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  @media(max-width:760px){.three{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 三个基本方法 -->
+  <div class="card tight">
+    <h3 class="sec-h">文本处理的基本方法<span class="tag">分词 · 命名实体 · 词性标注</span></h3>
+    <div class="three">
+      <div class="m"><div class="t">① 分词</div><div class="d">把句子切成<b>词</b>（语义最小单位）。中文用 <code>jieba.lcut</code>，英文按空格切。</div></div>
+      <div class="m"><div class="t">② 命名实体识别 NER</div><div class="d">找出<b>人名 / 地名 / 机构名</b>等专有名词，也是理解文本的基础单元。</div></div>
+      <div class="m"><div class="t">③ 词性标注 POS</div><div class="d">按语法特征给<b>每个词</b>贴标签：名词 <code>n</code>、动词 <code>v</code>、地名 <code>ns</code>、人名 <code>nr</code>…</div></div>
+    </div>
+    <p class="note"><b>jieba 分词 API 速查：</b><code>cut</code> 返回生成器（省内存、只能读一次），<code>lcut</code> 直接返回列表；<code>cut_all=False</code> 精确 / <code>True</code> 全模式，<code>lcut_for_search</code> 搜索引擎模式；繁体直接切，生僻词用 <code>load_userdict</code> 加载自定义词典。</p>
+  </div>
+
+  <!-- 同一句话看三种结果 -->
+  <div class="card tight">
+    <h3 class="sec-h">一句话看懂三者关系<span class="tag">课堂例句 · 02-NER和POS讲解.py</span></h3>
+    <div class="flow">
+      <svg viewBox="0 4 900 100" role="img" aria-label="分词、词性标注与命名实体识别的对照：先切词，再给每个词标词性，最后挑出实体">
+        <g font-family="PingFang SC,Microsoft YaHei,sans-serif" text-anchor="middle">
+          <text x="34" y="26" font-size="11.5" font-weight="700" fill="#6b6b64">分 词</text>
+          <text x="34" y="60" font-size="11.5" font-weight="700" fill="#6b6b64">词 性</text>
+          <text x="34" y="92" font-size="11.5" font-weight="700" fill="#6b6b64">实 体</text>
+
+          <!-- 行1 分词 + 行2 词性：11 个连续词块 -->
+          <g>
+            <rect x="76" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="111.5" y="26" font-size="11" fill="#1f1f1c">前天</text>
+            <rect x="149" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="184.5" y="26" font-size="11" fill="#1f1f1c">我们</text>
+            <rect x="222" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="257.5" y="26" font-size="11" fill="#1f1f1c">学习</text>
+            <rect x="295" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="330.5" y="26" font-size="11" fill="#1f1f1c">了</text>
+            <rect x="368" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="403.5" y="26" font-size="11" fill="#1f1f1c">用</text>
+            <rect x="441" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="476.5" y="26" font-size="10" fill="#1f1f1c">循环神经网络</text>
+            <rect x="514" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="549.5" y="26" font-size="11" fill="#1f1f1c">来</text>
+            <rect x="587" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="622.5" y="26" font-size="11" fill="#1f1f1c">生成</text>
+            <rect x="660" y="10" width="71" height="24" rx="5" fill="#fffbeb" stroke="#fcd34d"/>
+            <text x="695.5" y="26" font-size="11" font-weight="700" fill="#d97706">周杰伦</text>
+            <rect x="733" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="768.5" y="26" font-size="11" fill="#1f1f1c">的</text>
+            <rect x="806" y="10" width="71" height="24" rx="5" fill="#f1f1ee" stroke="#d5d5cf"/>
+            <text x="841.5" y="26" font-size="11" fill="#1f1f1c">歌词</text>
+          </g>
+          <g>
+            <rect x="76" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="111.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">t</text>
+            <rect x="149" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="184.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">r</text>
+            <rect x="222" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="257.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">v</text>
+            <rect x="295" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="330.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">u</text>
+            <rect x="368" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="403.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">p</text>
+            <rect x="441" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="476.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">n</text>
+            <rect x="514" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="549.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">v</text>
+            <rect x="587" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="622.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">v</text>
+            <rect x="660" y="40" width="71" height="22" rx="5" fill="#fffbeb" stroke="#fcd34d"/><text x="695.5" y="55" font-size="10.5" font-weight="700" font-family="Menlo,monospace" fill="#d97706">nr</text>
+            <rect x="733" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="768.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">u</text>
+            <rect x="806" y="40" width="71" height="22" rx="5" fill="#fafaf8" stroke="#e6e5df"/><text x="841.5" y="55" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">n</text>
+          </g>
+          <!-- 行3 命名实体：课堂例句中的实体 -->
+          <rect x="76" y="72" width="96" height="24" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="124" y="88" font-size="10.5" font-weight="700" fill="#0891b2">中国 · 地名 ns</text>
+          <rect x="180" y="72" width="96" height="24" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="228" y="88" font-size="10.5" font-weight="700" fill="#0891b2">北京 · 地名 ns</text>
+          <rect x="284" y="72" width="124" height="24" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="346" y="88" font-size="10.5" font-weight="700" fill="#0891b2">天安门 · 地名 ns</text>
+          <rect x="416" y="72" width="124" height="24" rx="5" fill="#fffbeb" stroke="#fcd34d"/><text x="478" y="88" font-size="10.5" font-weight="700" fill="#d97706">周杰伦 · 人名 nr</text>
+          <text x="560" y="88" font-size="10.5" fill="#9b9b92" text-anchor="start">← 只挑专有名词，不标"学习 / 歌词"这类普通词</text>
+        </g>
+      </svg>
+    </div>
+    <p class="note"><b>记忆口诀：</b>分词先切开 → POS 给每个词贴词性标签 → NER 从词里挑出专有名词。课堂例句"中国的首都是北京……周杰伦的歌词"里，<code>中国 / 北京 / 天安门</code> 是地名 <code>ns</code>，<code>周杰伦</code> 是人名 <code>nr</code>。</p>
+  </div>
+
+  <!-- 课堂代码：原注释保留 -->
+  <div class="card tight">
+    <h3 class="sec-h">课堂代码<span class="tag">02-NER和POS讲解.py · 原注释保留</span></h3>
+<pre class="code"><span class="cm">&quot;&quot;&quot;
+案例:
+    代码演示 POS(词性标注)
+
+名词解释:
+    NER(命名实体识别, Named Entity Recognition), 就是识别出一段文本中可能存在的&lt;&lt;命名实体&gt;&gt;
+        命名实体:
+            人名, 地名, 机构名等专有名词 -&gt; 命名实体
+        作用:
+            和词汇一样, 也是人类理解文本的 基础单元.
+            后续我们NLP的第1个项目, 就是NERT, 后续详解, 目前了解概念即可.
+
+    POS(词性标注, Part Of Speech Tagging), 语言中对词的一种分类方法.
+        以 语法特征 为主要依据, 兼顾词汇意义对词进行划分 词性, 例如: 名词, 动词, 形容词...
+        大白话:
+            POS(词性标注) = 标注出一段文本中 每个词汇的 词性.
+
+常见词性标记
+标记	含义	例子
+n	名词	公司、程序员
+nr	人名	周杰伦
+ns	地名	北京
+nt	机构名	清华大学
+nz	其他专名	传智、黑马
+v	动词	是、有、学习
+a	形容词	美丽、快速
+m	数词	一、三
+q	量词	个、家
+d	副词	很、非常
+p	介词	在、从
+c	连词	和、但是
+u	助词	的、了
+x	标点符号	，。！
+eng	英文	hello
+m	数词	100
+&quot;&quot;&quot;</span>
+<span class="kw">import</span> jieba
+<span class="cm">#导包</span>
+<span class="kw">import</span> jieba.posseg <span class="kw">as</span> pseg
+
+
+<span class="cm">#创建句子</span>
+content = <span class="st">&quot;中国的首都是北京， 我爱北京天安门。前天我们学习了用循环神经网络来生成周杰伦的歌词。 Hello World&quot;</span>
+
+<span class="cm">#todo 词性标注</span>
+<span class="cm">#参数： 要切分和标注的内容</span>
+result = pseg.<span class="fn">lcut</span>(content)
+
+<span class="cm">#todo 打印结果</span>
+<span class="fn">print</span>(result)
+</pre>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LSTM模型API是什么？</title>
+<style>
+  :root{--card:#fff;--ink:#1f1f1c;--ink-2:#6b6b64;--line:#e6e5df;--brand:#4f46e5;--code-bg:#000;--code-ink:#e2e8f0;}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;}
+  p{margin:6px 0;font-size:12.5px;color:var(--ink-2);}
+  p b{color:var(--ink);}
+  code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11.5px;}
+  pre.code{margin:8px 0 0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;overflow:auto;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.6;}
+  pre.code .fn{color:#7dd3fc;} pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .kw{color:#c084fc;}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h3 class="sec-h">LSTM模型API是什么？</h3>
+    <p><code>nn.LSTM</code> 比 <code>nn.RNN</code> 多一个<b>细胞状态</b>：初始化多传 <code>c0</code>，调用时传 <code>(h0, c0)</code>，返回多一个 <code>cn</code>。</p>
+<pre class="code"><span class="cm">#参数1: 批次大小，  参数2:  句子长度（时间步）， 参数3: 输入维度</span>
+x = torch.<span class="fn">randn</span>(<span class="num">1</span>, <span class="num">6</span>, <span class="num">4</span>)
+
+<span class="cm">#隐藏状态，细胞状态</span>
+<span class="cm">#参数1: 层数， 参数2: 批次大小，  参数3: 隐藏维度大小</span>
+h0 = torch.<span class="fn">zeros</span>(<span class="num">1</span>, <span class="num">1</span>, <span class="num">5</span>)
+c0 = torch.<span class="fn">zeros</span>(<span class="num">1</span>, <span class="num">1</span>, <span class="num">5</span>)
+
+<span class="cm">#创建lstm结构对象</span>
+<span class="cm">#参数1： 输入数据维度， 参数2: 隐藏状态数据维度， 参数3:  层数， 参数4:  是否批次优先</span>
+lstm = nn.<span class="fn">LSTM</span>(input_size=<span class="num">4</span>, hidden_size=<span class="num">5</span>, num_layers=<span class="num">1</span>, batch_first=<span class="kw">True</span>)
+
+<span class="cm">#输入 参数1: 输入数据，  参数2: tuple， 包括 隐藏状态， 细胞状态</span>
+<span class="cm">#输出：output： 所有时间步最后一层的隐藏状态</span>
+<span class="cm">#hn： 所有层最后一个时间步的隐藏状态</span>
+<span class="cm">#cn： 所有层最后一个时间步的细胞状态</span>
+output, (hn, cn) = <span class="fn">lstm</span>(x, (h0, c0))</pre>
+  </div>
+</main>
+</body>
+</html>

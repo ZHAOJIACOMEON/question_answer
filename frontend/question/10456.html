@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如何做分词？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:1000px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;}
+  .three .m{background:var(--brand-bg);border-radius:8px;padding:8px 10px;}
+  .three .m:nth-child(2){background:var(--cyan-bg);}
+  .three .m:nth-child(3){background:var(--amber-bg);}
+  .three .m .t{font-size:12.5px;font-weight:700;color:var(--brand);}
+  .three .m:nth-child(2) .t{color:var(--cyan);}
+  .three .m:nth-child(3) .t{color:var(--amber);}
+  .three .m .d{font-size:11.5px;color:var(--ink-2);margin-top:3px;line-height:1.5;}
+  .three .m .d b{color:var(--ink);}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;overflow:auto;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.5;tab-size:4;}
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  @media(max-width:760px){.three{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 分词怎么做 -->
+  <div class="card tight">
+    <h3 class="sec-h">如何做分词？<span class="tag">把句子切成"词"，词是语义理解的最小单位</span></h3>
+    <div class="three">
+      <div class="m"><div class="t">① 选分词器</div><div class="d"><b>jieba</b> 最常用；还有 SnowNLP（概率算法）、pyltp（哈工大）、THULAC（清华）、ik（ElasticSearch）。</div></div>
+      <div class="m"><div class="t">② 选模式</div><div class="d"><b>精确 / 全模式 / 搜索引擎</b>三种，本质就是<b>分词粒度</b>不同。</div></div>
+      <div class="m"><div class="t">③ 取结果</div><div class="d"><code>cut</code> 返回<b>生成器</b>（省内存、只能读一次，用 <code>next</code> 或 <code>list</code>）；<code>lcut</code> 直接返回<b>列表</b>。</div></div>
+    </div>
+  </div>
+
+  <!-- jieba 三种模式 + 扩展 -->
+  <div class="card tight">
+    <h3 class="sec-h">jieba 三种模式与扩展<span class="tag">精确 · 全 · 搜索引擎</span></h3>
+    <table>
+      <tr><th style="width:22%">模式</th><th>API</th></tr>
+      <tr><td><b>精确模式</b>（默认）</td><td><code>jieba.cut(s, cut_all=False)</code> / <code>jieba.lcut(s)</code></td></tr>
+      <tr><td><b>全模式</b></td><td><code>jieba.cut(s, cut_all=True)</code> / <code>jieba.lcut(s, True)</code></td></tr>
+      <tr><td><b>搜索引擎模式</b></td><td><code>jieba.cut_for_search(s)</code> / <code>jieba.lcut_for_search(s)</code></td></tr>
+    </table>
+    <p class="note"><b>匹配差异举例：</b>搜"黑马程序"时，精确模式把文档切成 ('黑马','程序员') → 整词对不上、匹配失败；搜索引擎模式补出 ('黑马','程序','员') → 命中"程序""员"，<b>提高召回率</b>。<b>两个扩展：</b>繁体文本直接 <code>lcut</code>；生僻词或特殊词组用 <code>jieba.load_userdict("...txt")</code> 补进词典，让切分按自定义词走，词典每行「词语　词频(可省略)　词性(可省略)」空格隔开、顺序不可颠倒。</p>
+  </div>
+
+  <!-- 课堂代码 -->
+  <div class="card tight">
+    <h3 class="sec-h">课堂代码速查<span class="tag">01-Jieba分词器详解.py · 注释原样保留</span></h3>
+<pre class="code">
+<span class="kw">import</span> jieba
+
+<span class="cm">#jieba精确分词模式， 适用于： 文本分析， 自然语言处理</span>
+result1 = jieba.<span class="fn">cut</span>(<span class="st">&quot;传智教育是一家上市公司, 旗下有黑马程序员品牌.&quot;</span>, cut_all=False)
+<span class="cm">    #todo jieba切词，返回生成器，节省内存，只能读取一次</span>
+<span class="cm">    #参数1:  要切分的句子，  参数2: cut_all, 是否全模式， 默认False， 是精确分词模式</span>
+result2 = jieba.<span class="fn">lcut</span>(<span class="st">&quot;传智教育是一家上市公司, 旗下有黑马程序员品牌.&quot;</span>, cut_all=False)
+
+<span class="cm">#jieba全模式分词模式， 适用于： 关键词提取， 不需要 严格分词的准确性的场景</span>
+result3 = jieba.<span class="fn">lcut</span>(<span class="st">&quot;传智教育是一家上市公司, 旗下有黑马程序员品牌. 武汉市长江大桥&quot;</span>, cut_all=True)
+
+<span class="cm">#todo 返回词语数组</span>
+<span class="cm">#jieba搜索引擎模式分词, 适用于: 搜索引擎, 文本匹配.</span>
+result4 = jieba.<span class="fn">lcut_for_search</span>(<span class="st">&quot;传智教育是一家上市公司, 旗下有黑马程序员品牌.&quot;</span>)
+
+<span class="cm"># jieba -&gt; 繁体分词, 适用于: 中国香港, 台湾, 澳门...</span>
+result5 = jieba.<span class="fn">lcut</span>(<span class="st">&quot;煩惱即是菩提，我暫且不提&quot;</span>, cut_all=False)
+
+<span class="cm"># jieba -&gt; 自定义词典分词, 适用于: 稍微生僻点的词 或者 特殊要求的词组, 一般不会太多.</span>
+jieba.<span class="fn">load_userdict</span>(<span class="st">&quot;../data/userdict.txt&quot;</span>)
+result6 = jieba.<span class="fn">lcut</span>(<span class="st">&quot;传智教育是一家上市公司, 旗下有黑马程序员品牌.&quot;</span>, cut_all=False)</pre>
+  </div>
+</main>
+</body>
+</html>

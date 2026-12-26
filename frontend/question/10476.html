@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FastText如何做数据格式转换？</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:#1f1f1c;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;}
+  main{max-width:720px;margin:0 auto;padding:24px 28px 48px;}
+  p{margin:0 0 14px;font-size:13px;color:#5e5e58;}
+  strong{color:#1f1f1c;font-weight:600;}
+  .key{background:#eef2ff;color:#4f46e5;padding:0 4px;border-radius:3px;font-weight:600;}
+  code{font-family:"SF Mono",Menlo,monospace;font-size:12px;color:#1f1f1c;}
+  pre{margin:0;padding:14px 16px;background:#000;border-radius:8px;
+    overflow:auto;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;line-height:1.7;color:#e2e8f0;}
+  .cm{color:#94a3b8;} .fn{color:#7dd3fc;} .str{color:#86efac;} .kw{color:#c084fc;}
+</style>
+</head>
+<body>
+<main>
+  <p>FastText 需要一种特殊格式：每行一条样本，<span class="key">__label__N 文本</span>，标签用 <code>__label__</code> 前缀，文本部分要空格分词。从 TSV（<code>sentence</code> + <code>label</code> 列）转：</p>
+<pre><span class="kw">def</span> <span class="fn">transform</span>(src_path, out_path):
+    df = pd.<span class="fn">read_csv</span>(src_path, sep=<span class="str">"\t"</span>, encoding=<span class="str">"utf-8"</span>)
+    df = df.<span class="fn">dropna</span>(subset=[<span class="str">"sentence"</span>, <span class="str">"label"</span>])
+    <span class="kw">with</span> <span class="fn">open</span>(out_path, <span class="str">"w"</span>, encoding=<span class="str">"utf-8"</span>) <span class="kw">as</span> f:
+        <span class="kw">for</span> sentence, label <span class="kw">in</span> <span class="fn">zip</span>(df[<span class="str">"sentence"</span>], df[<span class="str">"label"</span>]):
+            f.<span class="fn">write</span>(<span class="str">"__label__{} {}\n"</span>.<span class="fn">format</span>(
+                label,
+                <span class="str">" "</span>.<span class="fn">join</span>(jieba.<span class="fn">lcut</span>(<span class="fn">str</span>(sentence)))
+            ))</pre>
+</main>
+</body>
+</html>

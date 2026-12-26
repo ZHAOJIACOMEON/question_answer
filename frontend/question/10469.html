@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LSTM模型优缺点是什么？</title>
+<style>
+  :root{--card:#fff;--ink:#1f1f1c;--ink-2:#6b6b64;--line:#e6e5df;--good:#059669;--good-bg:#ecfdf5;--amber:#d97706;--amber-bg:#fffbeb;--brand:#4f46e5;}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;}
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .box{border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink-2);}
+  .box.good{background:var(--good-bg);} .box.warn{background:var(--amber-bg);}
+  .box .t{font-size:12.5px;font-weight:700;margin-bottom:4px;}
+  .box.good .t{color:var(--good);} .box.warn .t{color:var(--amber);}
+  .box ol{margin:0;padding-left:18px;}
+  .box li{margin:2px 0;}
+  .src{margin:8px 0 0;font-size:11px;color:var(--ink-2);}
+  code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  @media(max-width:600px){.two{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h3 class="sec-h">LSTM模型优缺点是什么？</h3>
+    <div class="two">
+      <div class="box good"><div class="t">优点</div>
+        <ol><li>能够解决长时依赖</li><li>缓解梯度消失、爆炸的问题 → 训练更稳定</li><li>能够抓取复杂的特征</li></ol>
+      </div>
+      <div class="box warn"><div class="t">缺点</div>
+        <ol><li>计算慢，消耗资源大 → 相对于 RNN 来讲</li><li>调参相对较难</li><li>可解释性稍差</li></ol>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

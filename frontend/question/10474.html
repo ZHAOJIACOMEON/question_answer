@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FastText文本分类如何做？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--line:#ecebe6;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;}
+  main{max-width:720px;margin:0 auto;padding:36px 28px 56px;}
+  h1{margin:0 0 28px;font-size:22px;font-weight:700;letter-spacing:-.01em;}
+  h1 span{color:var(--accent);}
+  section{margin-top:24px;}
+  h2{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);
+    display:flex;align-items:baseline;gap:8px;}
+  h2 em{font-style:normal;font-size:11px;font-weight:600;color:var(--accent);letter-spacing:.06em;}
+  .rule{height:1px;background:var(--line);margin:0 0 10px;}
+  p,li{margin:0;font-size:13px;color:var(--ink-2);}
+  ul{margin:0;padding:0;list-style:none;}
+  li{position:relative;padding-left:16px;margin:5px 0;}
+  li::before{content:"";position:absolute;left:0;top:.72em;width:4px;height:4px;border-radius:50%;background:#c7c6be;}
+  strong{color:var(--ink);font-weight:600;}
+  .key{background:var(--tint);color:var(--accent);padding:0 4px;border-radius:3px;font-weight:600;}
+  code{font-family:"SF Mono",Menlo,monospace;font-size:11.5px;color:var(--ink);}
+  .seq{margin-top:8px;padding:8px 12px;background:#f8f8f6;border-radius:6px;
+    font-family:"SF Mono",Menlo,monospace;font-size:12px;color:var(--ink);overflow:auto;}
+  .src{font-size:11px;color:#9a9a92;margin-top:8px;}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h2><em>01</em> 数据转成 FastText 格式</h2>
+    <div class="rule"></div>
+    <p>每行一条：<span class="key">__label__类别 空格分词后的文本</span>，文本需用 <code>jieba.lcut</code> 分词后以空格拼接。</p>
+    <div class="seq">__label__0 早餐 不好 , 服务 不到位 , 晚餐 无 西餐 ...</div>
+  </section>
+
+  <section>
+    <h2><em>02</em> 训练与测试</h2>
+    <div class="rule"></div>
+    <ul>
+      <li><code>fasttext.train_supervised(input="...")</code> 训练有监督分类模型</li>
+      <li><code>model.test("...")</code> 测试，<code>model.save_model("...")</code> 保存模型</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><em>03</em> 参数调优</h2>
+    <div class="rule"></div>
+    <p>课堂手动调参：<code>epoch=30, lr=1, wordNgrams=2, loss="hs"</code>；也可自动寻找最优参数。</p>
+    <div class="seq">autotuneValidationFile="../data/hotel.valid", autotuneDuration=120</div>
+  </section>
+</main>
+</body>
+</html>

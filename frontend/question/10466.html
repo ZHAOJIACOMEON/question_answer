@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>谈谈LSTM结构说明</title>
+<style>
+  :root{--card:#fff;--ink:#1f1f1c;--ink-2:#6b6b64;--line:#e6e5df;--brand:#4f46e5;}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;}
+  p{margin:6px 0;font-size:12.5px;color:var(--ink-2);}
+  p b{color:var(--ink);}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;}
+  th{background:#f7f7f4;font-weight:700;}
+  td{color:var(--ink-2);}
+  code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11.5px;}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h3 class="sec-h">谈谈LSTM结构说明</h3>
+    <p>由<b>输入层、隐藏层、输出层</b>组成。</p>
+    <table>
+      <tr><th style="width:50%">每个时间步：三个输入</th><th>每个时间步：三个输出</th></tr>
+      <tr><td>数据端输入</td><td>数据端输出</td></tr>
+      <tr><td>上一个时间步细胞状态 <code>C_t−1</code></td><td>本时间步细胞状态 <code>C_t</code></td></tr>
+      <tr><td>上一个时间步的 <code>h_t−1</code></td><td>本时间步的 <code>h_t</code></td></tr>
+    </table>
+    <p>LSTM 结构更加复杂，内部有 <b>3 个门 + 1 个细胞状态</b>：<b>遗忘门、输入门、细胞状态、输出门</b>。</p>
+    <table>
+      <tr><th style="width:22%">构件</th><th>作用</th></tr>
+      <tr><td><b>遗忘门</b></td><td>决定 <code>C_t−1</code> 里<b>哪些旧信息丢掉</b>（删掉没用的旧笔记）</td></tr>
+      <tr><td><b>输入门</b></td><td>决定<b>哪些新信息存进来</b>（挑出本步要写进笔记的内容）</td></tr>
+      <tr><td><b>细胞状态</b> <code>C_t</code></td><td><b>长期记忆传送带</b>：留下筛过的旧信息，加上筛过的新信息，一路往后传</td></tr>
+      <tr><td><b>输出门</b></td><td>决定 <code>C_t</code> 里<b>哪些作为本时间步输出</b> <code>h_t</code>（从笔记里挑一句念出来）</td></tr>
+    </table>
+  </div>
+</main>
+</body>
+</html>

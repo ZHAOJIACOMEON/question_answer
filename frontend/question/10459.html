@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>常用的文本数据分析方法有什么？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;}
+  .three .m{background:var(--brand-bg);border-radius:8px;padding:8px 10px;}
+  .three .m:nth-child(2){background:var(--cyan-bg);}
+  .three .m:nth-child(3){background:var(--amber-bg);}
+  .three .m .t{font-size:12.5px;font-weight:700;color:var(--brand);}
+  .three .m:nth-child(2) .t{color:var(--cyan);}
+  .three .m:nth-child(3) .t{color:var(--amber);}
+  .three .m .d{font-size:11.5px;color:var(--ink-2);margin-top:3px;line-height:1.5;}
+  .three .m .d b{color:var(--ink);}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code,.three .m code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;overflow:auto;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.5;tab-size:4;}
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  @media(max-width:760px){.three{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 三大类 -->
+  <div class="card tight">
+    <h3 class="sec-h">常用的文本数据分析方法<span class="tag">先摸清语料，再训模型</span></h3>
+    <p class="lead">作用是<b>理解语料、快速查出问题</b>：错别字 / 重复 / 缺失 / 噪声，以及标签或句长分布不均。课堂归纳为三类：</p>
+    <div class="three">
+      <div class="m"><div class="t">① 标签的数量分布</div><div class="d">统计正负样本各有多少，看<b>类别是否均衡</b></div></div>
+      <div class="m"><div class="t">② 句子长度分布</div><div class="d">看大部分句子多长，指导后续<b>截断 / 补齐</b></div></div>
+      <div class="m"><div class="t">③ 词频统计与词云</div><div class="d">统计词汇总数、高频词，用<b>词云</b>直观对比</div></div>
+    </div>
+  </div>
+
+  <!-- 五法对照 -->
+  <div class="card tight">
+    <h3 class="sec-h">五个具体分析动作<span class="tag">06-文本分析操作.py</span></h3>
+    <table>
+      <tr><th style="width:22%">分析动作</th><th style="width:42%">常用 API</th><th>能看出什么</th></tr>
+      <tr><td><b>标签数量分布</b></td><td><code>value_counts()</code> + <code>sns.countplot</code></td><td>正负比 1:1 时 ACC 基线约 50%；不均衡就做<b>数据增强或数据删减</b></td></tr>
+      <tr><td><b>句子长度分布</b></td><td><code>len(jieba.lcut(x))</code> + <code>countplot</code> / <code>histplot(kde=True)</code></td><td>计数柱状图 + 密度曲线，定合理的长度范围，指导截断补齐</td></tr>
+      <tr><td><b>正负样本长度散点</b></td><td><code>sns.stripplot(x="label", y="sentence_length")</code></td><td>找出<b>长度异常样本</b>，便于人工审核</td></tr>
+      <tr><td><b>词汇总数</b></td><td><code>set(chain(*map(lambda x: jieba.lcut(x), ...)))</code></td><td>分词后链式合并、去重，得到训练集 / 验证集<b>词表大小</b></td></tr>
+      <tr><td><b>高频形容词词云</b></td><td><code>pseg.lcut</code> 筛 <code>flag=='a'</code> + <code>WordCloud</code></td><td>正、负样本<b>分别出词云</b>，直观对比情感用词</td></tr>
+    </table>
+  </div>
+
+  <!-- 课堂代码 -->
+  <div class="card tight">
+    <h3 class="sec-h">课堂代码速查<span class="tag">06-文本分析操作.py · 注释原样保留</span></h3>
+<pre class="code"><span class="cm">    #todo 3. 统计《训练集标签》的0（负）， 1（正）的分组数量并可视化， 采用： 计数柱状图（countplot）</span>
+sns.<span class="fn">countplot</span>(x=<span class="st">&quot;label&quot;</span>, data=train_data)
+
+<span class="cm">    # 2. 计算训练集中每个句子的长度</span>
+train_data[<span class="st">&quot;sentence_length&quot;</span>] = <span class="fn">list</span>(<span class="fn">map</span>(<span class="kw">lambda</span> x: <span class="fn">len</span>(jieba.<span class="fn">lcut</span>(x)), train_data[<span class="st">&quot;sentence&quot;</span>]))
+<span class="cm">    #todo 3. 绘制训练集 的句子长度分布</span>
+sns.<span class="fn">countplot</span>(x=<span class="st">&quot;sentence_length&quot;</span>, data=train_data)
+<span class="cm">    #4. 绘制密度曲线图</span>
+sns.<span class="fn">histplot</span>(x=train_data[<span class="st">&quot;sentence_length&quot;</span>], kde=True)
+
+<span class="cm">    #3. 统计正负样本长度散点分布</span>
+sns.<span class="fn">stripplot</span>(x=<span class="st">&quot;label&quot;</span>, y=<span class="st">&quot;sentence_length&quot;</span>, data=train_data)
+
+<span class="cm">    # step 4: set（） 去重， 得到： 训练集的词汇表</span>
+train_vocab = <span class="fn">set</span>(<span class="fn">chain</span>(*<span class="fn">map</span>(<span class="kw">lambda</span> x: jieba.<span class="fn">lcut</span>(x), train_data[<span class="st">&quot;sentence&quot;</span>])))
+
+<span class="cm">        #3. 判断词性， 如果是形容词， 则添加到列表中</span>
+<span class="kw">if</span> value.flag == <span class="st">&quot;a&quot;</span>:
+    a_list.<span class="fn">append</span>(value.word)
+<span class="cm">    #1. 实例化词云生成器， 设置： 字体路径， 最大显示数， 背景色</span>
+wordcloud = <span class="fn">WordCloud</span>(font_path=<span class="st">&quot;../data/SimHei.ttf&quot;</span>,max_words=<span class="num">100</span>, background_color=<span class="st">&quot;white&quot;</span>)
+wordcloud.<span class="fn">generate</span>(<span class="st">&quot; &quot;</span>.<span class="fn">join</span>(keywords_list))</pre>
+  </div>
+</main>
+</body>
+</html>

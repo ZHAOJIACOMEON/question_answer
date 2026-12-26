@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文本张量的表示方法有什么？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#1e293b; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;}
+  .three .m{background:var(--brand-bg);border-radius:8px;padding:8px 10px;}
+  .three .m:nth-child(2){background:var(--cyan-bg);}
+  .three .m:nth-child(3){background:var(--amber-bg);}
+  .three .m .t{font-size:12.5px;font-weight:700;color:var(--brand);}
+  .three .m:nth-child(2) .t{color:var(--cyan);}
+  .three .m:nth-child(3) .t{color:var(--amber);}
+  .three .m .d{font-size:11.5px;color:var(--ink-2);margin-top:3px;line-height:1.5;}
+  .three .m .d b{color:var(--ink);}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code,.three .m code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;overflow:auto;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.5;tab-size:4;}
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  @media(max-width:760px){.three{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 三种表示法 -->
+  <div class="card tight">
+    <h3 class="sec-h">文本张量的表示方法<span class="tag">模型不认字，先转成词向量</span></h3>
+    <p class="lead">切词后把<b>每个词转成词向量</b>来描述文本，就叫<b>文本张量</b>，作为模型输入。课堂讲了三种实现方式：</p>
+    <div class="three">
+      <div class="m"><div class="t">① One-Hot 编码</div><div class="d">独热 / 01 编码：有这个词的位置是 <b>1</b>，其余全是 <b>0</b>；向量长度 = 词表大小。</div></div>
+      <div class="m"><div class="t">② Word2Vec</div><div class="d">基于 one-hot 优化，用<b>上下文预测中间词（CBOW）</b>或<b>中间词预测上下文（SkipGram）</b>训练出稠密词向量。</div></div>
+      <div class="m"><div class="t">③ Word Embedding</div><div class="d">词嵌入：<code>nn.Embedding(词表大小, 维度)</code>，在模型训练中<b>自动生成</b>词向量。</div></div>
+    </div>
+  </div>
+
+  <!-- 对比 -->
+  <div class="card tight">
+    <h3 class="sec-h">三种方法怎么选<span class="tag">稀疏 → 稠密</span></h3>
+    <table>
+      <tr><th style="width:20%">方法</th><th style="width:24%">向量特点</th><th>词间关系 / 生成时机</th></tr>
+      <tr><td><b>One-Hot</b></td><td>高维<b>稀疏</b>，长度=词表大小</td><td>操作简单，但<b>完全割裂词与词的关系</b>，大语料下向量过长、占大量内存</td></tr>
+      <tr><td><b>Word2Vec</b></td><td>低维<b>稠密</b>（如 100 维）</td><td><b>先办证，后干活</b>：先预训练出词向量，再带入模型；训练后隐藏层权重矩阵即词向量矩阵（第 i 列 = 第 i 个词）</td></tr>
+      <tr><td><b>Word Embedding</b></td><td>低维<b>稠密</b>（维度自定）</td><td><b>边办证，边干活</b>：不预先训练，词向量随模型训练自动生成并更新</td></tr>
+    </table>
+    <p class="note"><b>一句话记：</b>one-hot 的痛点是稀疏又"互不认识"，所以改用稠密向量表示法（word2vec / word Embedding）；word2vec 和 Embedding 的区别就是<b>词向量是提前练好，还是跟着模型一起练</b>。工程上也常用 fasttext / gensim 加载预训练词向量做迁移学习。</p>
+  </div>
+
+  <!-- 课堂代码 -->
+  <div class="card tight">
+    <h3 class="sec-h">课堂代码速查<span class="tag">03 / 04 / 05 · 注释原样保留</span></h3>
+<pre class="code"><span class="cm">#导包</span>
+<span class="kw">import</span> jieba
+<span class="kw">from</span> tensorflow.keras.preprocessing.text <span class="kw">import</span> Tokenizer
+<span class="cm">#导包</span>
+<span class="kw">import</span> fasttext
+
+<span class="cm">#生成和构建one-hot编码</span>
+out = [<span class="num">0</span>] * <span class="fn">len</span>(vocabs)
+out[mytokenizer.word_index[vocab] - <span class="num">1</span>] = <span class="num">1</span>
+
+<span class="cm">#训练向量模型， 并保存模型</span>
+my_model = fasttext.<span class="fn">train_unsupervised</span>(<span class="st">&quot;../data/fil9&quot;</span>)
+<span class="cm">#加载模型， 并进行预测--》 即，查看单词对应的词向量</span>
+results = my_model.<span class="fn">get_word_vector</span>(<span class="st">&quot;two&quot;</span>)
+<span class="cm">#加载模型， 并进行预测--〉即：查看单词的相似度（语义），近义词</span>
+results = my_model.<span class="fn">get_nearest_neighbors</span>(<span class="st">&quot;dog&quot;</span>)
+
+<span class="cm">#使用Pytorch的Embedding（词嵌入层）将文本转成词向量， 并可视化</span>
+<span class="cm">    #参数1: 词汇表的大小（即：唯一词的个数）， 参数2: 词向量的维度</span>
+embed = nn.<span class="fn">Embedding</span>(<span class="fn">len</span>(my_token_list), <span class="num">8</span>)</pre>
+  </div>
+</main>
+</body>
+</html>

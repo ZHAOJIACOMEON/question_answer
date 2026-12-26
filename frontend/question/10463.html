@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RNN模型API是什么？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --code-bg:#000; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;}
+  .box{border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--ink-2);line-height:1.55;}
+  .box.brand{background:var(--brand-bg);} .box.cyan{background:var(--cyan-bg);}
+  .box .t{font-size:12.5px;font-weight:700;margin-bottom:3px;}
+  .box.brand .t{color:var(--brand);} .box.cyan .t{color:var(--cyan);}
+  .box b{color:var(--ink);}
+  pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;overflow:auto;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.5;tab-size:4;}
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  .code-label{font-size:11px;font-weight:700;color:var(--ink-2);margin:8px 0 4px;}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <!-- API 参数与返回值 -->
+  <div class="card tight">
+    <h3 class="sec-h">RNN 模型 API：<code>nn.RNN</code><span class="tag">01-传统RNN代码实现.py · 课堂参数速查</span></h3>
+    <p class="lead">PyTorch 里用 <code>nn.RNN(...)</code> 建循环层，再执行 <code>output, hn = rnn(x, h0)</code>。一句话记住返回值：<b>output 管「每一步」，hn 管「最后一步」</b>。分类与优缺点见 <b>10461</b>，网络结构与两进两出见 <b>10462</b>。</p>
+    <table>
+      <tr><th style="width:18%">构造参数</th><th style="width:16%">课堂取值</th><th>含义（源码注释口径）</th></tr>
+      <tr><td><code>input_size</code></td><td><code>4</code></td><td><b>输入特征大小</b>，一般是 Embedding 之后的输出维度</td></tr>
+      <tr><td><code>hidden_size</code></td><td><code>5</code></td><td><b>隐藏层大小</b>，即隐藏状态 <code>h</code> 的维度</td></tr>
+      <tr><td><code>num_layers</code></td><td><code>1</code> / <code>2</code></td><td><b>隐藏层数</b>，默认 1</td></tr>
+      <tr><td><code>batch_first</code></td><td>默认 <code>False</code> / <code>True</code></td><td><b>批次优先</b>：<code>False</code> 输入 <code>(句子长度, batch_size, 输入特征维度)</code>；<code>True</code> 输入 <code>(batch_size, 句子长度, 输入特征维度)</code></td></tr>
+    </table>
+    <table>
+      <tr><th style="width:18%">张量</th><th style="width:34%">形状（batch_first=True 时）</th><th>是什么</th></tr>
+      <tr><td><code>x</code>（输入）</td><td><code>(batch_size, seq_len, input_size)</code></td><td>模拟 RNN 的输入数据，一般是 <b>Embedding 之后的结果</b></td></tr>
+      <tr><td><code>h0</code>（输入）</td><td><code>(num_layers, batch_size, hidden_size)</code></td><td><b>隐藏状态初始化</b>，课堂用 <code>torch.zeros(1, 3, 5)</code> 全 0</td></tr>
+      <tr><td><code>output</code>（输出）</td><td><code>(batch_size, seq_len, hidden_size)</code></td><td><b>所有时间步的隐藏状态输出</b>；多层时是<b>最后一层</b>所有时间步的输出</td></tr>
+      <tr><td><code>hn</code>（输出）</td><td><code>(num_layers, batch_size, hidden_size)</code></td><td><b>所有层最后一个时间步</b>的隐藏状态输出</td></tr>
+    </table>
+  </div>
+
+  <!-- 四组测试对照 -->
+  <div class="card tight">
+    <h3 class="sec-h">课堂四组测试：每次只动一个变量<span class="tag">形状对照一目了然</span></h3>
+    <table>
+      <tr><th style="width:26%">函数（行号）</th><th>x</th><th>h0</th><th>num_layers</th><th>batch_first</th><th>output</th><th>hn</th></tr>
+      <tr><td><b>dm01_basic_rnn</b><br><span style="color:var(--ink-3)">:39 默认版</span></td><td><code>(6, 3, 4)</code></td><td><code>(1, 3, 5)</code></td><td><code>1</code></td><td><code>False</code></td><td><code>(6, 3, 5)</code></td><td><code>(1, 3, 5)</code></td></tr>
+      <tr><td><b>dm01_basic_rnn_batch_first</b><br><span style="color:var(--ink-3)">:71 批次优先</span></td><td><code>(3, 6, 4)</code></td><td><code>(1, 3, 5)</code></td><td><code>1</code></td><td><code>True</code></td><td><code>(3, 6, 5)</code></td><td><code>(1, 3, 5)</code></td></tr>
+      <tr><td><b>dm03_rnn_seq_len</b><br><span style="color:var(--ink-3)">:104 改句子长度</span></td><td><code>(3, 20, 4)</code></td><td><code>(1, 3, 5)</code></td><td><code>1</code></td><td><code>True</code></td><td><code>(3, 20, 5)</code></td><td><code>(1, 3, 5)</code></td></tr>
+      <tr><td><b>dm03_rnn_layers_num</b><br><span style="color:var(--ink-3)">:137 改隐藏层数</span></td><td><code>(3, 6, 4)</code></td><td><code>(2, 3, 5)</code></td><td><code>2</code></td><td><code>True</code></td><td><code>(3, 6, 5)</code></td><td><code>(2, 3, 5)</code></td></tr>
+    </table>
+    <div class="grid2">
+      <div class="box cyan"><div class="t">只改句子长度 6 → 20</div>只有 <code>x</code> 和 <code>output</code> 的<b>句子长度维</b>跟着变；<code>hn</code> 仍是 <code>(1, 3, 5)</code>，因为<b>它只记最后一步</b>。</div>
+      <div class="box brand"><div class="t">只改隐藏层数 1 → 2</div><code>h0</code> 与 <code>hn</code> 的<b>第 0 维（层数）</b>跟着变成 2；<code>output</code> 仍是 <code>(3, 6, 5)</code>，只给<b>最后一层</b>的输出。</div>
+    </div>
+    <p class="note"><b>源码注释避坑：</b><code>01-传统RNN代码实现.py:50</code> 写「设置 <code>batch_first=True</code>，接收的张量的形状是（句子长度, batch_size, 输入特征维度）」，与 <code>:82</code> 的注释及 <code>:74/:84</code> 的实际代码相反。<code>batch_first=True</code> 时 <b>batch_size 在前</b>，以 <code>:82</code> 为准。</p>
+  </div>
+
+  <!-- 课堂代码 -->
+  <div class="card tight">
+    <h3 class="sec-h">课堂代码速查<span class="tag">01-传统RNN代码实现.py · 注释原样保留</span></h3>
+    <div class="code-label">① 基础版本（batch_first 默认 False，:39-68）</div>
+<pre class="code"><span class="kw">def</span> <span class="fn">dm01_basic_rnn</span>():
+    <span class="cm">#创建输入数据， 直接模拟RNN的输入数据， 一般是Embedding之后的结果</span>
+    <span class="cm">#形状：  ， 句子长度： 6，batch_size 3  输入维度： 4</span>
+    x = torch.<span class="fn">randn</span>(<span class="num">6</span>, <span class="num">3</span>, <span class="num">4</span>)
+
+    <span class="cm">#隐藏状态初始化</span>
+    <span class="cm">#参数1:  层数， 参数2:  batch_size， 参数3:  隐藏维度大小</span>
+    h0 = torch.<span class="fn">zeros</span>(<span class="num">1</span>, <span class="num">3</span>, <span class="num">5</span> )
+
+    <span class="cm">#创建RNN模型对象</span>
+    <span class="cm">#一般RNN接收的数据格式（句子长度， batch_size， 输入特征维度），</span>
+    <span class="cm"># 设置batch_first=True， 接收的张量的形状是 （句子长度, batch_size,  输入特征维度）</span>
+    <span class="cm">#参数1:  输入特征大小，  参数2:  隐藏层大小，  参数3:  层数，</span>
+    rnn = nn.<span class="fn">RNN</span>(input_size=<span class="num">4</span>, hidden_size=<span class="num">5</span>, num_layers=<span class="num">1</span>)
+
+    <span class="cm">#打印权重</span>
+    <span class="fn">print</span>(f<span class="st">&quot;rnn.state_dict(): {rnn.state_dict()}&quot;</span>)
+
+    <span class="cm">#RNN计算（按照时间步计算）</span>
+    output, hn = <span class="fn">rnn</span>(x, h0)
+    <span class="cm">#output.shape: torch.Size([6, 3 , 5])  所有时间步的隐藏状态输出， 形状： ， 句子长度，batch_size 隐藏状态大小</span>
+    <span class="cm">#hn.shape: torch.Size([1, 3, 5]) 所有层最后一个时间步的隐藏状态输出 ， 形状： 层数， batch_size， 隐藏层维度大小</span>
+
+    <span class="cm">#打印结果</span>
+    <span class="fn">print</span>(f<span class="st">&quot;output: {output}&quot;</span>)
+    <span class="fn">print</span>(f<span class="st">&quot;hn: {hn}&quot;</span>)
+
+    <span class="fn">print</span>(f<span class="st">&quot;x.shape: {x.shape}, h0.shape: {h0.shape}&quot;</span>)
+
+    <span class="fn">print</span>(f<span class="st">'output.shape: {output.shape}, hn.shape: {hn.shape}'</span>)</pre>
+    <div class="code-label">② 两层隐藏层（num_layers=2，:137-166）</div>
+<pre class="code"><span class="kw">def</span> <span class="fn">dm03_rnn_layers_num</span>():
+    <span class="cm">#创建输入数据， 直接模拟RNN的输入数据， 一般是Embedding之后的结果</span>
+    <span class="cm">#形状：  batch_size 3， 句子长度： 6， 输入维度： 4</span>
+    x = torch.<span class="fn">randn</span>(<span class="num">3</span>, <span class="num">6</span>, <span class="num">4</span>)
+
+    <span class="cm">#隐藏状态初始化</span>
+    <span class="cm">#参数1:  层数， 参数2:  batch_size， 参数3:  隐藏维度大小</span>
+    h0 = torch.<span class="fn">zeros</span>(<span class="num">2</span>, <span class="num">3</span>, <span class="num">5</span> )
+
+    <span class="cm">#创建RNN模型对象</span>
+    <span class="cm">#一般RNN接收的数据格式（句子长度， batch_size， 输入特征维度），</span>
+    <span class="cm"># 设置batch_first=True， 接收的张量的形状是 （batch_size, 句子长度， 输入特征维度）</span>
+    <span class="cm">#参数1:  输入特征大小，  参数2:  隐藏层大小，  参数3:  层数，  参数4:  批次优先</span>
+    rnn = nn.<span class="fn">RNN</span>(input_size=<span class="num">4</span>, hidden_size=<span class="num">5</span>, num_layers=<span class="num">2</span>, batch_first=<span class="kw">True</span>)
+
+    <span class="cm">#打印权重</span>
+    <span class="fn">print</span>(f<span class="st">&quot;rnn.state_dict(): {rnn.state_dict()}&quot;</span>)
+
+    <span class="cm">#RNN计算（按照时间步计算）</span>
+    output, hn = <span class="fn">rnn</span>(x, h0)
+    <span class="cm">#output.shape: torch.Size([3, 6, 5])  最后一层所有时间步的隐藏状态输出， 形状： batch_size， 句子长度， 隐藏状态大小</span>
+    <span class="cm">#hn.shape: torch.Size([2, 3, 5]) 所有层最后一个时间步的隐藏状态输出 ， 形状： 层数， batch_size， 隐藏层维度大小</span>
+
+    <span class="cm">#打印结果</span>
+    <span class="fn">print</span>(f<span class="st">&quot;output: {output}&quot;</span>)
+    <span class="fn">print</span>(f<span class="st">&quot;hn: {hn}&quot;</span>)
+
+    <span class="fn">print</span>(f<span class="st">&quot;x.shape: {x.shape}, h0.shape: {h0.shape}&quot;</span>)
+
+    <span class="fn">print</span>(f<span class="st">'output.shape: {output.shape}, hn.shape: {hn.shape}'</span>)</pre>
+  </div>
+</main>
+</body>
+</html>

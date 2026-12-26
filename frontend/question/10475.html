@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>说一说fasttext文本分类api？</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:#1f1f1c;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;}
+  main{max-width:720px;margin:0 auto;padding:24px 28px 48px;}
+  pre{margin:0;padding:14px 16px;background:#000;border-radius:8px;
+    overflow:auto;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;line-height:1.7;color:#e2e8f0;}
+  .cm{color:#94a3b8;} .fn{color:#7dd3fc;} .str{color:#86efac;} .kw{color:#c084fc;} .num{color:#fbbf24;}
+</style>
+</head>
+<body>
+<main>
+<pre><span class="cm">"""
+酒店评论分析
+用Fasttext做酒店评论分析
+
+参数：  (input="../data/hotel.train", epoch=30, lr=1, wordNgrams=2, loss="hs"）
+自动寻找最优参数
+(
+    input="../data/hotel.train",
+    autotuneValidationFile="../data/hotel.valid",
+    autotuneDuration=120
+)
+"""</span>
+<span class="cm">#导包</span>
+<span class="kw">import</span> floret <span class="kw">as</span> fasttext
+
+
+<span class="cm">#训练</span>
+model = fasttext.<span class="fn">train_supervised</span>(input=<span class="str">"../data/train-fasttext.txt"</span>)
+<span class="cm">#测试</span>
+result = model.<span class="fn">test</span>(<span class="str">"../data/test-fasttext.txt"</span>)
+<span class="fn">print</span>(result)
+
+
+<span class="cm">#参数调优</span>
+model = fasttext.<span class="fn">train_supervised</span>(input=<span class="str">"../data/train-fasttext.txt"</span>,
+                                  epoch=<span class="num">30</span>, lr=<span class="num">1</span>, wordNgrams=<span class="num">2</span>, loss=<span class="str">"hs"</span>)
+
+result = model.<span class="fn">test</span>(<span class="str">"../data/test-fasttext.txt"</span>)
+<span class="fn">print</span>(result)
+
+<span class="cm">#保存模型</span>
+<span class="cm">#model.save_model("../model/comment.bin")</span></pre>
+</main>
+</body>
+</html>

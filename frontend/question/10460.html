@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文本长度规范化如何做？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --cut:#e11d48; --cut-bg:#fff1f2;
+    --good:#059669; --good-bg:#ecfdf5;
+    --code-bg:#000; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .flow svg{display:block;width:100%;height:auto;}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;}
+  .box{border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--ink-2);line-height:1.55;}
+  .box.brand{background:var(--brand-bg);} .box.cyan{background:var(--cyan-bg);}
+  .box .t{font-size:12.5px;font-weight:700;margin-bottom:3px;}
+  .box.brand .t{color:var(--brand);} .box.cyan .t{color:var(--cyan);}
+  .box b{color:var(--ink);}
+  pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;overflow:auto;max-width:100%;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.5;tab-size:4;}
+  pre.code .kw{color:#c084fc;} pre.code .fn{color:#7dd3fc;}
+  pre.code .cm{color:#94a3b8;} pre.code .num{color:#fbbf24;} pre.code .st{color:#86efac;}
+  pre.out{margin:8px 0 0;background:#f7f7f4;border:1px solid var(--line);border-radius:8px;padding:8px 12px;overflow:auto;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.5;color:var(--ink);}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 本质 + 格子分镜 -->
+  <div class="card tight">
+    <h3 class="sec-h">文本长度规范化如何做？<span class="tag">统一长度，才能堆成矩阵</span></h3>
+    <p class="lead">同一个 batch 的句子转成数字序列后长短不一，模型要求<b>形状一致</b>（<code>(batch_size, max_len)</code>）。</p>
+    <div class="flow">
+      <svg viewBox="0 0 940 152" role="img" aria-label="文本长度规范化示意：max_len 等于 10，长度 12 的样本截掉后两个元素，长度 5 的样本末尾补五个 0，结果都为 10 个整数">
+        <!-- 标尺 -->
+        <line x1="112" y1="24" x2="677" y2="24" stroke="#4f46e5" stroke-width="1.4"/>
+        <line x1="112" y1="19" x2="112" y2="29" stroke="#4f46e5" stroke-width="1.4"/>
+        <line x1="677" y1="19" x2="677" y2="29" stroke="#4f46e5" stroke-width="1.4"/>
+        <text x="394" y="16" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="11" font-weight="700" fill="#4f46e5">← max_len = 10 个槽位 →</text>
+        <text x="736" y="16" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="10.5" fill="#e11d48">超出 max_len</text>
+        <!-- max_len 边界虚线 -->
+        <line x1="682" y1="28" x2="682" y2="130" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <g font-family="PingFang SC,Microsoft YaHei,sans-serif">
+          <!-- 行1：超长截断 -->
+          <text x="8" y="52" font-size="11.5" font-weight="700" fill="#1f1f1c">样本①</text>
+          <text x="8" y="66" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">len = 12</text>
+          <g font-family="Menlo,monospace" font-size="11" text-anchor="middle">
+            <rect x="112" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="138" y="55" fill="#4f46e5">1</text>
+            <rect x="169" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="195" y="55" fill="#4f46e5">23</text>
+            <rect x="226" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="252" y="55" fill="#4f46e5">5</text>
+            <rect x="283" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="309" y="55" fill="#4f46e5">32</text>
+            <rect x="340" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="366" y="55" fill="#4f46e5">55</text>
+            <rect x="397" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="423" y="55" fill="#4f46e5">63</text>
+            <rect x="454" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="480" y="55" fill="#4f46e5">2</text>
+            <rect x="511" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="537" y="55" fill="#4f46e5">21</text>
+            <rect x="568" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="594" y="55" fill="#4f46e5">78</text>
+            <rect x="625" y="32" width="52" height="36" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="651" y="55" fill="#4f46e5">32</text>
+            <rect x="682" y="32" width="52" height="36" rx="6" fill="#fff1f2" stroke="#fda4af" stroke-dasharray="4 3"/><text x="708" y="55" fill="#e11d48">23</text>
+            <rect x="739" y="32" width="52" height="36" rx="6" fill="#fff1f2" stroke="#fda4af" stroke-dasharray="4 3"/><text x="765" y="55" fill="#e11d48">1</text>
+          </g>
+          <text x="802" y="48" font-size="11" font-weight="700" fill="#e11d48">✂ 截断</text>
+          <text x="802" y="62" font-size="10" fill="#6b6b64">丢掉后 2 个</text>
+
+          <!-- 行2：不足补齐 -->
+          <text x="8" y="108" font-size="11.5" font-weight="700" fill="#1f1f1c">样本②</text>
+          <text x="8" y="122" font-size="10.5" font-family="Menlo,monospace" fill="#6b6b64">len = 5</text>
+          <g font-family="Menlo,monospace" font-size="11" text-anchor="middle">
+            <rect x="112" y="88" width="52" height="36" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="138" y="111" fill="#0891b2">2</text>
+            <rect x="169" y="88" width="52" height="36" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="195" y="111" fill="#0891b2">32</text>
+            <rect x="226" y="88" width="52" height="36" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="252" y="111" fill="#0891b2">1</text>
+            <rect x="283" y="88" width="52" height="36" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="309" y="111" fill="#0891b2">23</text>
+            <rect x="340" y="88" width="52" height="36" rx="6" fill="#ecfeff" stroke="#a5f3fc"/><text x="366" y="111" fill="#0891b2">1</text>
+            <rect x="397" y="88" width="52" height="36" rx="6" fill="#f7f7f4" stroke="#e6e5df"/><text x="423" y="111" fill="#9b9b92">0</text>
+            <rect x="454" y="88" width="52" height="36" rx="6" fill="#f7f7f4" stroke="#e6e5df"/><text x="480" y="111" fill="#9b9b92">0</text>
+            <rect x="511" y="88" width="52" height="36" rx="6" fill="#f7f7f4" stroke="#e6e5df"/><text x="537" y="111" fill="#9b9b92">0</text>
+            <rect x="568" y="88" width="52" height="36" rx="6" fill="#f7f7f4" stroke="#e6e5df"/><text x="594" y="111" fill="#9b9b92">0</text>
+            <rect x="625" y="88" width="52" height="36" rx="6" fill="#f7f7f4" stroke="#e6e5df"/><text x="651" y="111" fill="#9b9b92">0</text>
+          </g>
+          <text x="802" y="104" font-size="11" font-weight="700" fill="#0891b2">＋ 补 0</text>
+          <text x="802" y="118" font-size="10" fill="#6b6b64">末尾补 5 个</text>
+          <text x="112" y="146" font-size="11" fill="#059669" font-weight="700">两条序列都变成 10 个整数 → 可以堆成形状 (2, 10) 的矩阵送进模型</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 三分支对照 -->
+  <div class="card tight">
+    <h3 class="sec-h">三种情况，一个函数全覆盖<span class="tag">cut_padding(x_train, max_len)</span></h3>
+    <div class="grid2">
+      <div class="box brand"><div class="t">max_len 怎么定？</div>先做<b>句子长度分布</b>取能覆盖大多数样本的长度。</div>
+      <div class="box cyan"><div class="t">为什么补 0 而不是补别的？</div>Keras <code>Tokenizer</code> 的索引<b>从 1 开始</b>（见 10458 卡片），0 天生空出来当 padding，配合 <code>padding_idx=0</code> / mask 让模型忽略这些占位。</div>
+    </div>
+    <p class="note"><b>小提醒：</b>课堂写法是直接截前 <code>max_len</code> 个，实现最简单；代价是超长样本尾部的信息会丢失，所以 <code>max_len</code> 太小时别轻易用。</p>
+  </div>
+
+  <!-- 课堂代码 -->
+  <div class="card tight">
+    <h3 class="sec-h">课堂代码速查<span class="tag">cut_padding · 注释原样保留</span></h3>
+<pre class="code"><span class="kw">def</span> <span class="fn">cut_padding</span>(x_train, max_len):
+    seqs = []
+    <span class="kw">for</span> x <span class="kw">in</span> x_train:
+        <span class="kw">if</span> <span class="fn">len</span>(x) &gt; max_len:
+            seqs.<span class="fn">append</span>(x[:max_len])              <span class="cm"># 截断</span>
+        <span class="kw">elif</span> <span class="fn">len</span>(x) &lt; max_len:
+            padding_len = max_len - <span class="fn">len</span>(x)
+            seqs.<span class="fn">append</span>(x + [<span class="num">0</span>] * padding_len)    <span class="cm"># 补齐</span>
+        <span class="kw">else</span>:
+            seqs.<span class="fn">append</span>(x)                        <span class="cm"># 正好</span>
+    <span class="kw">return</span> seqs
+
+x_train = [
+    [<span class="num">1</span>, <span class="num">23</span>, <span class="num">5</span>, <span class="num">32</span>, <span class="num">55</span>, <span class="num">63</span>, <span class="num">2</span>, <span class="num">21</span>, <span class="num">78</span>, <span class="num">32</span>, <span class="num">23</span>, <span class="num">1</span>],
+    [<span class="num">2</span>, <span class="num">32</span>, <span class="num">1</span>, <span class="num">23</span>, <span class="num">1</span>]
+]
+x_train = <span class="fn">cut_padding</span>(x_train, <span class="num">10</span>)</pre>
+<pre class="out">[
+  [1, 23, 5, 32, 55, 63, 2, 21, 78, 32],
+  [2, 32, 1, 23, 1, 0, 0, 0, 0, 0]
+]</pre>
+  </div>
+</main>
+</body>
+</html>

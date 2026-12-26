@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RNN的分类有哪些？</title>
+<style>
+  :root{
+    --card:#fff; --ink:#1f1f1c; --ink-2:#6b6b64; --ink-3:#9b9b92;
+    --line:#e6e5df;
+    --brand:#4f46e5; --brand-bg:#eef2ff;
+    --cyan:#0891b2; --cyan-bg:#ecfeff;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --cut:#e11d48; --cut-bg:#fff1f2;
+    --good:#059669; --good-bg:#ecfdf5;
+    --code-bg:#000; --code-ink:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;}
+  main{max-width:960px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;}
+  .card.tight .sec-h{margin-bottom:2px;}
+  .sec-h{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+  .sec-h .tag{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:6px;}
+  .lead{margin:0;font-size:12.5px;color:var(--ink-2);}
+  .lead b{color:var(--brand);}
+  .flow svg{display:block;width:100%;height:auto;}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;}
+  th{background:#f7f7f4;color:var(--ink);font-weight:700;}
+  td{color:var(--ink-2);}
+  td b{color:var(--ink);}
+  td code,.lead code,.note code{font-family:"SF Mono",Menlo,monospace;color:var(--brand);font-size:11px;}
+  .note{margin:8px 0 0;font-size:11.5px;color:var(--ink-2);}
+  .note b{color:var(--amber);}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;}
+  .box{border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--ink-2);line-height:1.55;}
+  .box.good{background:var(--good-bg);} .box.warn{background:var(--amber-bg);}
+  .box .t{font-size:12.5px;font-weight:700;margin-bottom:3px;}
+  .box.good .t{color:var(--good);} .box.warn .t{color:var(--amber);}
+  .box b{color:var(--ink);}
+  .chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--ink-2);}
+  .chain .step{background:#f7f7f4;border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--ink);font-weight:700;}
+  .chain .arrow{color:var(--ink-3);}
+  .chain .plus{color:var(--brand);font-weight:700;}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 两把尺子 + 输入输出维度图 -->
+  <div class="card tight">
+    <h3 class="sec-h">RNN 的分类：两把尺子<span class="tag">看「怎么进出」+ 看「里面长什么样」</span></h3>
+    <p class="lead">按<b>输入输出维度</b>分：</p>
+    <div class="flow">
+      <svg viewBox="0 0 940 216" role="img" aria-label="按输入输出维度分类的四种 RNN：N对N、N对1、1对N、N对M，及其应用场景">
+        <g font-family="PingFang SC,Microsoft YaHei,sans-serif" text-anchor="middle">
+          <text x="158" y="18" font-size="10.5" fill="#6b6b64">输入序列</text>
+          <text x="305" y="18" font-size="10.5" fill="#6b6b64">RNN</text>
+          <text x="452" y="18" font-size="10.5" fill="#6b6b64">输出序列</text>
+          <text x="755" y="18" font-size="10.5" fill="#6b6b64">应用场景</text>
+        </g>
+        <defs>
+          <marker id="ar61" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+        </defs>
+        <g font-family="PingFang SC,Microsoft YaHei,sans-serif">
+          <!-- 行1 N vs N -->
+          <text x="8" y="50" font-size="11.5" font-weight="700" fill="#1f1f1c">N vs N</text>
+          <text x="8" y="64" font-size="10" fill="#9b9b92">等长进出</text>
+          <g font-family="Menlo,monospace" font-size="10.5" text-anchor="middle">
+            <rect x="110" y="34" width="28" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="124" y="51" fill="#0891b2">x1</text>
+            <rect x="144" y="34" width="28" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="158" y="51" fill="#0891b2">x2</text>
+            <rect x="178" y="34" width="28" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="192" y="51" fill="#0891b2">xN</text>
+          </g>
+          <line x1="212" y1="47" x2="262" y2="47" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar61)"/>
+          <rect x="266" y="33" width="78" height="28" rx="7" fill="#f7f7f4" stroke="#d5d5cf"/>
+          <text x="305" y="51" text-anchor="middle" font-family="Menlo,monospace" font-size="11" font-weight="700" fill="#1f1f1c">RNN</text>
+          <line x1="348" y1="47" x2="386" y2="47" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar61)"/>
+          <g font-family="Menlo,monospace" font-size="10.5" text-anchor="middle">
+            <rect x="390" y="34" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="404" y="51" fill="#4f46e5">y1</text>
+            <rect x="424" y="34" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="438" y="51" fill="#4f46e5">y2</text>
+            <rect x="458" y="34" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="472" y="51" fill="#4f46e5">yN</text>
+          </g>
+          <text x="575" y="51" font-size="11.5" fill="#6b6b64">对联、合辙诗词</text>
+
+          <!-- 行2 N vs 1 -->
+          <text x="8" y="100" font-size="11.5" font-weight="700" fill="#1f1f1c">N vs 1</text>
+          <text x="8" y="114" font-size="10" fill="#9b9b92">多进一出</text>
+          <g font-family="Menlo,monospace" font-size="10.5" text-anchor="middle">
+            <rect x="110" y="84" width="28" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="124" y="101" fill="#0891b2">x1</text>
+            <rect x="144" y="84" width="28" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="158" y="101" fill="#0891b2">x2</text>
+            <rect x="178" y="84" width="28" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="192" y="101" fill="#0891b2">xN</text>
+          </g>
+          <line x1="212" y1="97" x2="262" y2="97" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar61)"/>
+          <rect x="266" y="83" width="78" height="28" rx="7" fill="#f7f7f4" stroke="#d5d5cf"/>
+          <text x="305" y="101" text-anchor="middle" font-family="Menlo,monospace" font-size="11" font-weight="700" fill="#1f1f1c">RNN</text>
+          <line x1="348" y1="97" x2="386" y2="97" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar61)"/>
+          <rect x="390" y="84" width="50" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="415" y="101" text-anchor="middle" font-family="Menlo,monospace" font-size="10.5" font-weight="700" fill="#4f46e5">y</text>
+          <text x="575" y="101" font-size="11.5" fill="#6b6b64">情感分析、文本分类、意图识别</text>
+
+          <!-- 行3 1 vs N -->
+          <text x="8" y="150" font-size="11.5" font-weight="700" fill="#1f1f1c">1 vs N</text>
+          <text x="8" y="164" font-size="10" fill="#9b9b92">一进多出</text>
+          <rect x="110" y="134" width="50" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/>
+          <text x="135" y="151" text-anchor="middle" font-family="Menlo,monospace" font-size="10.5" font-weight="700" fill="#0891b2">x</text>
+          <line x1="164" y1="147" x2="262" y2="147" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar61)"/>
+          <rect x="266" y="133" width="78" height="28" rx="7" fill="#f7f7f4" stroke="#d5d5cf"/>
+          <text x="305" y="151" text-anchor="middle" font-family="Menlo,monospace" font-size="11" font-weight="700" fill="#1f1f1c">RNN</text>
+          <line x1="348" y1="147" x2="386" y2="147" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar61)"/>
+          <g font-family="Menlo,monospace" font-size="10.5" text-anchor="middle">
+            <rect x="390" y="134" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="404" y="151" fill="#4f46e5">y1</text>
+            <rect x="424" y="134" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="438" y="151" fill="#4f46e5">y2</text>
+            <rect x="458" y="134" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="472" y="151" fill="#4f46e5">yN</text>
+          </g>
+          <text x="575" y="151" font-size="11.5" fill="#6b6b64">看图说话、文本生成</text>
+
+          <!-- 行4 N vs M -->
+          <text x="8" y="200" font-size="11.5" font-weight="700" fill="#1f1f1c">N vs M</text>
+          <text x="8" y="214" font-size="10" fill="#9b9b92">不等长进出</text>
+          <g font-family="Menlo,monospace" font-size="10.5" text-anchor="middle">
+            <rect x="110" y="184" width="28" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="124" y="201" fill="#0891b2">x1</text>
+            <rect x="144" y="184" width="28" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="158" y="201" fill="#0891b2">x2</text>
+            <rect x="178" y="184" width="28" height="26" rx="5" fill="#ecfeff" stroke="#a5f3fc"/><text x="192" y="201" fill="#0891b2">xN</text>
+          </g>
+          <line x1="212" y1="197" x2="262" y2="197" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar61)"/>
+          <rect x="266" y="183" width="78" height="28" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="305" y="201" text-anchor="middle" font-family="Menlo,monospace" font-size="11" font-weight="700" fill="#4f46e5">Seq2Seq</text>
+          <line x1="348" y1="197" x2="386" y2="197" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar61)"/>
+          <g font-family="Menlo,monospace" font-size="10.5" text-anchor="middle">
+            <rect x="390" y="184" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="404" y="201" fill="#4f46e5">y1</text>
+            <rect x="424" y="184" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="438" y="201" fill="#4f46e5">y2</text>
+            <rect x="458" y="184" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="472" y="201" fill="#4f46e5">y3</text>
+            <rect x="492" y="184" width="28" height="26" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="506" y="201" fill="#4f46e5">yM</text>
+          </g>
+          <text x="575" y="201" font-size="11.5" fill="#6b6b64">Seq2Seq、机器翻译<tspan font-weight="700" fill="#4f46e5">（用得最多）</tspan></text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 内部结构分类 -->
+  <div class="card tight">
+    <h3 class="sec-h">按内部结构分类：从「最简」到「双向门控」<span class="tag">五个名字，一条演变线</span></h3>
+    <table>
+      <tr><th style="width:18%">结构</th><th style="width:52%">内部发生了什么</th><th>一句话记忆</th></tr>
+      <tr><td><b>传统 RNN</b></td><td>内部只有<b>循环单元</b>，结构最简</td><td>一个人反复翻同一本笔记</td></tr>
+      <tr><td><b>LSTM</b></td><td>引入<b>遗忘门、输入门、输出门</b>，外加一条<b>细胞状态</b></td><td>三道门 + 一条长期传送带</td></tr>
+      <tr><td><b>Bi-LSTM</b></td><td><b>正向 + 反向</b>各跑一次 LSTM，把结果<b>拼接</b></td><td>从头读到尾，再从尾读到头，合并两份理解</td></tr>
+      <tr><td><b>GRU</b></td><td>LSTM 的简化版，把门减到两个：<b>重置门、更新门</b></td><td>三道门砍成两道，更省算力</td></tr>
+      <tr><td><b>Bi-GRU</b></td><td><b>双向</b> GRU（正向 + 反向各跑一次，拼接）</td><td>两道门 × 双向</td></tr>
+    </table>
+    <div class="chain">
+      <span class="step">传统 RNN</span><span class="arrow">→ 加三门一态 →</span>
+      <span class="step">LSTM</span><span class="arrow">→ 门减到两个 →</span>
+      <span class="step">GRU</span>
+      <span class="plus">｜任意一种前面加 Bi- = 正反各跑一遍再拼接</span>
+    </div>
+  </div>
+
+  <!-- 优缺点 + 梯度连乘 -->
+  <div class="card tight">
+    <h3 class="sec-h">传统 RNN 的优点与致命短板<span class="tag">短序列好用，长序列记不住</span></h3>
+    <div class="grid2">
+      <div class="box good"><div class="t">优点</div><b>结构简单</b>，计算资源消耗小，<b>适合短序列</b>。</div>
+      <div class="box warn"><div class="t">缺点</div>长序列反向传播时，<b>梯度是连乘的结果</b>：<code>w &gt; 1</code> 连乘后<b>梯度爆炸</b>，<code>w &lt; 1</code> 连乘后<b>梯度消失</b>。这就是 RNN <b>难以处理长依赖</b>的根本原因。</div>
+    </div>
+    <div class="flow">
+      <svg viewBox="0 0 940 150" role="img" aria-label="梯度连乘示意：反向传播每回退一步就乘一次权重 w，w 大于 1 时梯度越乘越大导致爆炸，w 小于 1 时越乘越小导致消失">
+        <defs>
+          <marker id="ar62" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#9b9b92"/>
+          </marker>
+        </defs>
+        <g font-family="PingFang SC,Microsoft YaHei,sans-serif">
+          <!-- 上排：梯度爆炸 -->
+          <text x="8" y="40" font-size="11.5" font-weight="700" fill="#e11d48">w &gt; 1</text>
+          <text x="8" y="54" font-size="10" fill="#9b9b92">越乘越大</text>
+          <g font-family="Menlo,monospace" font-size="10.5" text-anchor="middle">
+            <rect x="120" y="34" width="76" height="20" rx="5" fill="#ffe4e6" stroke="#fda4af"/><text x="158" y="48" fill="#e11d48">1.20</text>
+            <rect x="260" y="29" width="76" height="30" rx="5" fill="#fecdd3" stroke="#fb7185"/><text x="298" y="48" fill="#e11d48">1.44</text>
+            <rect x="400" y="23" width="76" height="42" rx="5" fill="#fda4af" stroke="#f43f5e"/><text x="438" y="48" fill="#9f1239">1.73</text>
+            <rect x="540" y="16" width="76" height="56" rx="5" fill="#fb7185" stroke="#e11d48"/><text x="578" y="48" fill="#fff" font-weight="700">2.07</text>
+          </g>
+          <g font-family="Menlo,monospace" font-size="10" fill="#e11d48" text-anchor="middle">
+            <text x="228" y="48">×1.2</text><text x="368" y="48">×1.2</text><text x="508" y="48">×1.2</text>
+          </g>
+          <line x1="622" y1="44" x2="658" y2="44" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar62)"/>
+          <text x="668" y="40" font-size="12" font-weight="700" fill="#e11d48">梯度爆炸</text>
+          <text x="668" y="54" font-size="10" fill="#6b6b64">… 连乘下去趋于 ∞，参数被冲飞</text>
+
+          <!-- 下排：梯度消失 -->
+          <text x="8" y="114" font-size="11.5" font-weight="700" fill="#d97706">w &lt; 1</text>
+          <text x="8" y="128" font-size="10" fill="#9b9b92">越乘越小</text>
+          <g font-family="Menlo,monospace" font-size="10.5" text-anchor="middle">
+            <rect x="120" y="94" width="76" height="56" rx="5" fill="#c7d2fe" stroke="#818cf8"/><text x="158" y="126" fill="#312e81" font-weight="700">0.80</text>
+            <rect x="260" y="101" width="76" height="42" rx="5" fill="#dbeafe" stroke="#93c5fd"/><text x="298" y="126" fill="#4f46e5">0.64</text>
+            <rect x="400" y="107" width="76" height="30" rx="5" fill="#eef2ff" stroke="#c7d2fe"/><text x="438" y="126" fill="#6366f1">0.51</text>
+            <rect x="540" y="112" width="76" height="20" rx="5" fill="#f7f7f4" stroke="#e6e5df"/><text x="578" y="126" fill="#9b9b92">0.41</text>
+          </g>
+          <g font-family="Menlo,monospace" font-size="10" fill="#d97706" text-anchor="middle">
+            <text x="228" y="126">×0.8</text><text x="368" y="126">×0.8</text><text x="508" y="126">×0.8</text>
+          </g>
+          <line x1="622" y1="122" x2="658" y2="122" stroke="#9b9b92" stroke-width="1.4" marker-end="url(#ar62)"/>
+          <text x="668" y="118" font-size="12" font-weight="700" fill="#d97706">梯度消失</text>
+          <text x="668" y="132" font-size="10" fill="#6b6b64">… 连乘下去趋于 0，远处词学不动</text>
+        </g>
+      </svg>
+    </div>
+    <p class="note"><b>像传话游戏：</b>反向传播沿时间步一步步往回传，每过一步就要乘一次 <code>w</code>。句子一长、传的人一多，梯度要么被放大到爆掉，要么衰减到几乎为 0，开头那句话的影响就传不回来了 —— 这就是LSTM / GRU 要出场的理由。</p>
+  </div>
+</main>
+</body>
+</html>
