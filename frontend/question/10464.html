@@ -101,19 +101,6 @@
     </div>
   </div>
 
-  <!-- 四条答案逐条对照 -->
-  <div class="card tight">
-    <h3 class="sec-h">四条答案逐条对照<span class="tag">课堂原话 · 按执行顺序记</span></h3>
-    <table>
-      <tr><th style="width:8%">序号</th><th style="width:52%">课堂答案</th><th>画面里对应什么</th></tr>
-      <tr><td><b>1</b></td><td>每个时间步有 <b>2 个输入</b>：<code>h(t-1)</code> 上一时间步的隐层输出，<code>x(t)</code> 当前时间步的输入</td><td>图左侧一紫一青两条线，同时进结构体</td></tr>
-      <tr><td><b>2</b></td><td>进入 RNN 结构体后，会<b>「融合」</b>到一起，通过<b>一个全连接层（线性层）</b>，再使用 <b>tanh</b> 作为激活函数</td><td>图中间三步串联：融合 → 线性层 → tanh</td></tr>
-      <tr><td><b>3</b></td><td>每个时间步 <b>2 个输出</b>：<code>h(t)</code> 该时间步的隐藏层输出（下个时间步的隐藏层输入），<code>x(t+1)</code> 当前时间步的输出</td><td>图右侧上下分叉，<code>h(t)</code> 往下一步传</td></tr>
-      <tr><td><b>4</b></td><td>编程符号：<code>input</code>, <code>output</code>, <code>h_0</code>, <code>h_n</code></td><td>见下面「编程符号对照」表</td></tr>
-    </table>
-    <p class="note"><b>别混：</b>第 2 条里的「全连接层（线性层）」是 <b>RNN 结构体内部</b>做融合变换用的那一层，不是模型最后的输出层。</p>
-  </div>
-
   <!-- 编程符号 -->
   <div class="card tight">
     <h3 class="sec-h">编程符号怎么对应结构里的量<span class="tag">input, output, h_0, h_n · 形状沿用 10463 的课堂例子</span></h3>

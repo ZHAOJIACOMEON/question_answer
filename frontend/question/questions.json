@@ -1117,7 +1117,16 @@
     "tags": [
       "基础概念"
     ],
-    "status": "pending",
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10478,
+    "title": "什么是迁移学习？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
     "hidden": false
   }
 ]
