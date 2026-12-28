@@ -1128,5 +1128,113 @@
     ],
     "status": "done",
     "hidden": false
+  },
+  {
+    "id": 10479,
+    "title": "NLP常见的预训练模型有哪些？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10480,
+    "title": "场景预训练模型有哪些？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10481,
+    "title": "Huggingface Transformers是做什么的？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10482,
+    "title": "Transformers库三层应用结构是什么？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10483,
+    "title": "管道方式如何完成文本分类任务？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10484,
+    "title": "管道方式如何完成特征提取任务？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10485,
+    "title": "管道方式如何完成完型填空任务？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10486,
+    "title": "管道方式如何完成阅读理解任务？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10487,
+    "title": "管道方式如何完成文本摘要任务？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10488,
+    "title": "管道方式如何完成NER任务？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10489,
+    "title": "bert模型如何做完型填空任务？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
+  },
+  {
+    "id": 10490,
+    "title": "自动模型和具体方式两者区别和联系？",
+    "tags": [
+      "NLP"
+    ],
+    "status": "done",
+    "hidden": false
   }
 ]

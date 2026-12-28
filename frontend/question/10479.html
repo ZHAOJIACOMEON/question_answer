@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NLP常见的预训练模型有哪些？</title>
+<style>
+  :root{
+    --bg:#f5f6fb; --card:#ffffff;
+    --ink:#1b1b26; --ink-2:#5c5c6b; --ink-3:#9a9aa8;
+    --line:#e9e9f0; --accent:#5b5bf0; --accent-2:#8b5cf6;
+    --tint:#eef0ff; --green:#16a34a; --tint-green:#ecfdf5;
+    --amber:#d97706; --tint-amber:#fef3c7; --cyan:#0891b2; --tint-cyan:#cffafe;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:18px 16px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.5;
+    background:
+      radial-gradient(900px 300px at 85% -10%, #e9e8ff 0%, transparent 55%),
+      var(--bg);
+  }
+  main{max-width:760px;margin:0 auto}
+
+  /* Hero — 紧凑单行 */
+  .hero{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .tag{
+    font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent);
+    background:var(--tint);padding:3px 10px;border-radius:999px;flex:none;
+  }
+  .hero h1{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0}
+  .hero .def{font-size:13.5px;color:var(--ink-2);flex-basis:100%;margin:-4px 0 0}
+  .hero .def b{color:var(--ink);font-weight:700}
+
+  .sec-title{
+    display:flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ink-3);
+    margin:14px 0 8px;
+  }
+  .sec-title::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* 三类模型卡片 */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .m{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;box-shadow:0 1px 4px rgba(20,20,40,.04);
+    border-top:3px solid var(--accent);display:flex;flex-direction:column;
+  }
+  .m.g{border-top-color:var(--green)}
+  .m.a{border-top-color:var(--amber)}
+  .m h3{font-size:13.5px;font-weight:700;margin:0 0 1px;display:flex;align-items:baseline;gap:6px}
+  .m h3 .en{font-size:10px;color:var(--ink-3);font-weight:600;letter-spacing:.02em}
+  .m .use{font-size:11.5px;font-weight:600;color:var(--accent);margin:0 0 6px}
+  .m.g .use{color:var(--green)}
+  .m.a .use{color:var(--amber)}
+  .m .arch{font-size:12px;color:var(--ink-2);line-height:1.45;margin:0 0 8px}
+  .m .arch b{color:var(--ink);font-weight:600}
+  .m .lbl{font-size:10px;font-weight:700;color:var(--ink-3);letter-spacing:.04em;margin-bottom:4px}
+  /* 代表模型：名字 + 一句话注解 */
+  .m .models{display:grid;gap:4px;margin-top:auto}
+  .mm{display:flex;gap:6px;align-items:baseline;font-size:11.5px;line-height:1.35}
+  .mm .nm{font-weight:700;color:var(--ink);flex:none}
+  .mm .ds{color:var(--ink-2)}
+
+  @media(max-width:600px){
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <span class="tag">NLP · 预训练模型</span>
+    <h1>NLP 常见的预训练模型</h1>
+    <p class="def">基于 <b>Transformer</b>，按提取特征的方向分为 <b>自回归</b>、<b>自编码</b> 与 <b>Seq2Seq</b> 三类</p>
+  </div>
+
+  <div class="sec-title">三大类 · 用途 / 架构 / 代表模型</div>
+  <div class="grid">
+    <div class="m">
+      <h3>自回归模型 <span class="en">AR</span></h3>
+      <p class="use">文本生成 · 摘要 / 翻译 / 写作</p>
+      <p class="arch">用 Transformer <b>解码模块</b>，只<b>单向</b>提取特征</p>
+      <div class="lbl">代表模型</div>
+      <div class="models">
+        <div class="mm"><span class="nm">GPT</span><span class="ds">OpenAI 生成模型鼻祖</span></div>
+        <div class="mm"><span class="nm">GPT-2</span><span class="ds">GPT 放大 10 倍的升级版</span></div>
+        <div class="mm"><span class="nm">Transformer-XL</span><span class="ds">能记住超长上下文</span></div>
+        <div class="mm"><span class="nm">XLNet</span><span class="ds">融合自编码的双向优势</span></div>
+      </div>
+    </div>
+
+    <div class="m g">
+      <h3>自编码模型 <span class="en">AE</span></h3>
+      <p class="use">文本理解 · 阅读 / 完型 / 分类</p>
+      <p class="arch">用 Transformer <b>编码模块</b>，可<b>双向</b>提取特征</p>
+      <div class="lbl">代表模型</div>
+      <div class="models">
+        <div class="mm"><span class="nm">BERT</span><span class="ds">Google 双向理解经典</span></div>
+        <div class="mm"><span class="nm">ALBERT</span><span class="ds">BERT 瘦身提速版</span></div>
+        <div class="mm"><span class="nm">RoBERTa</span><span class="ds">BERT 用更多数据强化</span></div>
+        <div class="mm"><span class="nm">ELECTRA</span><span class="ds">更省算力的替换检测</span></div>
+      </div>
+    </div>
+
+    <div class="m a">
+      <h3>Seq2Seq 混合 <span class="en">Enc-Dec</span></h3>
+      <p class="use">综合任务 · 摘要 / 翻译 / 看图说话</p>
+      <p class="arch">同时用 <b>编码 + 解码模块</b>，理解与生成兼顾</p>
+      <div class="lbl">代表模型</div>
+      <div class="models">
+        <div class="mm"><span class="nm">BART</span><span class="ds">编码+解码，擅长摘要</span></div>
+        <div class="mm"><span class="nm">Pegasus</span><span class="ds">专攻新闻摘要生成</span></div>
+        <div class="mm"><span class="nm">T5</span><span class="ds">把所有任务统一成「输入→输出」</span></div>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

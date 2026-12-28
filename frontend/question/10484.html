@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管道方式如何完成特征提取任务？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--muted:#9a9a92;--line:#e6e5df;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;}
+  main{max-width:1000px;margin:0 auto;padding:10px 0 10px;}
+  .lead{font-size:20px;font-weight:700;line-height:1.5;letter-spacing:-.015em;margin:0 0 5px;}
+  .lead em{font-style:normal;color:var(--accent);}
+  .sub{font-size:11.5px;color:var(--muted);margin:0;}
+  h2{font-size:17px;font-weight:700;color:var(--ink);margin:24px 0 10px;}
+  .rows{display:grid;grid-template-columns:130px 1fr;gap:10px 16px;align-items:start;}
+  .term{font-size:14px;font-weight:700;color:var(--ink);}
+  .desc{font-size:13px;color:var(--ink-2);}
+  .desc b{color:var(--ink);font-weight:600;}
+  .hl{background:var(--tint);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:600;}
+  .ex{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;}
+  pre{margin:16px 0 0;padding:12px 14px;background:#000;border-radius:7px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;line-height:1.6;color:#e2e8f0;}
+  .cm{color:#94a3b8;} .fn{color:#7dd3fc;} .str{color:#86efac;} .kw{color:#c084fc;}
+  @media(max-width:600px){.rows{grid-template-columns:1fr;gap:2px;}.rows .desc + .term{margin-top:8px;}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">用 <em>pipeline</em> 建好特征提取管道，传入文本就得到文本的向量特征</p>
+  <p class="sub">任务名 <code>feature-extraction</code> · 模型 <code>../model/bert-base-chinese</code></p>
+
+<pre><span class="cm">#导包</span>
+<span class="kw">import</span> torch
+<span class="kw">from</span> transformers <span class="kw">import</span> pipeline
+
+<span class="cm">#加入镜像</span>
+<span class="kw">import</span> os
+os.environ[<span class="str">"HF_ENDPOINT"</span>] = <span class="str">"https://hf-mirror.com"</span>
+
+
+<span class="cm">#todo 特征抽取任务， 属于： 不带任务头输出（通用特征--》模型自己定义的任务）</span>
+<span class="kw">def</span> <span class="fn">dm02_feature_extraction</span>():
+    <span class="cm">#创建管道</span>
+    <span class="cm">#参数1: 任务task，   参数2:  模型路径</span>
+    model = pipeline(<span class="str">"feature-extraction"</span>, <span class="str">"../model/bert-base-chinese"</span>)
+    <span class="cm"># 自动模型方式：</span>
+    <span class="cm"># from transformers import AutoTokenizer, AutoModel</span>
+    <span class="cm"># tokenizer = AutoTokenizer.from_pretrained("../model/bert-base-chinese")</span>
+    <span class="cm"># model = AutoModel.from_pretrained("../model/bert-base-chinese")</span>
+    <span class="cm"># inputs = tokenizer(text="小猫在追老鼠。", return_tensors="pt")</span>
+    <span class="cm"># output = model(**inputs)</span>
+    <span class="cm"># print(f"output.last_hidden_state.shape: {output.last_hidden_state.shape}")</span>
+
+    <span class="cm">#填写模型 id ，自动下载</span>
+    <span class="cm">#model = pipeline("feature-extraction", "google-bert/bert-base-chinese")</span>
+
+    <span class="cm">#特征提取</span>
+    output = model(<span class="str">"人生如何开头？"</span>)
+
+    <span class="cm">#打印结果</span>
+    <span class="fn">print</span>(output)
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="fn">dm02_feature_extraction</span>()</pre>
+</main>
+</body>
+</html>

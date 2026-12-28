@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管道方式如何完成NER任务？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--muted:#9a9a92;--line:#e6e5df;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;}
+  main{max-width:1000px;margin:0 auto;padding:0;}
+  .lead{font-size:20px;font-weight:700;line-height:1.5;letter-spacing:-.015em;margin:0 0 5px;}
+  .lead em{font-style:normal;color:var(--accent);}
+  .sub{font-size:11.5px;color:var(--muted);margin:0;}
+  h2{font-size:17px;font-weight:700;color:var(--ink);margin:24px 0 10px;}
+  .rows{display:grid;grid-template-columns:130px 1fr;gap:10px 16px;align-items:start;}
+  .term{font-size:14px;font-weight:700;color:var(--ink);}
+  .desc{font-size:13px;color:var(--ink-2);}
+  .desc b{color:var(--ink);font-weight:600;}
+  .hl{background:var(--tint);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:600;}
+  .ex{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;}
+  pre{margin:16px 0 0;padding:12px 14px;background:#000;border-radius:7px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;line-height:1.6;color:#e2e8f0;}
+  .cm{color:#94a3b8;} .fn{color:#7dd3fc;} .str{color:#86efac;} .kw{color:#c084fc;}
+  @media(max-width:600px){.rows{grid-template-columns:1fr;gap:2px;}.rows .desc + .term{margin-top:8px;}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">用 <em>ner</em> 管道配合中文 NER 模型，从句子里找出人名、地名、组织名等实体</p>
+  <p class="sub">任务名 <code>ner</code> · 模型 <code>../model/roberta-base-finetuned-cluener2020-chinese</code></p>
+
+  <h2>实体与标注</h2>
+  <div class="rows">
+    <span class="term">NER</span>
+    <span class="desc">Named Entity Recognition，从句子中识别出<b>人名、地名、组织名</b>等实体
+      <span class="ex">PER 人名 · LOC 地名 · ORG 组织名 · MISC 其它实体</span>
+    </span>
+    <span class="term">BIO 标注</span>
+    <span class="desc"><span class="hl">B 实体开头 · I 实体中间 · O 不是实体</span>
+      <span class="ex">例如「在、的」这些字标 O</span>
+    </span>
+  </div>
+
+<pre><span class="cm">#导包</span>
+<span class="kw">import</span> torch
+<span class="kw">from</span> transformers <span class="kw">import</span> pipeline
+
+<span class="cm">#加入镜像</span>
+<span class="kw">import</span> os
+os.environ[<span class="str">"HF_ENDPOINT"</span>] = <span class="str">"https://hf-mirror.com"</span>
+
+
+<span class="cm">#todo  NER任务 -&gt; 命名实体识别, 即: 在一段文本中找到特定的'实体'</span>
+<span class="kw">def</span> <span class="fn">dm06_ner</span>():
+    <span class="cm">#创建pipeline</span>
+    model = pipeline(<span class="str">"ner"</span>, <span class="str">"../model/roberta-base-finetuned-cluener2020-chinese"</span>)
+    <span class="cm"># 自动模型方式：</span>
+    <span class="cm"># from transformers import AutoTokenizer, AutoModelForTokenClassification, AutoConfig</span>
+    <span class="cm"># model_name = "../model/roberta-base-finetuned-cluener2020-chinese"</span>
+    <span class="cm"># my_tokenizer = AutoTokenizer.from_pretrained(model_name)</span>
+    <span class="cm"># my_model = AutoModelForTokenClassification.from_pretrained(model_name)</span>
+    <span class="cm"># config = AutoConfig.from_pretrained(model_name)</span>
+    <span class="cm"># input = my_tokenizer("我爱北京天安门, 天安门上太阳升", return_tensors='pt')</span>
+    <span class="cm"># my_model.eval()</span>
+    <span class="cm"># output = my_model(input.input_ids)</span>
+    <span class="cm"># logits = output.logits</span>
+    <span class="cm"># input_tokens = my_tokenizer.convert_ids_to_tokens(input["input_ids"][0])</span>
+    <span class="cm"># outputs = []</span>
+    <span class="cm"># for token, value in zip(input_tokens, logits[0]):</span>
+    <span class="cm">#     if token in my_tokenizer.all_special_tokens:</span>
+    <span class="cm">#         continue</span>
+    <span class="cm">#     idx = torch.argmax(value).item()</span>
+    <span class="cm">#     outputs.append((token, config.id2label[idx]))</span>
+    <span class="cm"># print(outputs)</span>
+
+    <span class="cm">#运行预测</span>
+    input = <span class="str">"中国的首都是北京。 我在北京天安门看升国旗，遇到了吴彦祖。我喜欢的书是《纳瓦尔宝典》"</span>
+    output = model(input)
+
+    <span class="cm">#打印结果</span>
+    <span class="fn">print</span>(output)
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="fn">dm06_ner</span>()</pre>
+</main>
+</body>
+</html>

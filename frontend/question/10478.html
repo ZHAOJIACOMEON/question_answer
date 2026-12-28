@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>什么是迁移学习？</title>
+<style>
+  :root{
+    --bg:#f5f6fb; --card:#ffffff;
+    --ink:#1b1b26; --ink-2:#5c5c6b; --ink-3:#9a9aa8;
+    --line:#e9e9f0; --accent:#5b5bf0; --accent-2:#8b5cf6;
+    --tint:#eef0ff; --green:#16a34a; --tint-green:#ecfdf5;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:18px 16px; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.5;
+    background:
+      radial-gradient(900px 300px at 85% -10%, #e9e8ff 0%, transparent 55%),
+      var(--bg);
+  }
+  main{max-width:760px;margin:0 auto}
+
+  /* Hero — 紧凑单行 */
+  .hero{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .tag{
+    font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent);
+    background:var(--tint);padding:3px 10px;border-radius:999px;flex:none;
+  }
+  .hero h1{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0}
+  .hero .def{font-size:13.5px;color:var(--ink-2);flex-basis:100%;margin:-4px 0 0}
+  .hero .def b{color:var(--ink);font-weight:700}
+  .flow{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-left:auto;flex:none}
+  .flow .chip{background:var(--card);border:1px solid var(--line);padding:4px 10px;border-radius:8px}
+  .flow .arrow{color:var(--accent);font-weight:800}
+
+  .sec-title{
+    display:flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ink-3);
+    margin:14px 0 8px;
+  }
+  .sec-title::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* 三种形式 — 一行三列，极简 */
+  .forms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .form{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;box-shadow:0 1px 4px rgba(20,20,40,.04);
+  }
+  .form h3{font-size:13.5px;font-weight:700;margin:0 0 2px;display:flex;align-items:center;gap:6px}
+  .form p{font-size:12px;color:var(--ink-2);margin:0;line-height:1.45}
+  .form p b{color:var(--ink);font-weight:600}
+
+  /* 两种方式 — 左右两列 */
+  .ways{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .way{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;box-shadow:0 1px 4px rgba(20,20,40,.04);
+    position:relative;overflow:hidden;
+  }
+  .way::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+  .way.a::before{background:var(--accent)}
+  .way.b::before{background:var(--green)}
+  .way .head{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+  .way .no{
+    font-size:11px;font-weight:700;color:#fff;width:18px;height:18px;border-radius:6px;
+    display:grid;place-items:center;flex:none;
+  }
+  .way.a .no{background:var(--accent)}
+  .way.b .no{background:var(--green)}
+  .way .head h3{font-size:14px;font-weight:700;margin:0}
+  .way .head .sub2{font-size:11px;color:var(--ink-3);font-weight:500}
+  .way ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+  .way li{font-size:12px;color:var(--ink-2);padding-left:14px;position:relative;line-height:1.45}
+  .way li::before{content:"";position:absolute;left:1px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  .way.b li::before{background:var(--green)}
+  .way li b{color:var(--ink);font-weight:600}
+  .ex{font-size:11px;color:var(--ink-3);background:var(--bg);border-radius:8px;padding:5px 9px;margin-top:8px;line-height:1.4}
+  .ex b{color:var(--ink-2);font-weight:600}
+
+  @media(max-width:600px){
+    .forms{grid-template-columns:1fr}
+    .ways{grid-template-columns:1fr}
+    .hero .flow{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <span class="tag">迁移学习</span>
+    <h1>什么是迁移学习？</h1>
+    <div class="flow">
+      <span class="chip">源任务·已学会</span>
+      <span class="arrow">➜</span>
+      <span class="chip">新任务·更快更好</span>
+    </div>
+    <p class="def">用<b>一个任务</b>学到的知识，去改善<b>另一个相关任务</b>的性能</p>
+  </div>
+
+  <div class="sec-title">三种迁移形式</div>
+  <div class="forms">
+    <div class="form">
+      <h3>🧩 特征迁移</h3>
+      <p>复用模型的一部分：<b>词嵌入、高层特征</b></p>
+    </div>
+    <div class="form">
+      <h3>📦 模型迁移</h3>
+      <p>整个模型移过去，通常再<b>微调</b>适配新任务</p>
+    </div>
+    <div class="form">
+      <h3>💡 知识迁移</h3>
+      <p>复用源任务知识：<b>词嵌入、模型参数</b></p>
+    </div>
+  </div>
+
+  <div class="sec-title">两种迁移方式</div>
+  <div class="ways">
+    <div class="way a">
+      <div class="head">
+        <span class="no">1</span>
+        <h3>直接使用预训练模型</h3>
+        <span class="sub2">开箱即用</span>
+      </div>
+      <ul>
+        <li>做相同任务，<b>不改参数、不改结构</b></li>
+        <li>模型<b>提前做了结构拆分与加载方法</b></li>
+      </ul>
+      <div class="ex"><b>例</b> · fasttext 词向量；BERT 支持分类、实体识别、阅读理解等</div>
+    </div>
+
+    <div class="way b">
+      <div class="head">
+        <span class="no">2</span>
+        <h3>微调预训练模型</h3>
+        <span class="sub2">继承+微调</span>
+      </div>
+      <ul>
+        <li>微调预训练模型的<b>参数</b></li>
+        <li>增加 <b>1～2 层</b>输出结构，用少量标注数据重训</li>
+        <li>需<b>小部分标注数据</b>做监督学习</li>
+      </ul>
+    </div>
+  </div>
+</main>
+</body>
+</html>

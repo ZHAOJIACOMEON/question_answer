@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管道方式如何完成文本摘要任务？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--muted:#9a9a92;--line:#e6e5df;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;}
+  main{max-width:1000px;margin:0 auto;padding:0;}
+  .lead{font-size:20px;font-weight:700;line-height:1.5;letter-spacing:-.015em;margin:0 0 5px;}
+  .lead em{font-style:normal;color:var(--accent);}
+  .sub{font-size:11.5px;color:var(--muted);margin:0;}
+  h2{font-size:17px;font-weight:700;color:var(--ink);margin:24px 0 10px;}
+  .rows{display:grid;grid-template-columns:130px 1fr;gap:10px 16px;align-items:start;}
+  .term{font-size:14px;font-weight:700;color:var(--ink);}
+  .desc{font-size:13px;color:var(--ink-2);}
+  .desc b{color:var(--ink);font-weight:600;}
+  .hl{background:var(--tint);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:600;}
+  .ex{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;}
+  pre{margin:16px 0 0;padding:12px 14px;background:#000;border-radius:7px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;line-height:1.6;color:#e2e8f0;}
+  .cm{color:#94a3b8;} .fn{color:#7dd3fc;} .str{color:#86efac;} .kw{color:#c084fc;}
+  @media(max-width:600px){.rows{grid-template-columns:1fr;gap:2px;}.rows .desc + .term{margin-top:8px;}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">用 <em>text-generation</em> 管道配合 chat 提示词，让模型按指令提炼中文摘要</p>
+  <p class="sub">任务名 <code>text-generation</code> · 模型 <code>../model/Qwen2.5-0.5B-Instruct</code></p>
+
+<pre><span class="cm">#导包</span>
+<span class="kw">import</span> torch
+<span class="kw">from</span> transformers <span class="kw">import</span> pipeline
+
+<span class="cm">#加入镜像</span>
+<span class="kw">import</span> os
+os.environ[<span class="str">"HF_ENDPOINT"</span>] = <span class="str">"https://hf-mirror.com"</span>
+
+
+<span class="cm">#todo 文本摘要， 提炼精华</span>
+<span class="kw">def</span> <span class="fn">dm05_test_summarization</span>():
+    <span class="cm">#创建1个pipeline对象</span>
+    my_model = pipeline(<span class="str">"text-generation"</span>, model=<span class="str">'../model/Qwen2.5-0.5B-Instruct'</span>)
+    <span class="cm"># 自动模型方式：</span>
+    <span class="cm"># from transformers import AutoTokenizer, AutoModelForSeq2SeqLM</span>
+    <span class="cm"># model_name = "../model/distilbart-cnn-12-6"</span>
+    <span class="cm"># my_tokenizer = AutoTokenizer.from_pretrained(model_name)</span>
+    <span class="cm"># my_model = AutoModelForSeq2SeqLM.from_pretrained(model_name)</span>
+    <span class="cm"># input = my_tokenizer(text, return_tensors='pt')</span>
+    <span class="cm"># my_model.eval()</span>
+    <span class="cm"># output = my_model.generate(input_ids=input["input_ids"])</span>
+    <span class="cm"># print(my_tokenizer.decode(output[0], skip_special_tokens=True))</span>
+
+    <span class="cm"># 2. 定义数据, 送给模型, 获取预测结果.</span>
+    text = <span class="str">"BERT is a transformers model pretrained on a large corpus of English data " \</span>
+           <span class="str">"in a self-supervised fashion. This means it was pretrained on the raw texts " \</span>
+           <span class="str">"only, with no humans labelling them in any way (which is why it can use lots " \</span>
+           <span class="str">"of publicly available data) with an automatic process to generate inputs and " \</span>
+           <span class="str">"labels from those texts. More precisely, it was pretrained with two objectives:Masked " \</span>
+           <span class="str">"language modeling (MLM): taking a sentence, the model randomly masks 15% of the " \</span>
+           <span class="str">"words in the input then run the entire masked sentence through the model and has " \</span>
+           <span class="str">"to predict the masked words. This is different from traditional recurrent neural " \</span>
+           <span class="str">"networks (RNNs) that usually see the words one after the other, or from autoregressive " \</span>
+           <span class="str">"models like GPT which internally mask the future tokens. It allows the model to learn " \</span>
+           <span class="str">"a bidirectional representation of the sentence.Next sentence prediction (NSP): the models"</span> \
+           <span class="str">" concatenates two masked sentences as inputs during pretraining. Sometimes they correspond to "</span> \
+           <span class="str">"sentences that were next to each other in the original text, sometimes not. The model then "</span> \
+           <span class="str">"has to predict if the two sentences were following each other or not."</span>
+
+    <span class="cm"># 3. 用 chat 格式明确告诉模型任务：摘要</span>
+    messages = [
+        {
+            <span class="str">"role"</span>: <span class="str">"user"</span>,
+            <span class="str">"content"</span>: (
+                <span class="str">"请对下面这段英文进行中文摘要，提炼核心要点，控制在 3 句话以内：\n\n"</span>
+                f<span class="str">"{text}"</span>
+            ),
+        }
+    ]
+
+    <span class="cm"># 4. 调用模型</span>
+    output = my_model(
+        messages,
+        max_new_tokens=<span class="str">200</span>,  <span class="cm"># 控制生成长度</span>
+        do_sample=<span class="kw">False</span>,  <span class="cm"># 摘要任务建议贪心解码，稳定</span>
+    )
+
+    <span class="cm"># 5. 提取回答</span>
+    summary = output[<span class="str">0</span>][<span class="str">"generated_text"</span>][<span class="str">-1</span>][<span class="str">"content"</span>]
+    <span class="fn">print</span>(<span class="str">"摘要结果：\n"</span>, summary)
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="fn">dm05_test_summarization</span>()</pre>
+</main>
+</body>
+</html>

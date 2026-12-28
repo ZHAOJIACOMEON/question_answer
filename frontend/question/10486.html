@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管道方式如何完成阅读理解任务？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--muted:#9a9a92;--line:#e6e5df;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;}
+  main{max-width:1000px;margin:0 auto;padding:0;}
+  .lead{font-size:20px;font-weight:700;line-height:1.5;letter-spacing:-.015em;margin:0 0 5px;}
+  .lead em{font-style:normal;color:var(--accent);}
+  .sub{font-size:11.5px;color:var(--muted);margin:0;}
+  h2{font-size:17px;font-weight:700;color:var(--ink);margin:24px 0 10px;}
+  .rows{display:grid;grid-template-columns:130px 1fr;gap:10px 16px;align-items:start;}
+  .term{font-size:14px;font-weight:700;color:var(--ink);}
+  .desc{font-size:13px;color:var(--ink-2);}
+  .desc b{color:var(--ink);font-weight:600;}
+  .hl{background:var(--tint);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:600;}
+  .ex{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;}
+  pre{margin:16px 0 0;padding:12px 14px;background:#000;border-radius:7px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;line-height:1.6;color:#e2e8f0;}
+  .cm{color:#94a3b8;} .fn{color:#7dd3fc;} .str{color:#86efac;} .kw{color:#c084fc;}
+  @media(max-width:600px){.rows{grid-template-columns:1fr;gap:2px;}.rows .desc + .term{margin-top:8px;}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">用 <em>text-generation</em> 管道配合 chat 提示词，把上下文和问题交给模型逐个问答</p>
+  <p class="sub">任务名 <code>text-generation</code> · 模型 <code>../model/Qwen2.5-0.5B-Instruct</code></p>
+
+  <h2>三步完成</h2>
+  <div class="rows">
+    <span class="term">建管道</span>
+    <span class="desc">任务名 <span class="hl">text-generation</span>，指定生成模型 <span class="hl">Qwen2.5-0.5B-Instruct</span></span>
+    <span class="term">组织问答</span>
+    <span class="desc">定义 <code>context</code> 与 <code>questions</code> 列表，逐个问题拼成 chat 消息：<span class="hl">根据以下内容回答问题，只输出答案</span></span>
+    <span class="term">调模型取答案</span>
+    <span class="desc"><code>my_model(messages, max_new_tokens=32)</code>，取 <code>generated_text[-1]["content"]</code> 打印 <code>Q / A</code></span>
+  </div>
+
+<pre><span class="cm">#导包</span>
+<span class="kw">import</span> torch
+<span class="kw">from</span> transformers <span class="kw">import</span> pipeline
+
+<span class="cm">#加入镜像</span>
+<span class="kw">import</span> os
+os.environ[<span class="str">"HF_ENDPOINT"</span>] = <span class="str">"https://hf-mirror.com"</span>
+
+
+<span class="cm">#todo 阅读理解==也叫： 抽取式问答， 输入一段文本和一个问题， 让模型输出结果</span>
+
+<span class="kw">def</span> <span class="fn">dm04_question_answering</span>():
+    <span class="cm">#创建1个pipeline对象</span>
+    my_model = pipeline(<span class="str">"text-generation"</span>, model=<span class="str">'../model/Qwen2.5-0.5B-Instruct'</span>)
+    <span class="cm"># 自动模型方式：</span>
+    <span class="cm"># from transformers import AutoTokenizer, AutoModelForQuestionAnswering</span>
+    <span class="cm"># model_name = "../model/roberta-base-chinese-extractive-qa"</span>
+    <span class="cm"># my_tokenizer = AutoTokenizer.from_pretrained(model_name)</span>
+    <span class="cm"># my_model = AutoModelForQuestionAnswering.from_pretrained(model_name)</span>
+    <span class="cm"># input = my_tokenizer(question, context, return_tensors="pt")</span>
+    <span class="cm"># my_model.eval()</span>
+    <span class="cm"># output = my_model(**input)</span>
+    <span class="cm"># start, end = torch.argmax(output.start_logits), torch.argmax(output.end_logits)+1</span>
+    <span class="cm"># answer = my_tokenizer.convert_ids_to_tokens(input.input_ids[0][start:end])</span>
+    <span class="cm"># print(f"问题： {question}, 模型预测的答案 {answer}")</span>
+
+    <span class="cm">#给模型送数据， 做：预测</span>
+    <span class="cm">#定义问答语句</span>
+    context = <span class="str">"我叫叶佳， 我是一名讲师， 我的爱好是乒乓球和爬山"</span>
+    questions = [<span class="str">"我叫啥？"</span>, <span class="str">"我是做什么的？"</span>, <span class="str">"我的爱好是什么？"</span>]
+
+    <span class="cm"># 3. 逐个问题构造 chat 消息并生成</span>
+    <span class="kw">for</span> q <span class="kw">in</span> questions:
+        messages = [
+            {
+                <span class="str">"role"</span>: <span class="str">"user"</span>,
+                <span class="str">"content"</span>: <span class="str">f"根据以下内容回答问题，只输出答案。\n内容：{context}\n问题：{q}"</span>,
+            }
+        ]
+
+        output = my_model(messages, max_new_tokens=<span class="str">32</span>)
+
+        <span class="cm"># 4. 提取回答</span>
+        answer = output[<span class="str">0</span>][<span class="str">"generated_text"</span>][<span class="str">-1</span>][<span class="str">"content"</span>]
+        <span class="fn">print</span>(<span class="str">f"Q: {q}\nA: {answer}\n"</span>)
+
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="fn">dm04_question_answering</span>()</pre>
+</main>
+</body>
+</html>

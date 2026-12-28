@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transformers库三层应用结构是什么？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--muted:#9a9a92;--line:#e6e5df;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;}
+  main{max-width:1000px;margin:0 auto;padding:0;}
+  .lead{font-size:20px;font-weight:700;line-height:1.5;letter-spacing:-.015em;margin:0 0 5px;}
+  .lead em{font-style:normal;color:var(--accent);}
+  .sub{font-size:11.5px;color:var(--muted);margin:0;}
+  h2{font-size:17px;font-weight:700;color:var(--ink);margin:28px 0 12px;}
+  .rows{display:grid;grid-template-columns:175px 1fr;gap:14px 16px;align-items:start;}
+  .term{font-size:14px;font-weight:700;color:var(--ink);line-height:1.4;}
+  .en{display:block;font-size:11.5px;font-weight:400;color:var(--muted);}
+  .desc{font-size:13px;color:var(--ink-2);}
+  .desc b{color:var(--ink);font-weight:600;}
+  .hl{background:var(--tint);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:600;}
+  .ex{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;}
+  @media(max-width:600px){.rows{grid-template-columns:1fr;gap:2px;}.rows .desc + .term{margin-top:8px;}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">Transformers 提供<em>三种方式</em>调用预训练模型：<em>管道 · 自动模型 · 具体模型</em></p>
+  <p class="sub">封装程度依次降低，灵活度依次升高</p>
+
+  <h2>三种方式的区别</h2>
+  <div class="rows">
+    <span class="term">管道<span class="en">Pipeline</span></span>
+    <span class="desc"><span class="hl">高度集成、极简</span>，几行代码即可实现一个 NLP 任务
+      <span class="ex">对 API 高度封装，使用简单，<span class="hl">初学者就可使用</span></span>
+    </span>
+    <span class="term">自动模型<span class="en">AutoMode</span></span>
+    <span class="desc">可载入并使用 <b>BERTology 系列模型</b>
+      <span class="ex">按分类、摘要等任务调用；<span class="hl">输入格式和输出格式已按任务类别规定好</span></span>
+    </span>
+    <span class="term">具体模型<span class="en">SpecificModel</span></span>
+    <span class="desc">明确指定具体模型，按该系列模型的特定参数调用；<span class="hl">相对复杂，但灵活度高</span>
+      <span class="ex">直接面对 BERT 模型，<span class="hl">适合专业人士，我们主要掌握此方式</span></span>
+    </span>
+  </div>
+</main>
+</body>
+</html>

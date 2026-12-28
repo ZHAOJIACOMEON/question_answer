@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自动模型和具体方式两者区别和联系？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--muted:#9a9a92;--line:#e6e5df;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;}
+  main{max-width:1000px;margin:0 auto;padding:0;}
+  .lead{font-size:20px;font-weight:700;line-height:1.5;letter-spacing:-.015em;margin:0 0 5px;}
+  .lead em{font-style:normal;color:var(--accent);}
+  .sub{font-size:11.5px;color:var(--muted);margin:0;}
+  h2{font-size:17px;font-weight:700;color:var(--ink);margin:24px 0 10px;}
+  .rows{display:grid;grid-template-columns:130px 1fr;gap:10px 16px;align-items:start;}
+  .term{font-size:14px;font-weight:700;color:var(--ink);}
+  .desc{font-size:13px;color:var(--ink-2);}
+  .desc b{color:var(--ink);font-weight:600;}
+  .hl{background:var(--tint);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:600;}
+  .ex{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;}
+  @media(max-width:600px){.rows{grid-template-columns:1fr;gap:2px;}.rows .desc + .term{margin-top:8px;}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">联系：<em>两者都能实现 NLP 任务</em></p>
+  <p class="sub">区别：由框架统一管理模型，还是由开发者自己调用具体模型</p>
+
+  <h2>自动模型（AutoModel）</h2>
+  <div class="rows">
+    <span class="term">怎么管</span>
+    <span class="desc">通过<span class="hl">任务类型方式</span>让 Transformers 框架管理各个厂商的预训练模型</span>
+    <span class="term">好处</span>
+    <span class="desc">框架<span class="hl">规定好输入和输出</span>，统一管理，开发者更方便使用
+      <span class="ex">例如：完型填空任务，各厂商能支持该任务的预训练模型都可统一管理起来</span>
+    </span>
+  </div>
+
+  <h2>具体指定模型方式</h2>
+  <div class="rows">
+    <span class="term">怎么调</span>
+    <span class="desc"><span class="hl">开发者自己调用具体的预训练模型</span></span>
+    <span class="term">要自己把控</span>
+    <span class="desc">各厂商的输入和输出可能不一样，需要开发者自己把控
+      <span class="ex">例如：完型填空任务各厂商的输入输出可能不同</span>
+    </span>
+    <span class="term">特点</span>
+    <span class="desc"><b>灵活度高，但难度也大</b></span>
+  </div>
+</main>
+</body>
+</html>

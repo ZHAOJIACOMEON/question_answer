@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>bert模型如何做完型填空任务？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--muted:#9a9a92;--line:#e6e5df;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;}
+  main{max-width:1000px;margin:0 auto;padding:0;}
+  .lead{font-size:20px;font-weight:700;line-height:1.5;letter-spacing:-.015em;margin:0 0 5px;}
+  .lead em{font-style:normal;color:var(--accent);}
+  .sub{font-size:11.5px;color:var(--muted);margin:0;}
+  h2{font-size:17px;font-weight:700;color:var(--ink);margin:24px 0 10px;}
+  .rows{display:grid;grid-template-columns:130px 1fr;gap:10px 16px;align-items:start;}
+  .term{font-size:14px;font-weight:700;color:var(--ink);}
+  .desc{font-size:13px;color:var(--ink-2);}
+  .desc b{color:var(--ink);font-weight:600;}
+  .hl{background:var(--tint);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:600;}
+  .ex{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;}
+  pre{margin:16px 0 0;padding:12px 14px;background:#000;border-radius:7px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;line-height:1.6;color:#e2e8f0;}
+  .cm{color:#94a3b8;} .fn{color:#7dd3fc;} .str{color:#86efac;} .kw{color:#c084fc;} .num{color:#fbbf24;}
+  @media(max-width:600px){.rows{grid-template-columns:1fr;gap:2px;}.rows .desc + .term{margin-top:8px;}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">用 <em>BertTokenizer</em> 分词、<em>BertForMaskedLM</em> 预测，找出 <em>[MASK]</em> 位置对应的字</p>
+  <p class="sub">具体模型方式 · 模型 <code>../model/bert-base-chinese</code></p>
+
+  <h2>三步完成</h2>
+  <div class="rows">
+    <span class="term">加载组件</span>
+    <span class="desc"><span class="hl">BertTokenizer</span> 加载分词器，<span class="hl">BertForMaskedLM</span> 加载掩码模型</span>
+    <span class="term">文本转张量</span>
+    <span class="desc"><code>tokenizer(input_text, return_tensors="pt")</code> 把带 <code>[MASK]</code> 的文本转成张量
+      <span class="ex">例如：<code>我明天想去[MASK]家吃饭。</code></span>
+    </span>
+    <span class="term">预测取字</span>
+    <span class="desc"><code>model(**input_ids)</code> 得到 <code>logits</code>，对 <code>[MASK]</code> 位置取 <span class="hl">torch.argmax</span> 再 <code>convert_ids_to_tokens</code> 还原成字</span>
+  </div>
+
+  <h2>与自动模型方式的区别</h2>
+  <div class="rows">
+    <span class="term">仅两处不同</span>
+    <span class="desc">加载模型与分词器的 API 不同，<b>其余调用方式一模一样</b>
+      <span class="ex">具体模型用 <code>BertTokenizer / BertForMaskedLM</code>，自动模型用 <code>AutoTokenizer / AutoModelForMaskedLM</code></span>
+    </span>
+  </div>
+
+<pre><span class="cm">"""</span>
+<span class="cm">案例:</span>
+<span class="cm">    演示具体模型的方式 通过Transformers库加载并训练 预训练模型.</span>
+<span class="cm">    这里我们只讲解: NLP任务 -&gt; 完形填空</span>
+<span class="cm">    因为具体模型的方式 和 自动模型方式几乎一致, 就是: 加载模型 和 分词器的API稍有不同.</span>
+<span class="cm">
+</span><span class="cm">细节(记忆):</span>
+<span class="cm">    具体模型的方式 较之于 自动模型的方式, 除了第3方库不一样, 调用方式稍有不同, 其它都一模一样</span>
+<span class="cm">"""</span>
+
+<span class="cm">#导包</span>
+<span class="kw">import</span> torch
+<span class="kw">from</span> transformers <span class="kw">import</span> BertTokenizer, BertForMaskedLM
+
+<span class="cm">#演示BERT 的掩码模型</span>
+<span class="kw">def</span> <span class="fn">dm_bert_mask_lm</span>():
+    model_name = <span class="str">"../model/bert-base-chinese"</span>
+    <span class="cm">#加载tokenizer</span>
+    tokenizer = BertTokenizer.from_pretrained(model_name)
+    <span class="cm">#加载模型</span>
+    model = BertForMaskedLM.from_pretrained(model_name)
+    <span class="cm"># 自动模型方式：</span>
+    <span class="cm"># from transformers import AutoTokenizer, AutoModelForMaskedLM</span>
+    <span class="cm"># tokenizer = AutoTokenizer.from_pretrained(model_name)</span>
+    <span class="cm"># model = AutoModelForMaskedLM.from_pretrained(model_name)</span>
+
+
+    <span class="cm">#输入文本转 张量对象</span>
+    input_text = <span class="str">"我明天想去[MASK]家吃饭。"</span>
+    input_ids = tokenizer(input_text, return_tensors=<span class="str">"pt"</span>)
+
+    <span class="fn">print</span>(<span class="str">f"{input_ids['input_ids']}"</span>)
+
+    <span class="cm">#运行掩码模型</span>
+    output = model(**input_ids)
+    <span class="fn">print</span>(<span class="str">f"output: {output}"</span>)
+    <span class="fn">print</span>(<span class="str">f"output.logits.shape: {output.logits.shape}"</span>)
+
+
+    <span class="cm">#打印结果</span>
+    pred_id = torch.argmax(output.logits[<span class="num">0</span>][<span class="num">6</span>])
+    <span class="fn">print</span>(<span class="str">f"pred_id: {pred_id}"</span>)
+    <span class="cm">#查找对应的字</span>
+    <span class="fn">print</span>(<span class="str">f"pred word: {tokenizer.convert_ids_to_tokens([pred_id])}"</span>)
+
+
+<span class="cm">#运行测试</span>
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="fn">dm_bert_mask_lm</span>()</pre>
+</main>
+</body>
+</html>

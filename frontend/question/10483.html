@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管道方式如何完成文本分类任务？</title>
+<style>
+  :root{--ink:#1f1f1c;--ink-2:#5e5e58;--muted:#9a9a92;--line:#e6e5df;--accent:#4f46e5;--tint:#eef2ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;}
+  main{max-width:1000px;margin:0 auto;padding:0;}
+  .lead{font-size:20px;font-weight:700;line-height:1.5;letter-spacing:-.015em;margin:0 0 5px;}
+  .lead em{font-style:normal;color:var(--accent);}
+  .sub{font-size:11.5px;color:var(--muted);margin:0;}
+  h2{font-size:17px;font-weight:700;color:var(--ink);margin:24px 0 10px;}
+  .rows{display:grid;grid-template-columns:130px 1fr;gap:10px 16px;align-items:baseline;}
+  .term{font-size:14px;font-weight:700;color:var(--ink);}
+  .desc{font-size:13px;color:var(--ink-2);}
+  .desc b{color:var(--ink);font-weight:600;}
+  .hl{background:var(--tint);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:600;}
+  pre{margin:16px 0 0;padding:12px 14px;background:#000;border-radius:7px;overflow:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;line-height:1.6;color:#e2e8f0;}
+  .cm{color:#94a3b8;} .fn{color:#7dd3fc;} .str{color:#86efac;} .kw{color:#c084fc;}
+  @media(max-width:600px){.rows{grid-template-columns:1fr;gap:2px;}.rows .desc + .term{margin-top:8px;}}
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">用 <em>pipeline</em> 建好情感分类管道，把文本传进去就直接出分类结果</p>
+  <p class="sub">任务名 <code>sentiment-analysis</code> · 模型 <code>../model/chinese_sentiment</code></p>
+
+<pre><span class="cm">#导包</span>
+<span class="kw">import</span> torch
+<span class="kw">from</span> transformers <span class="kw">import</span> pipeline
+
+<span class="cm">#加入镜像</span>
+<span class="kw">import</span> os
+os.environ[<span class="str">"HF_ENDPOINT"</span>] = <span class="str">"https://hf-mirror.com"</span>
+
+
+<span class="cm">#todo 情感分类任务函数</span>
+<span class="kw">def</span> <span class="fn">dm_sentiment_analysis</span>():
+    <span class="cm">#创建pipeline</span>
+    <span class="cm">#参数1；  任务名称， 参数2: 模型路径</span>
+    model = pipeline(<span class="str">"sentiment-analysis"</span>, <span class="str">"../model/chinese_sentiment"</span>)
+    <span class="cm"># 自动模型方式：</span>
+    <span class="cm"># from transformers import AutoTokenizer, AutoModelForSequenceClassification, AutoConfig</span>
+    <span class="cm"># config = AutoConfig.from_pretrained("../model/chinese_sentiment")</span>
+    <span class="cm"># tokenizer = AutoTokenizer.from_pretrained("../model/chinese_sentiment")</span>
+    <span class="cm"># model = AutoModelForSequenceClassification.from_pretrained("../model/chinese_sentiment")</span>
+    <span class="cm"># messages = ["这个餐馆很好吃", "我很喜欢。"]</span>
+    <span class="cm"># input = tokenizer(text=messages[0], text_pair=messages[1], truncation=True, padding='max_length', max_length=128, return_tensors="pt")</span>
+    <span class="cm"># output = model(**input)</span>
+    <span class="cm"># pred_id = torch.argmax(output.logits)</span>
+    <span class="cm"># print(f"pred label: {config.id2label[pred_id.item()]}")</span>
+
+    <span class="cm">#预测数据</span>
+    <span class="cm">#result = model("这家酒店的饭菜很好吃！")</span>
+    <span class="cm">#result = model("羡慕江浙沪独生子女")</span>
+    result = model(<span class="str">"酒店设备很差，套房里卧室的不能上网，房间不隔音。"</span>)
+
+    <span class="cm">#打印结果</span>
+    <span class="fn">print</span>(result)
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="fn">dm_sentiment_analysis</span>()</pre>
+</main>
+</body>
+</html>
