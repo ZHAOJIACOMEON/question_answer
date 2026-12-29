@@ -73,7 +73,7 @@
   #list::-webkit-scrollbar-thumb:hover{background:#bfc4b6; background-clip:content-box; border:3px solid transparent}
 
   .row{
-    display:grid; grid-template-columns:24px 34px 54px 78px 1fr 56px 96px;
+    display:grid; grid-template-columns:24px 44px 54px 78px 1fr 56px 96px;
     gap:10px; align-items:center; background:var(--panel); border:1px solid var(--line);
     border-radius:var(--radius); padding:9px 12px; box-shadow:var(--shadow-sm);
     transition:border-color .15s, box-shadow .15s, transform .1s, opacity .15s;
@@ -93,8 +93,9 @@
   #list.hide-hidden .row.is-hidden{display:none}
   .handle{cursor:grab; color:var(--ink-3); user-select:none; font-size:15px; text-align:center; line-height:1}
   .handle:active{cursor:grabbing}
-  .no{font-weight:700; width:30px; text-align:center; color:var(--accent);
-    background:var(--accent-soft); border-radius:7px; padding:2px 0; font-variant-numeric:tabular-nums}
+  .no{font-weight:700; min-width:30px; text-align:center; color:var(--accent);
+    background:var(--accent-soft); border-radius:7px; padding:2px 7px; font-variant-numeric:tabular-nums;
+    white-space:nowrap}
   .qid{color:var(--ink-3); font-size:12px; font-variant-numeric:tabular-nums}
   .badge{
     justify-self:start; font-size:11.5px; padding:3px 9px; border-radius:20px; cursor:pointer;
@@ -123,7 +124,7 @@
 
   @media (max-width:720px){
     .cols{display:none}
-    .row{grid-template-columns:20px 30px 1fr 74px; grid-auto-rows:auto}
+    .row{grid-template-columns:20px 40px 1fr 74px; grid-auto-rows:auto}
     .qid,.nohl{display:none}
     .badge{grid-column:3}
     .fields{grid-column:1 / -1; grid-row:2}

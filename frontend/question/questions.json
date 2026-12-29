@@ -924,7 +924,7 @@
   },
   {
     "id": 10455,
-    "title": "文本张量的表示方法有什么？",
+    "title": "文本张量化的方法有哪些？",
     "tags": [
       "NLP"
     ],
@@ -1145,7 +1145,7 @@
       "NLP"
     ],
     "status": "done",
-    "hidden": false
+    "hidden": true
   },
   {
     "id": 10481,

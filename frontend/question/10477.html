@@ -157,6 +157,27 @@ clf.<span class="fn">predict</span>(X_new)              <span class="cm"># 模�
     </div>
     <p class="closing"><span>不止是「更准」：</span>还要泛化好、跑得快、省资源、不胡说。</p>
   </section>
+
+  <section>
+    <div class="sec-tag"><b>05</b><h2>分类任务与线性任务的模型评估</h2></div>
+    <div class="rule"></div>
+    <div class="family">
+      <div class="label">分类任务</div>
+      <div class="chips">
+        <span class="chip dl">混淆矩阵</span><span class="chip dl">准确率 Accuracy</span>
+        <span class="chip dl">精确率 Precision</span><span class="chip dl">召回率 Recall</span>
+        <span class="chip dl">F1 值</span>
+      </div>
+    </div>
+    <div class="family">
+      <div class="label">线性（回归）任务</div>
+      <div class="chips">
+        <span class="chip ml">均方误差 MSE</span><span class="chip ml">均方根误差 RMSE</span>
+        <span class="chip ml">平均绝对误差 MAE</span>
+      </div>
+    </div>
+    <p class="note">分类看<span class="hl">判得对不对</span>（指标越高越好）；线性任务看<span class="hl">预测差多少</span>（误差越小越好）。</p>
+  </section>
 </main>
 </body>
 </html>
